@@ -1,6 +1,7 @@
 # alloworld-kits
 
-Libraries shared by AlloWorld's apps (Number Go Up, The Forge, and what comes next).
+Libraries shared by AlloWorld's apps (Number Go Up, The Forge, the Greenhouse, and what
+comes next).
 Each is its own installable package in its own folder, with its own `pyproject.toml`,
 README and tests, and none imports any app.
 
@@ -10,6 +11,7 @@ README and tests, and none imports any app.
 | [`sketchkit`](sketchkit) | Drawing in a game's own units (`Sketch`, `Fit`, `Palette`, `Camera`), with Qt and Flet back ends | nothing; `[qt]` or `[flet]` for a back end |
 | [`arcadeshell`](arcadeshell) | A game on screen: its clock, pausing, keys and touches, score bar, records and variants, for Qt and Flet; the app keeps the records | `arcadekit`, `sketchkit`; `[qt]` or `[flet]` for a back end |
 | [`sealbox`](sealbox) | Encryption in an app's own `Format`: a data key sealed under a password and a recovery code | `cryptography` |
+| [`savekit`](savekit) | A small app's save on the device: where it's kept on each platform, written whole, checked when read, put aside if damaged | nothing |
 
 They came from Number Go Up's `libs/` folder (2026-12-08), with their history.
 
@@ -18,8 +20,8 @@ They came from Number Go Up's `libs/` folder (2026-12-08), with their history.
 Pin a release by its tag and the library's folder:
 
 ```
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=arcadekit
-sketchkit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=sketchkit
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadekit
+sketchkit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sketchkit
 ```
 
 A library that needs another of these names it plainly (`arcadeshell` needs

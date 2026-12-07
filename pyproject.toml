@@ -1,5 +1,5 @@
 # The tools' settings for every library here. This file is not a package: each library
-# is its own, with its own pyproject.toml (arcadekit/, sketchkit/, sealbox/).
+# is its own, with its own pyproject.toml (arcadekit/, sketchkit/, sealbox/, ...).
 
 # Style: PEP 8 at 99 columns for code, docstrings and comments; PEP 257 docstrings
 # (Google style). The same rules as the apps that use these libraries.
@@ -31,12 +31,12 @@ convention = "google"
 "tools/*" = ["ALL"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["arcadekit", "sketchkit", "sealbox", "arcadeshell"]
+known-first-party = ["arcadekit", "sketchkit", "sealbox", "arcadeshell", "savekit"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["arcadekit", "sketchkit", "sealbox", "arcadeshell", "tests"]  # the tests are typed too
-mypy_path = ["arcadekit/src", "sketchkit/src", "sealbox/src", "arcadeshell/src"]
+files = ["arcadekit", "sketchkit", "sealbox", "arcadeshell", "savekit", "tests"]  # the tests are typed too
+mypy_path = ["arcadekit/src", "sketchkit/src", "sealbox/src", "arcadeshell/src", "savekit/src"]
 explicit_package_bases = true
 ignore_missing_imports = true
 disallow_untyped_defs = true
