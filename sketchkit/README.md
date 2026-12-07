@@ -17,4 +17,4 @@ if shapes is not None:
     canvas.update()
 ```
 
-Install for development: `python -m pip install -e libs/sketchkit`. Tests: `python -m pytest libs/sketchkit/tests`.
+Install for development: `python -m pip install -e sketchkit`. Tests: `python -m pytest sketchkit/tests`.

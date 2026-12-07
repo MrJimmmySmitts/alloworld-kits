@@ -1,0 +1,12 @@
+# Everything the libraries' checks need (task setup): each library editable, with its
+# optional back ends, so every test runs; then the tools, pinned exactly.
+-e ./arcadekit
+-e ./sketchkit[qt,flet]
+-e ./sealbox
+flet==1.1.4
+pytest==9.0.3
+ruff==0.17.6
+mypy==2.4.1
+deptry==0.25.1
+pip-audit==2.10.1
+bandit==1.9.4

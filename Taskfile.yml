@@ -1,0 +1,80 @@
+# alloworld-kits' tasks (https://taskfile.dev): `task --list` shows them all.
+#
+# The everyday loop: `task fix`, then `task check` before every commit. CI runs the same
+# tasks. Arguments after `--` go to the tool: `task test -- -k vector`.
+version: "3"
+
+vars:
+  PYTHON: '{{.PYTHON | default "python"}}'
+  CODE: arcadekit sketchkit sealbox
+
+env:
+  PYTHONUTF8: "1"
+  QT_QPA_PLATFORM: offscreen  # sketchkit's Qt tests open no windows
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  setup:
+    desc: Install every library editable, with its back ends, and the tools
+    cmds:
+      - "{{.PYTHON}} -m pip install -r requirements/dev.txt"
+
+  fix:
+    desc: Fix what ruff can, and format
+    cmds:
+      - "{{.PYTHON}} -m ruff check --fix ."
+      - "{{.PYTHON}} -m ruff format ."
+
+  lint:
+    desc: Ruff, the formatting, and a reason on every suppression
+    cmds:
+      - "{{.PYTHON}} -m ruff check ."
+      - "{{.PYTHON}} -m ruff format --check ."
+      - "{{.PYTHON}} tools/noqa_reasons.py"
+
+  types:
+    desc: Type checks (mypy), the tests included
+    cmds:
+      - "{{.PYTHON}} -m mypy"
+
+  test:
+    desc: Every library's tests, and that each stands alone
+    cmds:
+      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests {{.CODE}} {{.CLI_ARGS}}"
+
+  test:packages:
+    desc: Each library built as a wheel and tested alone in a new virtual environment
+    cmds:
+      - "{{.PYTHON}} tools/test_packages.py {{.CLI_ARGS}}"
+
+  deps:
+    desc: Each library's imports match its declared packages (deptry)
+    cmds:
+      - for: { var: CODE, split: " " }
+        cmd: "cd {{.ITEM}} && {{.PYTHON}} -m deptry ."
+
+  bandit:
+    desc: Unsafe code patterns of medium risk or more (bandit)
+    cmds:
+      - >-
+        {{.PYTHON}} -m bandit -c pyproject.toml -r {{.CODE}} -q
+        --severity-level medium --confidence-level medium
+
+  cves:
+    desc: Known vulnerabilities (CVEs) in the pinned packages (pip-audit; online)
+    cmds:
+      - "{{.PYTHON}} -m pip_audit --progress-spinner off -r requirements/dev.txt"
+
+  check:
+    desc: Before every commit - lint, types, dependencies, bandit, then every test
+    cmds:
+      - task: lint
+      - task: types
+      - task: deps
+      - task: bandit
+      - task: test

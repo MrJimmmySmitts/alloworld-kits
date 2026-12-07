@@ -1,0 +1,44 @@
+# alloworld-kits
+
+Libraries shared by AlloWorld's apps (Number Go Up, The Forge, and what comes next).
+Each is its own installable package in its own folder, with its own `pyproject.toml`,
+README and tests, and none imports any app.
+
+| Library | What it is | Needs |
+| --- | --- | --- |
+| [`arcadekit`](arcadekit) | A 2D arcade game core: fixed steps, seeded replays, vectors, collisions, the pinball flipper | nothing |
+| [`sketchkit`](sketchkit) | Drawing in a game's own units (`Sketch`, `Fit`, `Palette`, `Camera`), with Qt and Flet back ends | nothing; `[qt]` or `[flet]` for a back end |
+| [`sealbox`](sealbox) | Encryption in an app's own `Format`: a data key sealed under a password and a recovery code | `cryptography` |
+
+They came from Number Go Up's `libs/` folder (2026-12-08), with their history.
+
+## Using one in an app
+
+Pin a release by its tag and the library's folder:
+
+```
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=arcadekit
+sketchkit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=sketchkit
+```
+
+While working on a library and an app together, install the library editable from
+a copy of this repository beside the app's (`python -m pip install -e ../alloworld-kits/arcadekit`),
+so a change takes effect in the app at once.
+
+## Working here
+
+The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)):
+
+| When | Task |
+| --- | --- |
+| Once, and after the requirements change | `task setup` |
+| While working | `task fix`, `task test` |
+| Before every commit | `task check` (lint, types, dependencies, bandit, tests) |
+| Packaging | `task test:packages` (each wheel alone in a new virtual environment) |
+| Known vulnerabilities | `task cves` |
+
+AGENTS.md says how the work is done. A release bumps each changed library's
+version in its `pyproject.toml`, then tags the repository (`v0.2.0`); apps move
+their pins to the new tag.
+
+Licence: MIT (see LICENSE).

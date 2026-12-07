@@ -16,4 +16,4 @@ sealer = Sealer(data_key, data_context("profile-1"), MINE)
 blob = sealer.seal(b"secret")
 ```
 
-Install for development: `python -m pip install -e libs/sealbox`. Tests: `python -m pytest libs/sealbox/tests`.
+Install for development: `python -m pip install -e sealbox`. Tests: `python -m pytest sealbox/tests`.
