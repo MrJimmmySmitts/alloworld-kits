@@ -53,6 +53,15 @@ class IndependenceTests(unittest.TestCase):
                 with self.subTest(path=path.relative_to(ROOT).as_posix()):
                     self.assertEqual(imported(path) - allowed, set())
 
+    def test_sketchkits_core_needs_no_toolkit(self) -> None:
+        """Only its back ends (``sketchkit.qt``, ``sketchkit.flet``) import Qt or Flet."""
+        source = ROOT / "sketchkit" / "src" / "sketchkit"
+        for path in sorted(source.rglob("*.py")):
+            if {"qt", "flet"} & set(path.relative_to(source).parts[:-1]):
+                continue
+            with self.subTest(path=path.name):
+                self.assertFalse(imported(path) & {"PySide6", "flet"})
+
 
 if __name__ == "__main__":
     unittest.main()
