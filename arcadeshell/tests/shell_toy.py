@@ -1,0 +1,110 @@
+"""A toy game for the shell's tests, and an app that keeps what it's told."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from arcadekit.core import ArcadeGame, Control
+from arcadeshell.records import Records
+from arcadeshell.spec import GameSpec, TouchButton
+from sketchkit.palette import Palette
+from sketchkit.sketch import Sketch
+
+THEME = Palette("test", *(["#FFFFFF"] * 12 + ["#FF0000"] * 7))
+
+
+class Toy(ArcadeGame):
+    """Ten by ten: a press of Right scores a point, a click scores two; three points wins."""
+
+    width = 10.0
+    height = 10.0
+
+    def __init__(self, seed: int, variant: str = "", player: Any = None) -> None:
+        super().__init__(seed)
+        self.variant = variant
+        self.player = player
+        self.clicks: list[tuple[float, float, bool]] = []
+        self.aims: list[tuple[float, float]] = []
+
+    def pressed(self, control: Control) -> None:
+        self.start()
+        if control is Control.RIGHT:
+            self._score(1)
+
+    def pointed(self, x: float, y: float, *, alt: bool) -> None:
+        self.start()
+        self.clicks.append((x, y, alt))
+        self._score(2)
+
+    def aimed(self, x: float, y: float) -> None:
+        self.aims.append((x, y))
+
+    def _score(self, points: int) -> None:
+        self.score += points
+        if self.score >= 3:
+            self.won = True
+            self.end()
+
+
+def draw(sketch: Sketch, game: Toy) -> None:
+    """Draw the toy's frame and a box."""
+    sketch.frame(0, 0, game.width, game.height)
+    sketch.box(1, 1, 2, 2, fill="#00FF00")
+
+
+def spec(**changes: Any) -> GameSpec[Toy]:
+    """Return the toy's spec, with ``changes``."""
+    plain: dict[str, Any] = {
+        "key": "toy",
+        "name": "Toy",
+        "make": Toy,
+        "draw": draw,
+        "icon": "*",
+        "controls": "Right scores",
+        "touch_help": ("Tap to score",),
+        "taps": True,
+        "variants": (("easy", "Easy"), ("hard", "Hard")),
+        "prizes": lambda game: game.score // 2,
+        "buttons": (TouchButton("Score", Control.RIGHT),),
+    }
+    return GameSpec(**(plain | changes))
+
+
+@dataclass
+class App:
+    """A host that keeps what it's told: variants, finished games and prizes."""
+
+    colours: Palette = THEME
+    level: int = 1
+    remembered: dict[str, str] = field(default_factory=dict)
+    kept: list[tuple[str, int, str]] = field(default_factory=list)
+    prizes: int = 0
+    said: list[str] = field(default_factory=list)
+    best: int = 0
+    refuse_prizes: bool = False
+
+    def player(self, spec: GameSpec[Any]) -> Any:
+        return self.level
+
+    def variant(self, spec: GameSpec[Any]) -> str:
+        return self.remembered.get(spec.key, "")
+
+    def remember_variant(self, spec: GameSpec[Any], variant: str) -> None:
+        self.remembered[spec.key] = variant
+
+    def records(self, spec: GameSpec[Any], variant: str) -> Records:
+        return Records(best=self.best)
+
+    def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
+        self.kept.append((spec.key, game.score, variant))
+        return f"Scored {game.score}"
+
+    def prize_earned(self, spec: GameSpec[Any]) -> str | None:
+        if self.refuse_prizes:
+            return None
+        self.prizes += 1
+        return f"A prize ({self.prizes})"
+
+    def say(self, message: str) -> None:
+        self.said.append(message)

@@ -1,0 +1,174 @@
+"""A game's page on the desktop: the way back, the score bar, the game, and how to play.
+
+Each finished game goes to the app (:meth:`~arcadeshell.host.GameHost.finished`),
+and so does each prize the game earns as it's played; the record to beat (the
+best score, or the fastest win against the clock) comes from it, and the variant
+last picked (such as a difficulty) is remembered by it. Esc and the back button
+go back. An app adds its own buttons (such as Prizes) to :attr:`GamePage.extras`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QKeyEvent
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from arcadeshell.host import GameHost
+from arcadeshell.qt.score_bar import ScoreBar
+from arcadeshell.qt.style import set_kind
+from arcadeshell.qt.view import GameView
+from arcadeshell.records import Records
+from arcadeshell.spec import GameSpec
+
+
+class GamePage(QWidget):
+    """One game, full size: :meth:`play` puts a game on it."""
+
+    def __init__(
+        self,
+        host: GameHost,
+        back: Callable[[], None],
+        back_text: str = "‹ Back",
+        parent: QWidget | None = None,
+    ) -> None:
+        """Build the page for ``host``; ``back`` leaves it (the back button, or Esc)."""
+        super().__init__(parent)
+        self.host = host
+        self._leave = back
+        self.records = Records()
+        self._prizes = 0  # the prizes the game on the page has earned and were kept
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(12)
+
+        top = QHBoxLayout()
+        top.setSpacing(14)
+        self.back = QPushButton(back_text)
+        set_kind(self.back, kind="secondary")
+        self.back.setToolTip("Go back (Esc)")
+        self.back.clicked.connect(lambda _checked=False: self._leave())
+        top.addWidget(self.back)
+        self.title = QLabel("")
+        self.title.setObjectName("pageTitle")
+        top.addWidget(self.title)
+        top.addStretch(1)
+        self.extras = QHBoxLayout()
+        """Where an app puts its own buttons, at the top right."""
+        self.extras.setSpacing(8)
+        top.addLayout(self.extras)
+        outer.addLayout(top)
+
+        self.bar = ScoreBar()
+        outer.addWidget(self.bar)
+        self.view = GameView(host)
+        outer.addWidget(self.view, 1)
+        self.controls = QLabel("")
+        self.controls.setObjectName("faint")
+        self.controls.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        outer.addWidget(self.controls)
+
+        self.bar.pause.clicked.connect(lambda _checked=False: self._toggle_pause())
+        self.bar.again.clicked.connect(lambda _checked=False: self.new_game())
+        self.view.changed.connect(self.show_play)
+        self.view.changed.connect(self._keep_prizes)
+        self.view.finished.connect(self._finished)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
+        """Go back on Esc (the game passes on keys it doesn't use)."""
+        if event.key() == Qt.Key.Key_Escape:
+            self._leave()
+            event.accept()
+        else:
+            super().keyPressEvent(event)
+
+    def play(self, spec: GameSpec[Any], seed: int | None = None) -> None:
+        """Put a new game of ``spec`` on the page (from ``seed``, or a random one)."""
+        self.title.setText(f"{spec.icon} {spec.name}".strip())
+        self.controls.setText(f"{spec.controls}  ·  Space pauses  ·  Esc goes back".lstrip(" ·"))
+        self.bar.set_captions(spec.counter, timed=spec.timed)
+        variant = spec.variant_or_first(self.host.variant(spec))
+        self.bar.set_variants(spec.variants, variant, self.pick)
+        self.view.load(spec, seed, variant, self.host.player(spec))
+        self.read_records()
+
+    def pick(self, variant: str) -> None:
+        """Start a new game at ``variant``, and have it remembered."""
+        spec = self.view.spec
+        if spec is None:
+            return
+        self.host.remember_variant(spec, variant)
+        if variant in self.bar.variant_buttons:
+            self.bar.variant_buttons[variant].setChecked(True)
+        self.view.load(spec, variant=variant, player=self.host.player(spec))
+        self.read_records()
+        self.view.setFocus()
+
+    def new_game(self) -> None:
+        """Start again (the player as they are now: they may have levelled up)."""
+        spec = self.view.spec
+        self.view.again(self.host.player(spec) if spec is not None else None)
+        self.read_records()
+        self.view.setFocus()
+
+    def opened(self) -> None:
+        """Hand the keyboard to the game, now the page is in view."""
+        self.view.setFocus()
+
+    def closing(self) -> None:
+        """Stop the game's clock: the page is going."""
+        self.view.set_paused(True)
+        self.view.stop()
+
+    def _toggle_pause(self) -> None:
+        self.view.set_paused(not self.view.paused)
+        self.view.setFocus()
+
+    def read_records(self) -> None:
+        """Read the record to beat, from the app."""
+        spec = self.view.spec
+        if spec is not None:
+            self.records = self.host.records(spec, self.view.variant)
+            self.show_play()
+
+    def record_text(self) -> str:
+        """Return the record to beat: the best score, or the fastest win (a dash before one)."""
+        spec, game = self.view.spec, self.view.game
+        timed = spec is not None and spec.timed
+        return self.records.text(timed=timed, score=game.score if game is not None else 0)
+
+    def show_play(self) -> None:
+        """Show the latest counter, record and time."""
+        spec, game = self.view.spec, self.view.game
+        if spec is not None and game is not None:
+            self.bar.show_play(
+                spec.shown(game), self.record_text(), game.seconds, paused=self.view.paused
+            )
+
+    def _keep_prizes(self) -> None:
+        """Hand the app each prize the game has earned since the last look (a new game: none)."""
+        spec, game = self.view.spec, self.view.game
+        if spec is None or game is None:
+            return
+        earned = spec.prizes(game)
+        if earned < self._prizes:  # a new game
+            self._prizes = 0
+        while self._prizes < earned:
+            said = self.host.prize_earned(spec)
+            if said is None:
+                return
+            self._prizes += 1
+            if said:
+                self.host.say(said)
+
+    def _finished(self) -> None:
+        spec, game = self.view.spec, self.view.game
+        if spec is None or game is None:
+            return
+        said = self.host.finished(spec, game, self.view.variant)
+        if said:
+            self.host.say(said)
+        self.records.note(game.score, game.seconds, won=game.won)
+        self.show_play()

@@ -31,12 +31,12 @@ convention = "google"
 "tools/*" = ["ALL"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["arcadekit", "sketchkit", "sealbox"]
+known-first-party = ["arcadekit", "sketchkit", "sealbox", "arcadeshell"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["arcadekit", "sketchkit", "sealbox", "tests"]  # the tests are typed too
-mypy_path = ["arcadekit/src", "sketchkit/src", "sealbox/src"]
+files = ["arcadekit", "sketchkit", "sealbox", "arcadeshell", "tests"]  # the tests are typed too
+mypy_path = ["arcadekit/src", "sketchkit/src", "sealbox/src", "arcadeshell/src"]
 explicit_package_bases = true
 ignore_missing_imports = true
 disallow_untyped_defs = true

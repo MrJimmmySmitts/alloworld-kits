@@ -3,6 +3,7 @@
 -e ./arcadekit
 -e ./sketchkit[qt,flet]
 -e ./sealbox
+-e ./arcadeshell[qt,flet]
 flet==1.1.4
 pytest==9.0.3
 ruff==0.17.6

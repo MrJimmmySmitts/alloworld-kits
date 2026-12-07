@@ -13,10 +13,12 @@ It needs the internet (pip fetches the dependencies) and takes a minute or two.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -48,6 +50,13 @@ def missing_from(wheel: Path, name: str) -> list[str]:
     return sorted(wanted - packed)
 
 
+def siblings(name: str) -> list[str]:
+    """Return the libraries here that ``name`` depends on (built from here: not on PyPI)."""
+    project = tomllib.loads((LIBS / name / "pyproject.toml").read_text("utf-8"))["project"]
+    wanted = {re.split(r"[\s\[<>=!~;@]", item, maxsplit=1)[0] for item in project["dependencies"]}
+    return sorted(other for other in wanted if (LIBS / other / "pyproject.toml").is_file())
+
+
 def check(name: str, work: Path) -> bool:
     """Build, install and test the library ``name`` in ``work``; return whether it passed."""
     print(f"== {name}", flush=True)
@@ -61,7 +70,12 @@ def check(name: str, work: Path) -> bool:
     venv = work / "venv"
     run(sys.executable, "-m", "venv", venv)
     python = venv_python(venv)
-    run(python, "-m", "pip", "install", "-q", "--disable-pip-version-check", wheel, PYTEST)
+    for other in siblings(name):
+        run(sys.executable, "-m", "pip", "wheel", "--no-deps", "-q", "-w", wheels, LIBS / other)
+    others = [next(wheels.glob(f"{other}-*.whl")) for other in siblings(name)]
+    run(
+        python, "-m", "pip", "install", "-q", "--disable-pip-version-check", *others, wheel, PYTEST
+    )
     tests = work / "tests"
     shutil.copytree(LIBS / name / "tests", tests)
     try:

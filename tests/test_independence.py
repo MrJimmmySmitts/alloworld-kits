@@ -43,7 +43,7 @@ def imported(path: Path) -> set[str]:
 
 class IndependenceTests(unittest.TestCase):
     def test_the_libraries_are_here(self) -> None:
-        self.assertTrue({"arcadekit", "sketchkit", "sealbox"} <= set(LIBRARIES))
+        self.assertTrue({"arcadekit", "sketchkit", "sealbox", "arcadeshell"} <= set(LIBRARIES))
 
     def test_each_library_imports_only_what_it_declares(self) -> None:
         stdlib = set(sys.stdlib_module_names) | {"__future__"}

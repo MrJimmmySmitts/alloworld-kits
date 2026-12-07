@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arcadeshell"
+version = "0.2.0"
+description = "Run an arcadekit game on screen: its clock, pausing, input, records and score bar, for Qt (PySide6) and Flet."
+requires-python = ">=3.11"
+license = "MIT"
+# The other kits, by name: an app pins them all to one release of alloworld-kits.
+dependencies = ["arcadekit>=0.1", "sketchkit>=0.1"]
+
+[project.optional-dependencies]
+qt = ["PySide6-Essentials>=6.8"]
+flet = ["flet>=1.1.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
+
+# The dependency check (deptry .): the imports against the declared packages.
+[tool.deptry]
+known_first_party = ["arcadeshell"]
+
+[tool.deptry.package_module_name_map]
+PySide6-Essentials = "PySide6"

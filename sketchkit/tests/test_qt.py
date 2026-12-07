@@ -8,7 +8,10 @@ import unittest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 
 try:
-    from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
+    from PySide6.QtGui import QColor, QImage, QPainter
+    from PySide6.QtWidgets import (
+        QApplication,  # (not QGuiApplication: tests share one, and widgets need this)
+    )
 except ImportError:  # the Qt back end is optional
     QImage = None  # type: ignore[assignment,misc]
 
@@ -24,7 +27,7 @@ class QtSketchTests(unittest.TestCase):
     def test_it_paints_in_the_games_units(self) -> None:
         from sketchkit.qt.sketch import QtSketch
 
-        _app = QGuiApplication.instance() or QGuiApplication([])  # (text needs one)
+        _app = QApplication.instance() or QApplication([])  # (text needs one)
         image = QImage(100, 100, QImage.Format.Format_ARGB32)
         image.fill(QColor("#000000"))
         painter = QPainter(image)

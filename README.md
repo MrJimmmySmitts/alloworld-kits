@@ -8,6 +8,7 @@ README and tests, and none imports any app.
 | --- | --- | --- |
 | [`arcadekit`](arcadekit) | A 2D arcade game core: fixed steps, seeded replays, vectors, collisions, the pinball flipper | nothing |
 | [`sketchkit`](sketchkit) | Drawing in a game's own units (`Sketch`, `Fit`, `Palette`, `Camera`), with Qt and Flet back ends | nothing; `[qt]` or `[flet]` for a back end |
+| [`arcadeshell`](arcadeshell) | A game on screen: its clock, pausing, keys and touches, score bar, records and variants, for Qt and Flet; the app keeps the records | `arcadekit`, `sketchkit`; `[qt]` or `[flet]` for a back end |
 | [`sealbox`](sealbox) | Encryption in an app's own `Format`: a data key sealed under a password and a recovery code | `cryptography` |
 
 They came from Number Go Up's `libs/` folder (2026-12-08), with their history.
@@ -20,6 +21,9 @@ Pin a release by its tag and the library's folder:
 arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=arcadekit
 sketchkit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.1.0#subdirectory=sketchkit
 ```
+
+A library that needs another of these names it plainly (`arcadeshell` needs
+`arcadekit`): pin every one you use, from the same tag, so pip takes them from here.
 
 While working on a library and an app together, install the library editable from
 a copy of this repository beside the app's (`python -m pip install -e ../alloworld-kits/arcadekit`),

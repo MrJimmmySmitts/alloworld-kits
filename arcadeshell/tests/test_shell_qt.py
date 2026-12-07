@@ -1,0 +1,133 @@
+"""Tests for the desktop's game view and page (Qt, offscreen)."""
+
+from __future__ import annotations
+
+import os
+import unittest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
+
+try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication
+except ImportError:  # the Qt back end is optional
+    QApplication = None  # type: ignore[assignment,misc]
+
+from shell_toy import App, spec
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class QtTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from arcadeshell.qt.page import GamePage
+
+        self.app = QApplication.instance() or QApplication([])
+        self.host = App(remembered={"toy": "hard"}, best=7)
+        self.left: list[bool] = []
+        self.page = GamePage(self.host, lambda: self.left.append(True), "‹ Home")
+        self.page.resize(800, 600)
+        self.page.show()
+        self.page.play(spec(), seed=3)
+        self.page.opened()
+        self.app.processEvents()
+        self.view = self.page.view
+
+    def tearDown(self) -> None:
+        self.page.closing()
+        self.page.close()
+
+    def key(self, key: Qt.Key) -> None:
+        QTest.keyClick(self.view, key)
+
+    def test_the_page_shows_the_game_at_the_variant_last_picked(self) -> None:
+        self.assertEqual(self.page.title.text(), "* Toy")
+        self.assertEqual(self.page.back.text(), "‹ Home")
+        self.assertIn("Right scores", self.page.controls.text())
+        self.assertEqual(self.view.variant, "hard")
+        self.assertTrue(self.page.bar.variant_buttons["hard"].isChecked())
+        self.assertEqual(self.view.player, 1, "the app's player")
+        self.assertEqual(self.page.bar.best.text(), "7", "the app's record")
+
+    def test_keys_play_space_pauses_and_enter_plays_again_once_over(self) -> None:
+        self.key(Qt.Key.Key_Right)
+        self.assertEqual(self.view.game.score, 1)  # type: ignore[union-attr]
+        self.key(Qt.Key.Key_Space)
+        self.assertTrue(self.view.paused)
+        self.assertIn("Paused", self.view.note())
+        self.key(Qt.Key.Key_Right)  # a game key carries on
+        self.assertFalse(self.view.paused)
+        self.key(Qt.Key.Key_Right)
+        self.view.tick(0.1)
+        self.assertTrue(self.view.game.over)  # type: ignore[union-attr]
+        first = self.view.game
+        self.key(Qt.Key.Key_Return)
+        self.assertIsNot(self.view.game, first, "a new game")
+
+    def test_a_finished_game_goes_to_the_app_and_moves_the_record(self) -> None:
+        for _ in range(3):
+            self.key(Qt.Key.Key_Right)
+        self.view.tick(0.1)
+        self.assertEqual(self.host.kept, [("toy", 3, "hard")])
+        self.assertIn("Scored 3", self.host.said)
+        self.assertEqual(self.page.records.best, 7)
+        self.host.best = 0
+        self.page.read_records()
+        self.assertEqual(self.page.record_text(), "3", "the game on screen counts")
+
+    def test_each_prize_earned_goes_to_the_app_once(self) -> None:
+        self.key(Qt.Key.Key_Right)
+        self.key(Qt.Key.Key_Right)  # two points: a prize
+        self.view.tick(0.02)
+        self.view.tick(0.02)
+        self.assertEqual(self.host.prizes, 1)
+        self.assertIn("A prize (1)", self.host.said)
+
+    def test_a_prize_the_app_couldnt_keep_is_tried_again(self) -> None:
+        self.host.refuse_prizes = True
+        self.key(Qt.Key.Key_Right)
+        self.key(Qt.Key.Key_Right)
+        self.view.tick(0.02)
+        self.host.refuse_prizes = False
+        self.view.tick(0.02)
+        self.assertEqual(self.host.prizes, 1)
+
+    def test_picking_a_variant_starts_a_new_game_and_is_remembered(self) -> None:
+        self.page.bar.variant_buttons["easy"].click()
+        self.assertEqual(self.view.variant, "easy")
+        self.assertEqual(self.host.remembered["toy"], "easy")
+
+    def test_new_game_pause_and_esc(self) -> None:
+        self.key(Qt.Key.Key_Right)
+        first = self.view.game
+        self.page.bar.again.click()
+        self.assertIsNot(self.view.game, first)
+        self.key(Qt.Key.Key_Right)
+        self.page.bar.pause.click()
+        self.assertEqual(self.page.bar.pause.text(), "Carry on")
+        QTest.keyClick(self.page, Qt.Key.Key_Escape)
+        self.assertEqual(self.left, [True])
+
+    def test_a_click_reaches_the_game_and_a_paused_one_carries_on(self) -> None:
+        middle = self.view.rect().center()
+        QTest.mouseClick(self.view, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertEqual(self.view.game.score, 2)  # type: ignore[union-attr]
+        self.view.set_paused(True)
+        QTest.mouseClick(self.view, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertFalse(self.view.paused)
+        self.assertEqual(self.view.game.score, 2, "that click only carried on")  # type: ignore[union-attr]
+
+    def test_it_draws(self) -> None:
+        image = self.view.grab()
+        self.assertFalse(image.isNull())
+
+    def test_a_key_name_qt_doesnt_know_is_refused(self) -> None:
+        from arcadeshell.qt.keys import qt_key
+
+        self.assertEqual(qt_key("Slash"), Qt.Key.Key_Slash)
+        with self.assertRaises(KeyError):
+            qt_key("Nonsense")
+
+
+if __name__ == "__main__":
+    unittest.main()

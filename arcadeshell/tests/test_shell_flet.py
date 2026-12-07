@@ -1,0 +1,148 @@
+"""Tests for the phone's game screen (Flet), with a fake page."""
+
+from __future__ import annotations
+
+import unittest
+from dataclasses import dataclass, field
+from typing import Any
+from unittest import mock
+
+try:
+    import flet as ft
+except ImportError:  # the Flet back end is optional
+    ft = None  # type: ignore[assignment]  # (the tests skip)
+
+from shell_toy import App, spec
+
+from arcadekit.core import Control
+from arcadeshell.spec import GameSpec
+
+
+def walk(control: object) -> list[object]:
+    """Return ``control`` and everything inside it, depth first."""
+    found = [control]
+    for name in ("content", "controls", "title", "actions"):
+        child = getattr(control, name, None)
+        for item in child if isinstance(child, list) else [child]:
+            if item is not None and not isinstance(item, str):
+                found += walk(item)
+    return found
+
+
+def texts(control: object) -> list[str]:
+    """Return every piece of text in ``control``."""
+    return [n.value for n in walk(control) if ft is not None and isinstance(n, ft.Text)]
+
+
+def fire(handler: Any) -> None:
+    """Call a Flet event handler as the page would (handlers are typed ``... | None``)."""
+    handler(None)
+
+
+def check(control: object) -> None:
+    """Run Flet's own checks on ``control`` and what's in it, as a page does on update."""
+    for node in walk(control):
+        if ft is not None and isinstance(node, ft.BaseControl):
+            node._before_update_safe()
+
+
+@dataclass
+class PhoneApp(App):
+    """The toy app, on a fake page, with a control of its own beside the name."""
+
+    page: Any = field(default_factory=mock.Mock)
+    added: list[Any] = field(default_factory=list)
+
+    def extras(self, spec: GameSpec[Any]) -> list[Any]:
+        button = ft.TextButton("Prizes")
+        self.added.append(button)
+        return [button]
+
+
+@unittest.skipIf(ft is None, "Flet isn't installed")
+class GameScreenTests(unittest.TestCase):
+    def screen(self, **changes: Any) -> Any:
+        from arcadeshell.flet.screen import GameScreen
+
+        screen = GameScreen(self.host, spec(**changes), seed=2)
+        screen.play.width, screen.play.height = 360.0, 360.0
+        return screen
+
+    def setUp(self) -> None:
+        self.host = PhoneApp(remembered={"toy": "hard"}, best=4)
+
+    def test_it_builds_with_the_apps_controls_and_draws(self) -> None:
+        screen = self.screen()
+        self.assertEqual(screen.play.variant, "hard")
+        self.assertIn("* Toy", texts(screen.control))
+        self.assertTrue(self.host.added, "the app's Prizes")
+        self.assertNotIn("Tap to score", texts(screen.control), "behind the help")
+        check(screen.control)
+        screen.start()
+        self.host.page.run_task.assert_called_once()
+        screen.frame(1 / 60)
+        self.assertTrue(screen.board.canvas.shapes)
+        self.assertEqual(screen.record.value, "4")
+        screen.stop()
+
+    def test_help_pops_up_how_to_play(self) -> None:
+        screen = self.screen()
+        helper = next(n for n in walk(screen.control) if isinstance(n, ft.IconButton))
+        fire(helper.on_click)
+        dialog = self.host.page.show_dialog.call_args.args[0]
+        self.assertEqual(texts(dialog.content), ["Tap to score"])
+        fire(dialog.actions[0].on_click)
+        self.host.page.pop_dialog.assert_called_once()
+
+    def test_a_finished_game_and_its_prizes_go_to_the_app(self) -> None:
+        screen = self.screen()
+        screen.play.tap(180, 180)
+        screen.frame(1 / 60)
+        self.assertEqual(self.host.prizes, 1)
+        screen.play.tap(180, 180)
+        screen.frame(1 / 60)
+        self.assertEqual(self.host.kept, [("toy", 4, "hard")])
+        self.assertIn("Scored 4", self.host.said)
+        self.assertEqual(screen.records.best, 4)
+
+    def test_a_tap_once_its_over_starts_again_where_the_spec_says(self) -> None:
+        screen = self.screen(restarts=True)
+        screen.play.tap(180, 180)
+        screen.play.tap(180, 180)
+        first = screen.play.game
+
+        class Tap:
+            local_position = mock.Mock(x=180.0, y=180.0)
+
+        screen._tapped(Tap())
+        self.assertIsNot(screen.play.game, first)
+        self.assertEqual(screen.play.game.score, 2, "and the tap played on")
+
+    def test_variants_pause_and_new_game(self) -> None:
+        screen = self.screen()
+        screen.pick("easy")
+        self.assertEqual((screen.play.variant, self.host.remembered["toy"]), ("easy", "easy"))
+        screen.play.tap(180, 180)
+        screen.toggle_pause()
+        self.assertTrue(screen.play.paused)
+        self.assertEqual(screen.pause_button.content, "Resume")
+        first = screen.play.game
+        screen.new_game()
+        self.assertIsNot(screen.play.game, first)
+        self.assertEqual(screen.play.width, 360.0, "the same play area")
+
+    def test_the_controls_under_the_play_area(self) -> None:
+        screen = self.screen(pad=True, slides=True, halves=False)
+        self.assertIsNotNone(screen.pad)
+        self.assertIsNotNone(screen.strip)
+        check(screen.control)
+        screen.play.tap_control(Control.RIGHT)
+        self.assertEqual(screen.play.game.score, 1)
+        halves = self.screen(halves=True)
+        self.assertEqual(len(halves.halves), 2)
+        zooming = self.screen(zooms=True)
+        self.assertIsNotNone(zooming.play.camera)
+
+
+if __name__ == "__main__":
+    unittest.main()
