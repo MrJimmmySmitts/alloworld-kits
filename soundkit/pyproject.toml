@@ -7,7 +7,7 @@ name = "soundkit"
 version = "0.1.0"
 description = "Sound effects for a small app: notes made into WAV files, a volume without a mixer, and a player for the desktop and Flet."
 requires-python = ">=3.11"
-license = "MIT"
+license = "LicenseRef-Proprietary"
 dependencies = []
 
 [project.optional-dependencies]

@@ -1,21 +1,16 @@
-MIT License
+alloworld-kits
 
-Copyright (c) 2026 AlloWorld Inc
+Copyright (c) 2026 AlloWorld. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+These libraries (arcadekit, sketchkit, sealbox, arcadeshell, savekit, soundkit
+and their tests, tools and documentation) are proprietary. No licence is
+granted to use, copy, modify, merge, publish, distribute, sublicense or sell
+them, in whole or in part, except with AlloWorld's written permission. AlloWorld's
+own applications include them under those applications' licences.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Versions released, and source code published, before 9 December 2026 were
+licensed under the MIT licence. Copies obtained under that licence remain under
+its terms. This notice applies to every later version.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+The libraries depend on components made by others (such as Qt for Python, Flet,
+Pillow and cryptography). Each remains under its own licence.

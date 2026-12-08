@@ -48,4 +48,4 @@ AGENTS.md says how the work is done. A release bumps each changed library's
 version in its `pyproject.toml`, then tags the repository (`v0.2.0`); apps move
 their pins to the new tag.
 
-Licence: MIT (see LICENSE).
+Licence: proprietary, © 2026 AlloWorld, all rights reserved (see LICENSE).
