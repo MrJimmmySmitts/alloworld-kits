@@ -17,7 +17,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LIBRARIES = sorted(path.parent.name for path in ROOT.glob("*/pyproject.toml"))
 # What a declared distribution is imported as, where the two names differ.
-MODULE_OF = {"PySide6-Essentials": "PySide6", "cryptography": "cryptography"}
+MODULE_OF = {
+    "PySide6-Essentials": "PySide6",
+    "cryptography": "cryptography",
+    "flet-audio": "flet_audio",
+}
 
 
 def declared(library: str) -> set[str]:
@@ -43,7 +47,7 @@ def imported(path: Path) -> set[str]:
 
 class IndependenceTests(unittest.TestCase):
     def test_the_libraries_are_here(self) -> None:
-        expected = {"arcadekit", "sketchkit", "sealbox", "arcadeshell", "savekit"}
+        expected = {"arcadekit", "sketchkit", "sealbox", "arcadeshell", "savekit", "soundkit"}
         self.assertTrue(expected <= set(LIBRARIES))
 
     def test_each_library_imports_only_what_it_declares(self) -> None:
