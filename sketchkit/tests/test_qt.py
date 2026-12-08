@@ -69,6 +69,31 @@ class QtSketchTests(unittest.TestCase):
                                    "#00ff00", "#00ff00", "#ff0000", "#ff0000",  # flipped
                                    "#000000"])  # fmt: skip  # (a missing sheet draws nothing)
 
+    def test_tiles_side_by_side_leave_no_seam_at_any_scale(self) -> None:
+        from sketchkit.qt.sketch import QtSketch
+        from sketchkit.sprites import Frame
+
+        _app = QApplication.instance() or QApplication([])
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "tile.png")
+            tile = QImage(2, 2, QImage.Format.Format_ARGB32)
+            tile.fill(QColor("#ffffff"))
+            self.assertTrue(tile.save(path))
+            for scale, offset in ((7.3, 0.4), (11.85, 3.7), (16.5, 0.25)):
+                image = QImage(200, 200, QImage.Format.Format_ARGB32)
+                image.fill(QColor("#000000"))
+                painter = QPainter(image)
+                sketch = QtSketch(painter, Fit(scale, offset, offset), THEME)
+                for row in range(8):
+                    for column in range(8):
+                        sketch.sprite(Frame(path, 0, 0, 2, 2), column, row, 1, 1)
+                painter.end()
+                inside = range(int(offset) + 2, int(offset + 8 * scale) - 2)
+                gaps = [(x, y) for x in inside for y in inside
+                        if image.pixelColor(x, y).name() != "#ffffff"]  # fmt: skip
+                with self.subTest(scale=scale):
+                    self.assertEqual(gaps, [])
+
 
 if __name__ == "__main__":
     unittest.main()

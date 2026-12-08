@@ -147,11 +147,16 @@ class QtSketch:
         """Draw ``frame`` stretched over the box at (``x``, ``y``), ``width`` by ``height``.
 
         ``flip`` mirrors it left to right. Pixel art stays crisp unless ``smooth``.
+        It's placed on whole pixels, so tiles laid side by side leave no seams.
         """
         pixmap = sheet(frame.sheet)
         if pixmap.isNull():
             return
-        target = self._rect(x, y, width, height)
+        # On whole pixels, edge to edge: tiles side by side meet with no seam between them.
+        left, top = self.fit.to_screen(x, y)
+        right, bottom = self.fit.to_screen(x + width, y + height)
+        left, top, right, bottom = round(left), round(top), round(right), round(bottom)
+        target = QRectF(left, top, right - left, bottom - top)
         source = QRectF(frame.x, frame.y, frame.width, frame.height)
         painter = self.painter
         painter.save()
