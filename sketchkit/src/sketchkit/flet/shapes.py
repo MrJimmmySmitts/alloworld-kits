@@ -14,7 +14,8 @@ from typing import cast
 import flet as ft
 import flet.canvas as cv
 
-from sketchkit.flet.marks import CIRCLE, LINE, RECT, TEXT, Mark
+from sketchkit.flet.images import sprite_png
+from sketchkit.flet.marks import CIRCLE, LINE, RECT, SPRITE, TEXT, Mark
 
 
 def _paint(colour: str, stroke: float | None) -> ft.Paint:
@@ -58,6 +59,14 @@ def make(mark: Mark) -> cv.Shape:
         weight = ft.FontWeight.BOLD if bold else ft.FontWeight.NORMAL
         style = ft.TextStyle(size=_n(size), color=str(colour), weight=weight)
         return cv.Text(_n(x), _n(y), str(words), style=style, alignment=ft.Alignment.CENTER)
+    if kind == SPRITE:
+        left, top, width, height, sheet, x, y, w, h, flip, smooth = rest
+        box = (int(_n(x)), int(_n(y)), int(_n(w)), int(_n(h)))
+        scaled = (int(_n(width)), int(_n(height)))
+        png = sprite_png(str(sheet), box, scaled, flip=bool(flip), smooth=bool(smooth))
+        if png is None:  # its sheet can't be read: nothing to see
+            return cv.Rect(_n(left), _n(top), 0, 0, paint=ft.Paint(color=ft.Colors.TRANSPARENT))
+        return cv.Image(png, _n(left), _n(top), _n(width), _n(height))
     raise ValueError(f"no such mark: {kind!r}")
 
 

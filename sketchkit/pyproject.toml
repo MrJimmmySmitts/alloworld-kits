@@ -12,7 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 qt = ["PySide6-Essentials>=6.8"]
-flet = ["flet>=1.1.4"]
+flet = ["flet>=1.1.4", "pillow>=10"]  # Pillow cuts sprites from their sheets
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -26,3 +26,4 @@ known_first_party = ["sketchkit"]
 
 [tool.deptry.package_module_name_map]
 PySide6-Essentials = "PySide6"
+pillow = "PIL"
