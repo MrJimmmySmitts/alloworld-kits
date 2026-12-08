@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import os
+import tempfile
 import unittest
+from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 
@@ -41,6 +43,31 @@ class QtSketchTests(unittest.TestCase):
         painter.end()
         self.assertEqual(image.pixelColor(30, 30).name(), "#00ff00", "the box, 10 pixels a unit")
         self.assertEqual(sketch.pixels(3), 30.0)
+
+    def test_sprites_are_cut_from_their_sheet_crisp_and_flipped(self) -> None:
+        from sketchkit.qt.sketch import QtSketch
+        from sketchkit.sprites import Frame
+
+        _app = QApplication.instance() or QApplication([])
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "sheet.png")
+            sheet = QImage(4, 1, QImage.Format.Format_ARGB32)
+            for x, colour in enumerate(("#ff0000", "#00ff00", "#0000ff", "#ffffff")):
+                sheet.setPixelColor(x, 0, QColor(colour))
+            self.assertTrue(sheet.save(path))
+            image = QImage(60, 20, QImage.Format.Format_ARGB32)
+            image.fill(QColor("#000000"))
+            painter = QPainter(image)
+            sketch = QtSketch(painter, Fit(10.0, 0.0, 0.0), THEME)
+            first_two = Frame(path, 0, 0, 2, 1)
+            sketch.sprite(first_two, 0, 0, 2, 1)
+            sketch.sprite(first_two, 2, 0, 2, 1, flip=True)
+            sketch.sprite(Frame(str(Path(folder) / "missing.png"), 0, 0, 1, 1), 4, 0, 2, 1)
+            painter.end()
+        colours = [image.pixelColor(x, 5).name() for x in (1, 9, 10, 18, 21, 29, 30, 39, 45)]
+        self.assertEqual(colours, ["#ff0000", "#ff0000", "#00ff00", "#00ff00",  # as drawn, crisp
+                                   "#00ff00", "#00ff00", "#ff0000", "#ff0000",  # flipped
+                                   "#000000"])  # fmt: skip  # (a missing sheet draws nothing)
 
 
 if __name__ == "__main__":

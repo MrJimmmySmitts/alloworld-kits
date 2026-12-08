@@ -2,9 +2,19 @@
 
 2D drawing in a game's own units, for any toolkit. Write the drawing once against the `Sketch` interface; a back end draws it.
 
-- Core (no dependencies): `sketchkit.sketch` (`Sketch`, `Point`, `XY`), `sketchkit.fit` (`Fit`: scale and centre a game on an area), `sketchkit.palette` (`Palette`, `mix`), `sketchkit.camera` (`Camera`: pinch-zoom and drag for a game bigger than the screen).
-- `sketchkit.qt` (`pip install sketchkit[qt]`): `QtSketch` paints with a `QPainter` in a widget's `paintEvent`.
-- `sketchkit.flet` (`pip install sketchkit[flet]`): `CanvasSketch` collects plain marks; a `ShapeCache` turns them into canvas shapes, reusing last frame's for unchanged marks so Flet only sends what changed (a still frame sends nothing). Pass `view` to leave out what's out of sight.
+- Core (no dependencies): `sketchkit.sketch` (`Sketch`, `Point`, `XY`), `sketchkit.fit` (`Fit`: scale and centre a game on an area), `sketchkit.palette` (`Palette`, `mix`), `sketchkit.camera` (`Camera`: pinch-zoom and drag for a game bigger than the screen), `sketchkit.sprites` (`Frame`, `Animation`, `Atlas`, read from Aseprite's or TexturePacker's JSON with `read_atlas_json`, from a grid of cells such as Piskel exports with `grid`, or from a tile list such as the 0x72 dungeon tileset's with `read_tile_list`).
+- `sketchkit.qt` (`pip install sketchkit[qt]`): `QtSketch` paints with a `QPainter` in a widget's `paintEvent`; sprites are cut from their sheet as they're drawn.
+- `sketchkit.flet` (`pip install sketchkit[flet]`): `CanvasSketch` collects plain marks; a `ShapeCache` turns them into canvas shapes, reusing last frame's for unchanged marks so Flet only sends what changed (a still frame sends nothing). Pass `view` to leave out what's out of sight. Flet's canvas can't cut a frame from a sheet or keep pixel art crisp, so each sprite is cut, flipped and scaled to its whole pixels with Pillow, and kept (`sketchkit.flet.images`).
+
+Sprites, in the drawing code (any back end):
+
+```python
+atlas = read_tile_list(tiles.read_text(), sheet_path)
+idle = atlas.animation("knight_m_idle")
+sketch.sprite(idle.at(game.seconds), hero.x, hero.y, 1, 1.75, flip=hero.facing_left)
+```
+
+On the phone:
 
 ```python
 sketch = CanvasSketch(

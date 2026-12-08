@@ -7,6 +7,8 @@ The core has no dependencies:
 * :mod:`sketchkit.fit` - how a game's units sit on an area of pixels.
 * :mod:`sketchkit.palette` - a theme's colours by name.
 * :mod:`sketchkit.camera` - a zoomable, movable view of a big game.
+* :mod:`sketchkit.sprites` - frames on a sprite sheet and animations, read from
+  Aseprite's or TexturePacker's JSON, a grid of cells, or a tile list.
 
 Back ends, each needing its toolkit (``sketchkit[qt]``, ``sketchkit[flet]``):
 

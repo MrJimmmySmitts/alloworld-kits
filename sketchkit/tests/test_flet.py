@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import io
+import tempfile
 import unittest
+from pathlib import Path
 
 try:
     import flet
@@ -67,6 +70,64 @@ class ShapeCacheTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             make(("blob", 1.0))
+
+
+@unittest.skipIf(flet is None, "Flet isn't installed")
+class SpriteTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from PIL import Image
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = str(Path(folder.name) / "sheet.png")
+        sheet = Image.new("RGBA", (4, 1))
+        for x, colour in enumerate(((255, 0, 0, 255), (0, 255, 0, 255), (0, 0, 255, 255))):
+            sheet.putpixel((x, 0), colour)
+        sheet.save(self.path)
+        self.missing = str(Path(folder.name) / "missing.png")
+
+    def pixels(self, png: bytes) -> list[tuple[int, ...]]:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(png)) as image:
+            return [image.getpixel((x, 0)) for x in range(image.width)]  # type: ignore[misc]
+
+    def test_a_sprite_is_a_mark_on_whole_pixels(self) -> None:
+        from sketchkit.flet.canvas import CanvasSketch
+        from sketchkit.flet.marks import SPRITE
+        from sketchkit.sprites import Frame
+
+        sketch = CanvasSketch(Fit(2.5, 0.3, 0.0), THEME, (0.0, 0.0, 50.0, 50.0))
+        sketch.sprite(Frame(self.path, 0, 0, 2, 1), 1, 0, 2, 1, flip=True)
+        sketch.sprite(Frame(self.path, 0, 0, 2, 1), 100, 0, 2, 1)  # out of sight
+        self.assertEqual(sketch.marks, [(SPRITE, 3, 0, 5, 2, self.path, 0, 0, 2, 1, True, False)])
+
+    def test_its_shape_is_the_frame_cut_scaled_crisp_and_flipped(self) -> None:
+        import flet.canvas as cv
+
+        from sketchkit.flet.marks import SPRITE
+        from sketchkit.flet.shapes import make
+
+        shape = make((SPRITE, 10, 20, 4, 1, self.path, 0, 0, 2, 1, False, False))
+        assert isinstance(shape, cv.Image) and isinstance(shape.src, bytes)
+        self.assertEqual((shape.x, shape.y, shape.width, shape.height), (10, 20, 4, 1))
+        red, green = (255, 0, 0, 255), (0, 255, 0, 255)
+        self.assertEqual(self.pixels(shape.src), [red, red, green, green], "crisp, not blended")
+        flipped = make((SPRITE, 0, 0, 2, 1, self.path, 0, 0, 2, 1, True, False))
+        assert isinstance(flipped, cv.Image) and isinstance(flipped.src, bytes)
+        self.assertEqual(self.pixels(flipped.src), [green, red])
+
+    def test_smoothing_blends_and_a_missing_sheet_draws_nothing(self) -> None:
+        import flet.canvas as cv
+
+        from sketchkit.flet.marks import SPRITE
+        from sketchkit.flet.shapes import make
+
+        smooth = make((SPRITE, 0, 0, 8, 1, self.path, 0, 0, 2, 1, False, True))
+        assert isinstance(smooth, cv.Image) and isinstance(smooth.src, bytes)
+        self.assertGreater(len(set(self.pixels(smooth.src))), 2, "colours between")
+        nothing = make((SPRITE, 5, 5, 8, 8, self.missing, 0, 0, 2, 1, False, False))
+        self.assertIsInstance(nothing, cv.Rect)
 
 
 if __name__ == "__main__":

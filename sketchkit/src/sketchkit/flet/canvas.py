@@ -13,9 +13,10 @@ from __future__ import annotations
 import flet as ft
 
 from sketchkit.fit import Fit
-from sketchkit.flet.marks import CIRCLE, LINE, RECT, TEXT, Mark, px
+from sketchkit.flet.marks import CIRCLE, LINE, RECT, SPRITE, TEXT, Mark, px
 from sketchkit.palette import Palette
 from sketchkit.sketch import XY, Point
+from sketchkit.sprites import Frame
 
 LINE_WIDTH = 1.5  # an outline's width, in pixels
 PIXELS_PER_POINT = 4 / 3  # text sizes are in points, as on the computer
@@ -135,6 +136,28 @@ class CanvasSketch:
             return
         ink = colour or self.colours.text
         self.marks.append((TEXT, px(left), px(top), words, px(size), ink, bold))
+
+    def sprite(
+        self,
+        frame: Frame,
+        x: float,
+        y: float,
+        width: float,
+        height: float,
+        *,
+        flip: bool = False,
+        smooth: bool = False,
+    ) -> None:
+        """Draw ``frame`` stretched over the box at (``x``, ``y``), ``width`` by ``height``.
+
+        ``flip`` mirrors it left to right. Pixel art stays crisp unless ``smooth``.
+        It's placed on whole pixels, so its own pixels stay square.
+        """
+        left, top = self.fit.to_screen(x, y)
+        wide, tall = round(width * self.fit.scale), round(height * self.fit.scale)
+        if not self._shows(left, top, left + wide, top + tall):
+            return
+        self.marks.append((SPRITE, round(left), round(top), wide, tall, *frame, flip, smooth))
 
     def banner(self, words: str, width: float, at: float | None) -> None:
         """Write ``words`` on a band across a game ``width`` units wide, ``at`` units down."""
