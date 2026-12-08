@@ -28,5 +28,38 @@ page = GamePage(host, back=go_home, back_text="‹ Home")
 page.play(SPEC)
 ```
 
+A game that stands alone (outside an app such as Number Go Up) needs no window or
+phone code of its own: describe it with an `App` and the frames build the rest.
+
+- `arcadeshell.app`: `App`, a game as an app of its own: its title, spec, light and
+  dark themes, how to make its host (its `Keeper`, over the save), where the save is
+  kept, the level shown beside the title and the records' lines. `AppHost` is a
+  `GameHost` whose colours the frame can set.
+- `arcadeshell.qt.app`: `GameWindow` (the page in a window, with the level, the
+  records button and a light/dark switch; what's said in the status bar),
+  `stylesheet()`, and `main(app)` with `--light` and `--seed N`.
+- `arcadeshell.flet.app`: `PhoneHost`, `build()` (the theme follows the phone; the
+  game pauses in the background) and `entry(app)`, Flet's entry point.
+
+```python
+APP = App(
+    title="The Forge",
+    name="forge",
+    spec=SPEC,
+    light=LIGHT,
+    dark=DARK,
+    make_host=Keeper,
+    save_path=lambda: save_dir() / NAME,
+    level_text=lambda keeper: smith_text(keeper.progress),
+    record_lines=lambda keeper: rack_lines(keeper.save),
+    records_label="Blades",
+    records_tip="The blades you've made, and your best scores",
+    size=(900, 1000),
+    back_tip="Close the forge (Esc)",
+)
+# desktop:  sys.exit(arcadeshell.qt.app.main(APP))
+# phone:    ft.run(arcadeshell.flet.app.entry(APP))
+```
+
 Install for development: `python -m pip install -e "arcadeshell[qt,flet]"`. Tests:
 `python -m pytest arcadeshell/tests`.

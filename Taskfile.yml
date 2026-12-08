@@ -6,7 +6,7 @@ version: "3"
 
 vars:
   PYTHON: '{{.PYTHON | default "python"}}'
-  CODE: arcadekit sketchkit sealbox arcadeshell savekit
+  CODE: arcadekit sketchkit sealbox arcadeshell savekit soundkit
 
 env:
   PYTHONUTF8: "1"

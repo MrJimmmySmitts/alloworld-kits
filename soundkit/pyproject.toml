@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soundkit"
+version = "0.1.0"
+description = "Sound effects for a small app: notes made into WAV files, a volume without a mixer, and a player for the desktop and Flet."
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = []
+
+[project.optional-dependencies]
+flet = ["flet>=1.1.4", "flet-audio>=1.1.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
+
+# The dependency check (deptry .): the imports against the declared packages.
+[tool.deptry]
+known_first_party = ["soundkit"]
+
+[tool.deptry.package_module_name_map]
+flet-audio = "flet_audio"
