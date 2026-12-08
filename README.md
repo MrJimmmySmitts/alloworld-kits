@@ -21,8 +21,8 @@ They came from Number Go Up's `libs/` folder (2026-12-08), with their history.
 Pin a release by its tag and the library's folder:
 
 ```
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadekit
-sketchkit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sketchkit
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.0#subdirectory=arcadekit
+sketchkit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.0#subdirectory=sketchkit
 ```
 
 A library that needs another of these names it plainly (`arcadeshell` needs

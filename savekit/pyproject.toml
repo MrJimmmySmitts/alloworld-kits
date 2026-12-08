@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "savekit"
-version = "0.1.0"
+version = "0.1.1"
 description = "A small app's save on the device: where it's kept on each platform, written whole, checked when read, put aside if damaged."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"

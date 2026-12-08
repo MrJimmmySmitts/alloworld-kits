@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sketchkit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Toolkit-free 2D drawing in a game's own units, with Qt (PySide6) and Flet back ends."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
