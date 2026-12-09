@@ -9,6 +9,9 @@ deadens it).
 :func:`move` moves a :class:`Ball` one game step. It goes in small enough
 pieces (:func:`pieces`) that the ball never moves more than half its radius at
 once, so however fast it goes it can't pass through anything thin.
+
+A room made of tiles has its walls as cells: :func:`boxes_of` joins them into as
+few boxes as it can, so a ball is checked against a few boxes, not every cell.
 """
 
 from __future__ import annotations
@@ -80,6 +83,44 @@ class Ball:
     velocity: Vec
     radius: float
     hits: list[Hit] = field(default_factory=list)  # what it hit in the last move
+
+
+def boxes_of(
+    cells: Iterable[tuple[int, int]], size: float = 1.0, *, tag: str = "box", bounce: float = 1.0
+) -> list[Box]:
+    """Return boxes covering the grid ``cells`` (column, row), each ``size`` across.
+
+    Cells side by side in a row join into one box, and a box joins the one below it
+    if they span the same columns, so a room's outer wall is four boxes.
+    """
+    rows: dict[int, list[int]] = {}
+    for column, row in set(cells):
+        rows.setdefault(row, []).append(column)
+    spans: dict[tuple[int, int], int] = {}  # (first column, last column) -> top row, still open
+    found: list[tuple[int, int, int, int]] = []  # first column, top row, last column, last row
+    for row in range(min(rows, default=0), max(rows, default=-1) + 2):
+        here = set(_runs(sorted(rows.get(row, []))))
+        for span, top in list(spans.items()):
+            if span not in here:
+                found.append((span[0], top, span[1], row - 1))
+                del spans[span]
+        for span in here:
+            spans.setdefault(span, row)
+    return [
+        Box(left * size, top * size, (right + 1) * size, (bottom + 1) * size, tag, bounce)
+        for left, top, right, bottom in sorted(found, key=lambda box: (box[1], box[0]))
+    ]
+
+
+def _runs(columns: list[int]) -> list[tuple[int, int]]:
+    """Return the runs of neighbouring columns in ``columns`` (sorted), first and last."""
+    runs: list[tuple[int, int]] = []
+    for column in columns:
+        if runs and runs[-1][1] == column - 1:
+            runs[-1] = (runs[-1][0], column)
+        else:
+            runs.append((column, column))
+    return runs
 
 
 def closest_on_wall(point: Vec, a: Vec, b: Vec) -> Vec:

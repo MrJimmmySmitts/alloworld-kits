@@ -14,13 +14,16 @@ import secrets
 from dataclasses import dataclass
 from typing import Any
 
-from arcadekit.core import ArcadeGame, Control, Phase, Stepper
+from arcadekit.core import ArcadeGame, Control, Phase, Stepper, Stick
+from arcadekit.vector import Vec
 from arcadeshell.spec import GameSpec
 from sketchkit.camera import Camera
 from sketchkit.fit import Fit
 
 EDGE = 0.06  # how much of each end of the slide strip holds the paddle against the wall
 FPS_EVERY = 1.0  # seconds between frame-rate readings
+DEAD_ZONE = 0.15  # how far a thumb stick leans before it counts (of its reach)
+LEAN_STEP = 0.01  # a stick's lean is rounded to this, so a thumb's tremble isn't noted
 
 
 @dataclass(frozen=True)
@@ -51,6 +54,21 @@ def along(fraction: float) -> float:
     The ends of the strip hold it against the walls, so they're easy to reach.
     """
     return min(max((fraction - EDGE) / (1 - 2 * EDGE), 0.0), 1.0)
+
+
+def lean(dx: float, dy: float, reach: float) -> Vec:
+    """Return how far a thumb ``dx``, ``dy`` pixels from a stick's middle leans it.
+
+    ``reach`` is how far, in pixels, leans it all the way. Inside the dead zone it
+    doesn't lean at all; past it the lean grows from nothing, so a stick moves smoothly
+    from still.
+    """
+    offset = Vec(dx, dy) * (1 / reach) if reach > 0 else Vec()
+    length = min(offset.length, 1.0)
+    if length <= DEAD_ZONE:
+        return Vec()
+    way = offset.normalised() * ((length - DEAD_ZONE) / (1 - DEAD_ZONE))
+    return Vec(round(way.x / LEAN_STEP) * LEAN_STEP, round(way.y / LEAN_STEP) * LEAN_STEP)
 
 
 class Play:
@@ -229,6 +247,17 @@ class Play:
     def restarting(self) -> bool:
         """Return whether a tap on the play area now should start a new game (it's over)."""
         return self.spec.restarts and self.game.over
+
+    def tilt(self, stick: Stick, dx: float, dy: float, reach: float) -> None:
+        """Lean ``stick`` by a thumb ``dx``, ``dy`` pixels from its middle (see :func:`lean`)."""
+        if self.paused or not self.spec.sticks:
+            return
+        way = lean(dx, dy, reach)
+        self.game.tilt(stick, way.x, way.y)
+
+    def let_go_of(self, stick: Stick) -> None:
+        """Let ``stick`` spring back to the middle (the thumb lifted)."""
+        self.game.tilt(stick, 0.0, 0.0)
 
     def slide(self, fraction: float) -> None:
         """Follow a finger ``fraction`` of the way along the strip (moving the paddle)."""

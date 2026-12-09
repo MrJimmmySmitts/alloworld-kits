@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="3" height="2" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="3">
+ <properties>
+  <property name="music" value="crypt"/>
+ </properties>
+ <tileset firstgid="1" source="dungeon.tsx"/>
+ <layer id="1" name="floor" width="3" height="2">
+  <data encoding="csv">
+1,2,3,
+1,0,2147483649
+</data>
+ </layer>
+ <group id="4" name="upper">
+  <layer id="2" name="walls" width="3" height="2">
+   <data encoding="csv">
+3,3,3,
+0,0,0
+</data>
+  </layer>
+ </group>
+ <objectgroup id="3" name="spawns">
+  <object id="1" name="hero" class="start" x="16" y="8">
+   <point/>
+  </object>
+  <object id="2" name="door" class="door" x="32" y="0" width="16" height="32">
+   <properties>
+    <property name="to" value="crypt-2"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

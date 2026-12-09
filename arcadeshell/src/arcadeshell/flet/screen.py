@@ -7,12 +7,12 @@ up) and redraws it, updating only the canvases and figures that changed (a still
 frame sends nothing): zoomed and moved, for a game bigger than the screen, with
 a map of the whole in the corner. Taps and presses and holds go to the game as
 its spec says; so do the controls under the play area, kept there so a finger
-doesn't cover the game: arrow buttons, a strip to slide along (a paddle), or
-buttons. Where the spec says, a tap on the play area once it's over starts
-again (and plays on). A game with variants (such as difficulties) gets a button
-for each, the one last picked remembered by the app. How to play is behind the
-help button, in a pop-up. The frames drawn a second show faintly, to see how
-the phone keeps up.
+doesn't cover the game: arrow buttons, two thumb sticks (move and aim), a strip
+to slide along (a paddle), or buttons. Where the spec says, a tap on the play
+area once it's over starts again (and plays on). A game with variants (such as
+difficulties) gets a button for each, the one last picked remembered by the
+app. How to play is behind the help button, in a pop-up. The frames drawn a
+second show faintly, to see how the phone keeps up.
 
 Each concern is its own part in :mod:`arcadeshell.flet.parts`:
 :class:`~arcadeshell.flet.parts.clock.GameClock`,
@@ -133,7 +133,10 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
         self.strip_width = 0.0
         self.strip: ft.GestureDetector | None = self._strip() if spec.slides else None
         self.pad: ft.Column | None = self._pad() if spec.pad else None
-        under: list[ft.Control] = [part for part in (self.strip, self.pad) if part is not None]
+        self.thumb_sticks = []
+        self.sticks: ft.Row | None = self._sticks() if spec.sticks else None
+        parts = (self.strip, self.pad, self.sticks)
+        under: list[ft.Control] = [part for part in parts if part is not None]
         if spec.buttons:
             under.append(self.game_buttons)
         under.append(buttons)

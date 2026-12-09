@@ -5,8 +5,29 @@ from __future__ import annotations
 import unittest
 
 from arcadekit import collide
-from arcadekit.collide import Ball, Box, Post, Solid, Wall, bounce, move, overlap, pieces
-from arcadekit.core import MOST_STEPS, STEP, ArcadeGame, Control, Input, Phase, Stepper, replay
+from arcadekit.collide import (
+    Ball,
+    Box,
+    Post,
+    Solid,
+    Wall,
+    bounce,
+    boxes_of,
+    move,
+    overlap,
+    pieces,
+)
+from arcadekit.core import (
+    MOST_STEPS,
+    STEP,
+    ArcadeGame,
+    Control,
+    Input,
+    Phase,
+    Stepper,
+    Stick,
+    replay,
+)
 from arcadekit.vector import Vec
 
 
@@ -86,6 +107,50 @@ class CoreTests(unittest.TestCase):
         self.assertNotEqual(other.score, live.score, "another seed, other luck")
         self.assertEqual(Input(3, "press", Control.UP).tick, 3)
 
+    def test_steering_comes_from_the_move_stick_or_the_arrows(self) -> None:
+        game = Drift(1)
+        self.assertEqual(game.steering(), Vec())
+        game.press(Control.RIGHT)
+        game.press(Control.DOWN)
+        way = game.steering()
+        self.assertAlmostEqual(way.length, 1.0, msg="diagonally, no faster than one arrow")
+        self.assertGreater(way.x, 0)
+        self.assertGreater(way.y, 0)
+        game.tilt(Stick.MOVE, -0.5, 0.0)
+        self.assertEqual(game.steering(), Vec(-0.5, 0.0), "the stick wins, as far as it leans")
+        game.tilt(Stick.MOVE, 3.0, 4.0)
+        lean = game.tilt_of(Stick.MOVE)
+        self.assertAlmostEqual(lean.x, 0.6, msg="no further than 1")
+        self.assertAlmostEqual(lean.y, 0.8)
+
+    def test_aiming_comes_from_the_aim_stick_or_the_mouse(self) -> None:
+        game = Drift(1)
+        here = Vec(10.0, 10.0)
+        self.assertEqual(game.aiming(here), Vec(), "aimed nowhere yet")
+        game.aim(10.0, 30.0)
+        self.assertEqual(game.aiming(here), Vec(0.0, 1.0), "towards the mouse")
+        game.tilt(Stick.AIM, -0.2, 0.0)
+        self.assertEqual(game.aiming(here), Vec(-1.0, 0.0), "the stick, at full length")
+        game.tilt(Stick.AIM, 0.0, 0.0)
+        self.assertEqual(game.aiming(here), Vec(0.0, 1.0), "let go: the mouse again")
+
+    def test_sticks_are_let_go_with_the_keys_and_replayed(self) -> None:
+        live = Drift(5)
+        live.press(Control.ACTION)
+        live.tilt(Stick.MOVE, 0.3, -0.4)
+        live.tilt(Stick.MOVE, 0.3, -0.4)  # (unchanged: not noted again)
+        live.step()
+        live.tilt(Stick.AIM, 1.0, 0.0)
+        self.assertEqual(sum(entry.kind == "tilt" for entry in live.inputs), 2)
+        again = replay(Drift, 5, live.inputs, live.ticks)
+        self.assertEqual(again.tilt_of(Stick.MOVE), Vec(0.3, -0.4))
+        self.assertEqual(again.tilt_of(Stick.AIM), Vec(1.0, 0.0))
+        live.let_go()
+        self.assertEqual((live.tilt_of(Stick.MOVE), live.tilt_of(Stick.AIM)), (Vec(), Vec()))
+        live.end()
+        live.tilt(Stick.MOVE, 1.0, 0.0)
+        self.assertEqual(live.tilt_of(Stick.MOVE), Vec(), "a game over takes no more input")
+
     def test_the_stepper_turns_real_time_into_whole_steps(self) -> None:
         stepper = Stepper()
         self.assertEqual(stepper.advance(STEP * 2.5), 2)
@@ -135,6 +200,24 @@ class CollideTests(unittest.TestCase):
         assert knock is not None
         self.assertEqual((knock.normal, knock.depth), (Vec(0, -1), 1))
         self.assertIsNone(overlap(Vec(0, -8), 2, bumper))
+
+    def test_a_rooms_wall_cells_join_into_few_boxes(self) -> None:
+        width, height = 6, 4
+        edge = [(c, r) for c in range(width) for r in range(height)
+                if c in (0, width - 1) or r in (0, height - 1)]  # fmt: skip
+        boxes = boxes_of(edge, 2.0, tag="wall", bounce=0.0)
+        self.assertEqual(
+            [(b.left, b.top, b.right, b.bottom) for b in boxes],
+            [(0, 0, 12, 2), (0, 2, 2, 6), (10, 2, 12, 6), (0, 6, 12, 8)],
+        )
+        self.assertEqual({(b.tag, b.bounce) for b in boxes}, {("wall", 0.0)})
+        self.assertEqual(boxes_of([]), [])
+        self.assertEqual(len(boxes_of([(0, 0), (2, 0), (0, 1), (2, 1), (2, 2)])), 2)
+        ball = Ball(Vec(3.0, 2.0), Vec(0.5, 0.3), 0.4)
+        walls = boxes_of(edge)
+        for _ in range(200):
+            move(ball, walls)
+            self.assertTrue(1.0 < ball.position.x < 5.0 and 1.0 < ball.position.y < 3.0)
 
     def test_bouncing(self) -> None:
         up = Vec(0, -1)

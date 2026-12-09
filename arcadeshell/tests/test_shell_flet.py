@@ -14,7 +14,8 @@ except ImportError:  # the Flet back end is optional
 
 from shell_toy import App, spec
 
-from arcadekit.core import Control
+from arcadekit.core import Control, Stick
+from arcadekit.vector import Vec
 from arcadeshell.spec import GameSpec
 
 
@@ -142,6 +143,27 @@ class GameScreenTests(unittest.TestCase):
         self.assertEqual(len(halves.halves), 2)
         zooming = self.screen(zooms=True)
         self.assertIsNotNone(zooming.play.camera)
+
+    def test_thumb_sticks_lean_the_game_and_spring_back(self) -> None:
+        from arcadeshell.flet.parts.stick import BASE, REACH
+
+        screen = self.screen(sticks=True)
+        self.assertIsNotNone(screen.sticks)
+        check(screen.control)
+        move, aim = screen.thumb_sticks
+        edge = mock.Mock(x=BASE / 2 + REACH * 3, y=BASE / 2)
+        move.moved(edge)
+        self.assertEqual(screen.play.game.steering(), Vec(1.0, 0.0))
+        self.assertEqual(move.knob.left, REACH * 2, "the knob stops at the base's edge")
+        aim.moved(mock.Mock(x=BASE / 2, y=BASE / 2 - REACH))
+        self.assertEqual(screen.play.game.aiming(Vec()), Vec(0.0, -1.0))
+        move.lifted()
+        self.assertEqual(screen.play.game.steering(), Vec())
+        self.assertEqual((move.knob.left, move.knob.top), (REACH, REACH))
+        screen.new_game()
+        aim.moved(mock.Mock(x=BASE / 2 + REACH, y=BASE / 2))
+        self.assertEqual(screen.play.game.tilt_of(Stick.AIM), Vec(1.0, 0.0), "the new game's")
+        self.assertIsNone(self.screen().sticks, "only a game with sticks has them")
 
 
 if __name__ == "__main__":

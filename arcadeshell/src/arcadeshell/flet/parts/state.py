@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
     from arcadeshell.flet.board import Board
     from arcadeshell.flet.host import FletHost
+    from arcadeshell.flet.parts.stick import ThumbStick
     from arcadeshell.play import Play
     from arcadeshell.records import Records
     from arcadeshell.spec import GameSpec
@@ -33,6 +34,7 @@ class GameState:
     pause_button: ft.OutlinedButton
     variants: ft.SegmentedButton | None  # only a game with variants has them
     strip_width: float
+    thumb_sticks: list[ThumbStick]  # only a game with sticks has them
     _pinch: float  # the pinch's scale so far
     _running: bool
     _prizes: int  # the prizes the game has earned and were kept

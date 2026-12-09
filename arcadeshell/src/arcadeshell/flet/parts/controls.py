@@ -1,9 +1,10 @@
-"""A phone game's controls under the play area: the arrows, the slide strip and buttons.
+"""A phone game's controls under the play area: the arrows, sticks, slide strip and buttons.
 
 :class:`GameControls` is the part of the game screen that makes them, kept
 under the play area so a finger doesn't cover the game: arrow buttons (Snake),
-a strip to slide along (Brick Breaker's paddle), or buttons (Pinball's). A held
-control stays pressed while a finger is on it, even sliding.
+two thumb sticks (to move and aim, in a twin-stick game), a strip to slide
+along (Brick Breaker's paddle), or buttons (Pinball's). A held control stays
+pressed while a finger is on it, even sliding.
 """
 
 from __future__ import annotations
@@ -13,8 +14,9 @@ from typing import TYPE_CHECKING, Any
 import flet as ft
 import flet.canvas as cv
 
-from arcadekit.core import Control
+from arcadekit.core import Control, Stick
 from arcadeshell.flet.parts.state import GameState
+from arcadeshell.flet.parts.stick import ThumbStick
 
 if TYPE_CHECKING:
     from arcadeshell.spec import TouchButton
@@ -83,6 +85,19 @@ class GameControls(GameState):
         fraction = self._along(event.local_position)
         if fraction is not None:
             self.play.slide_tap(fraction)
+
+    # ----- the thumb sticks -----
+
+    def _sticks(self) -> ft.Row:
+        """Return the two thumb sticks under the play area: the left moves, the right aims."""
+        self.thumb_sticks = [
+            ThumbStick(stick, lambda: self.play, self.host.colours)
+            for stick in (Stick.MOVE, Stick.AIM)
+        ]
+        return ft.Row(
+            [stick.control for stick in self.thumb_sticks],
+            alignment=ft.MainAxisAlignment.SPACE_AROUND,
+        )
 
     # ----- the arrows and buttons -----
 

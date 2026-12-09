@@ -6,8 +6,9 @@ import unittest
 
 from shell_toy import Toy, spec
 
-from arcadekit.core import Control
-from arcadeshell.play import DESKTOP, PHONE, Play, along
+from arcadekit.core import Control, Stick
+from arcadekit.vector import Vec
+from arcadeshell.play import DEAD_ZONE, DESKTOP, PHONE, Play, along, lean
 from arcadeshell.records import NO_TIME, Records, clock_text
 
 
@@ -132,6 +133,31 @@ class PlayTests(unittest.TestCase):
         still.slide(0.5)
         still.slide_tap(0.5)
         self.assertEqual((toy(still).aims, toy(still).clicks), ([], []))
+
+    def test_a_thumb_leans_a_stick_past_its_dead_zone(self) -> None:
+        self.assertEqual(lean(DEAD_ZONE * 40 * 0.9, 0, 40), Vec(), "inside the dead zone")
+        self.assertEqual(lean(40, 0, 40), Vec(1.0, 0.0), "at the edge, all the way")
+        self.assertEqual(lean(0, -90, 40), Vec(0.0, -1.0), "past it, no further")
+        half = lean(0, 40 * (DEAD_ZONE + (1 - DEAD_ZONE) / 2), 40)
+        self.assertAlmostEqual(half.y, 0.5, msg="past the dead zone, the lean grows from nothing")
+        self.assertEqual(lean(5, 5, 0), Vec(), "a stick with no reach doesn't lean")
+
+    def test_the_sticks_reach_the_game_where_the_spec_has_them(self) -> None:
+        play = Play(spec(sticks=True), seed=1, touch=True)
+        play.tilt(Stick.MOVE, 40, 0, 40)
+        play.tilt(Stick.AIM, 0, 40, 40)
+        self.assertEqual(play.game.steering(), Vec(1.0, 0.0))
+        self.assertEqual(play.game.aiming(Vec()), Vec(0.0, 1.0))
+        play.let_go_of(Stick.MOVE)
+        self.assertEqual(play.game.steering(), Vec(), "the thumb lifted: back to the middle")
+        play.game.start()
+        play.set_paused(True)
+        self.assertEqual(play.game.tilt_of(Stick.AIM), Vec(), "pausing lets the sticks go")
+        play.tilt(Stick.AIM, 0, 40, 40)
+        self.assertEqual(play.game.tilt_of(Stick.AIM), Vec(), "and a paused game takes none")
+        without = Play(spec(), seed=1, touch=True)
+        without.tilt(Stick.MOVE, 40, 0, 40)
+        self.assertEqual(without.game.steering(), Vec())
 
     def test_a_game_that_zooms_has_a_camera_on_the_phone_only(self) -> None:
         self.assertIsNotNone(Play(spec(zooms=True), seed=1, touch=True).camera)
