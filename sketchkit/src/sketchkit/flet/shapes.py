@@ -4,6 +4,9 @@ Flet sends the phone only what changed since the last update, and it can tell
 a shape is unchanged only if it's the same object. So a :class:`ShapeCache`
 keeps last frame's shapes by their marks: a frame that changes a few squares
 sends a few shapes, and a frame that changes nothing sends nothing at all.
+
+Sprites need Pillow (:mod:`sketchkit.flet.images`), loaded only once a sprite is
+drawn: a game drawn without sprites runs without it, on the phone too.
 """
 
 from __future__ import annotations
@@ -14,7 +17,6 @@ from typing import cast
 import flet as ft
 import flet.canvas as cv
 
-from sketchkit.flet.images import sprite_png
 from sketchkit.flet.marks import CIRCLE, LINE, RECT, SPRITE, TEXT, Mark
 
 
@@ -60,6 +62,8 @@ def make(mark: Mark) -> cv.Shape:
         style = ft.TextStyle(size=_n(size), color=str(colour), weight=weight)
         return cv.Text(_n(x), _n(y), str(words), style=style, alignment=ft.Alignment.CENTER)
     if kind == SPRITE:
+        from sketchkit.flet.images import sprite_png  # noqa: PLC0415 - Pillow, only for sprites
+
         left, top, width, height, sheet, x, y, w, h, flip, smooth = rest
         box = (int(_n(x)), int(_n(y)), int(_n(w)), int(_n(h)))
         scaled = (int(_n(width)), int(_n(height)))
