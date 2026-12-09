@@ -4,7 +4,8 @@
   (:class:`~arcadekit.core.ArcadeGame`), with seeded randomness, so a game played
   from the same seed with the same inputs always plays out the same
   (:func:`~arcadekit.core.replay`); :class:`~arcadekit.core.Stepper` turns real
-  time into steps.
+  time into steps. Buttons, the mouse, and two thumb sticks (:class:`~arcadekit.core.Stick`):
+  one to move, one to aim.
 * :mod:`arcadekit.vector` - 2D vectors (``y`` grows downwards, as on screen).
 * :mod:`arcadekit.collide` - a ball against walls, boxes and posts, moved in
   small enough steps that it can never pass through anything.

@@ -9,6 +9,11 @@ game again exactly: tests use that, and so could a bug report.
 
 The UI holds the clock: a :class:`Stepper` turns the real time between frames
 into the number of steps to make, keeping the remainder for the next frame.
+
+Besides buttons, a game can be played with two thumb sticks (:class:`Stick`):
+one to move, one to aim, each tilted any way and any amount. A game reads them
+with :meth:`ArcadeGame.steering` and :meth:`ArcadeGame.aiming`, which fall back on
+the arrow keys and the mouse, so the same game plays on a keyboard and a phone.
 """
 
 from __future__ import annotations
@@ -18,6 +23,8 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from enum import Enum
 from typing import TypeVar
+
+from arcadekit.vector import Vec
 
 STEPS_A_SECOND = 120
 STEP = 1 / STEPS_A_SECOND
@@ -36,6 +43,13 @@ class Control(Enum):
     ALT = "alt"  # the second button: flag, the other flipper
 
 
+class Stick(Enum):
+    """A thumb stick: the one that moves the player, or the one that aims."""
+
+    MOVE = "move"
+    AIM = "aim"
+
+
 class Phase(Enum):
     """Where a game is: waiting for the first move, being played, or over."""
 
@@ -48,10 +62,11 @@ class Phase(Enum):
 class Input:
     """One input, and the step it arrived on.
 
-    ``kind`` is ``press``, ``release``, ``point`` or ``aim``. For a press or
-    release, ``control`` says which; a ``point`` (a click, in the game's own
-    units) has ``x``, ``y`` and ``alt`` (the second mouse button); an ``aim``
-    (the mouse moving, for games steered by it) has ``x`` and ``y``.
+    ``kind`` is ``press``, ``release``, ``point``, ``aim`` or ``tilt``. For a
+    press or release, ``control`` says which; a ``point`` (a click, in the game's
+    own units) has ``x``, ``y`` and ``alt`` (the second mouse button); an ``aim``
+    (the mouse moving, for games steered by it) has ``x`` and ``y``; a ``tilt``
+    has the ``stick`` and how far it leans, ``x`` and ``y``, each -1 to 1.
     """
 
     tick: int
@@ -60,6 +75,7 @@ class Input:
     x: float = 0.0
     y: float = 0.0
     alt: bool = False
+    stick: Stick | None = None
 
 
 class ArcadeGame:
@@ -85,6 +101,8 @@ class ArcadeGame:
         self.phase = Phase.READY
         self.inputs: list[Input] = []
         self._held: set[Control] = set()
+        self._tilts: dict[Stick, Vec] = {}
+        self.pointer: Vec | None = None  # where the mouse was last aimed, in the game's units
 
     @property
     def over(self) -> bool:
@@ -128,7 +146,49 @@ class ArcadeGame:
         if self.over:
             return
         self.inputs.append(Input(self.ticks, "aim", x=x, y=y))
+        self.pointer = Vec(x, y)
         self.aimed(x, y)
+
+    def tilt(self, stick: Stick, x: float, y: float) -> None:
+        """Lean ``stick`` by (``x``, ``y``), each -1 to 1 (0, 0: let go); no further than 1."""
+        lean = Vec(x, y).clamped(1.0)
+        if self.over or lean == self.tilt_of(stick):
+            return
+        if lean == Vec():
+            self._tilts.pop(stick, None)
+        else:
+            self._tilts[stick] = lean
+        self.inputs.append(Input(self.ticks, "tilt", x=lean.x, y=lean.y, stick=stick))
+        self.tilted(stick, lean)
+
+    def tilt_of(self, stick: Stick) -> Vec:
+        """Return how far ``stick`` leans (no further than 1; zero when let go)."""
+        return self._tilts.get(stick, Vec())
+
+    def steering(self) -> Vec:
+        """Return the way the player is steered, no longer than 1.
+
+        The move stick, if it leans; otherwise the arrows held, as a direction
+        (two at once go diagonally, no faster than one).
+        """
+        lean = self.tilt_of(Stick.MOVE)
+        if lean != Vec():
+            return lean
+        x = self.held(Control.RIGHT) - self.held(Control.LEFT)
+        y = self.held(Control.DOWN) - self.held(Control.UP)
+        return Vec(x, y).normalised()
+
+    def aiming(self, origin: Vec) -> Vec:
+        """Return the way aimed from ``origin``, at length 1 (zero: not aimed anywhere).
+
+        The aim stick, if it leans; otherwise towards where the mouse was last aimed.
+        """
+        lean = self.tilt_of(Stick.AIM)
+        if lean != Vec():
+            return lean.normalised()
+        if self.pointer is None:
+            return Vec()
+        return (self.pointer - origin).normalised()
 
     def step(self) -> None:
         """Move the game on by one step, if it's being played (time stands still otherwise)."""
@@ -146,11 +206,14 @@ class ArcadeGame:
         """Let every held control go (when play is paused, keys let go unseen)."""
         for control in list(Control):
             self.release(control)
+        for stick in list(self._tilts):
+            self.tilt(stick, 0.0, 0.0)
 
     def end(self) -> None:
         """End the game (it can't be played on)."""
         self.phase = Phase.OVER
         self._held.clear()
+        self._tilts.clear()
 
     # ----- for subclasses -----
 
@@ -168,6 +231,9 @@ class ArcadeGame:
 
     def aimed(self, x: float, y: float) -> None:
         """React to the mouse moving to (``x``, ``y``) (most games ignore it)."""
+
+    def tilted(self, stick: Stick, lean: Vec) -> None:
+        """React at once to ``stick`` leaning by ``lean`` (most games read it each step)."""
 
 
 G = TypeVar("G", bound=ArcadeGame)
@@ -195,6 +261,8 @@ def _apply(game: ArcadeGame, entry: Input) -> None:
         game.point(entry.x, entry.y, alt=entry.alt)
     elif entry.kind == "aim":
         game.aim(entry.x, entry.y)
+    elif entry.kind == "tilt" and entry.stick is not None:
+        game.tilt(entry.stick, entry.x, entry.y)
     elif entry.control is not None and entry.kind == "press":
         game.press(entry.control)
     elif entry.control is not None:

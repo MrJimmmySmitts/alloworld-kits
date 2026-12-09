@@ -1,7 +1,7 @@
 # Everything the libraries' checks need (task setup): each library editable, with its
 # optional back ends, so every test runs; then the tools, pinned exactly.
 -e ./arcadekit
--e ./sketchkit[qt,flet]
+-e ./sketchkit[qt,flet,tiled]
 -e ./sealbox
 -e ./arcadeshell[qt,flet]
 -e ./savekit

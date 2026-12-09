@@ -16,6 +16,8 @@ except ImportError:  # the Qt back end is optional
 
 from shell_toy import App, spec
 
+from arcadekit.core import Control
+
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class QtTests(unittest.TestCase):
@@ -116,6 +118,20 @@ class QtTests(unittest.TestCase):
         QTest.mouseClick(self.view, Qt.MouseButton.LeftButton, pos=middle)
         self.assertFalse(self.view.paused)
         self.assertEqual(self.view.game.score, 2, "that click only carried on")  # type: ignore[union-attr]
+
+    def test_the_mouse_button_holds_a_control_aimed_where_it_was_pressed(self) -> None:
+        self.page.play(spec(mouse_button=Control.ACTION, follows_mouse=True), seed=3)
+        self.app.processEvents()
+        view = self.page.view
+        middle = view.rect().center()
+        QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=middle)
+        game = view.game
+        assert game is not None
+        self.assertTrue(game.held(Control.ACTION))
+        self.assertIsNotNone(game.pointer, "aimed where it was pressed")
+        self.assertEqual(game.score, 0, "held, not clicked")
+        QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertFalse(game.held(Control.ACTION))
 
     def test_it_draws(self) -> None:
         image = self.view.grab()

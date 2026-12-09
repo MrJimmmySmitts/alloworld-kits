@@ -185,9 +185,23 @@ class GameView(QWidget):
         if self.play.paused:
             self.set_paused(False)
             return
-        alt = event.button() == Qt.MouseButton.RightButton
-        if self.play.click(event.position().x(), event.position().y(), alt=alt):
+        x, y = event.position().x(), event.position().y()
+        held = self.play.spec.mouse_button
+        if held is not None and event.button() == Qt.MouseButton.LeftButton:
+            self.play.aim(x, y)  # (aimed where it's pressed, then held)
+            self.play.press(held)
             self.update()
+            return
+        alt = event.button() == Qt.MouseButton.RightButton
+        if self.play.click(x, y, alt=alt):
+            self.update()
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Let go of the control the main mouse button holds, if the game's spec has one."""
+        held = None if self.play is None else self.play.spec.mouse_button
+        left = event.button() == Qt.MouseButton.LeftButton
+        if self.play is not None and held is not None and left:
+            self.play.release(held)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Pass the mouse's moves to a game steered by it (not while paused)."""

@@ -91,12 +91,14 @@ class GameSpec(Generic[G]):
     controls: str = ""  # how to play, such as "Arrow keys steer"
     keys: Mapping[str, Control] = field(default_factory=lambda: DEFAULT_KEYS)
     follows_mouse: bool = False  # pass the mouse's moves to the game (to steer by)
+    mouse_button: Control | None = None  # the main mouse button holds this (fire, when aiming)
     # ----- the phone -----
     touch_help: tuple[str, ...] = ()  # how to play, a line each (behind the help button)
     touch_ready: str | None = None  # over the game while it waits (None: as ``ready``)
     taps: bool = False  # a tap is a click, in the game's units
     slides: bool = False  # a strip under the play area: a finger along it steers (the paddle)
     pad: bool = False  # four arrow buttons under the play area, pressed while touched
+    sticks: bool = False  # two thumb sticks under the play area: the left moves, the right aims
     restarts: bool = False  # a tap on the play area once it's over starts a new game
     new_label: str = "New game"  # the button that starts again
     halves: bool = False  # a finger on the play area's left or right half holds left or right

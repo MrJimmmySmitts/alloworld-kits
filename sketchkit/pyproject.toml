@@ -13,6 +13,7 @@ dependencies = []
 [project.optional-dependencies]
 qt = ["PySide6-Essentials>=6.8"]
 flet = ["flet>=1.1.4", "pillow>=10"]  # Pillow cuts sprites from their sheets
+tiled = ["pytmx>=3.32"]  # maps from the Tiled editor
 
 [tool.setuptools.packages.find]
 where = ["src"]

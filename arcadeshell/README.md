@@ -7,8 +7,10 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
 
 - `arcadeshell.spec`: `GameSpec`, one game as any screen shows it: `make(seed, variant,
   player)`, `draw(sketch, game)`, its keys (named as the keyboard labels them, such as
-  `"Left"` or `"Slash"`), its touch controls (`taps`, `slides`, `pad`, `halves`,
-  `buttons`, `zooms`...), its notes, variants, counter and prizes.
+  `"Left"` or `"Slash"`), the mouse (`follows_mouse`, and `mouse_button`, a control
+  held with the main button: aim and fire), its touch controls (`taps`, `slides`,
+  `pad`, `sticks` for twin-stick play, `halves`, `buttons`, `zooms`...), its notes,
+  variants, counter and prizes.
 - `arcadeshell.play`: `Play`, one game being played, with no toolkit: its clock
   (fixed steps from real time), pausing, notes, and the player's input in pixels.
 - `arcadeshell.records`: `Records` (the best score, or the fastest win against the
