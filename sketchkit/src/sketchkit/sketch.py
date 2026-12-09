@@ -4,7 +4,8 @@ Each UI gives the drawing code a sketch of its own (:mod:`sketchkit.qt` paints a
 widget, :mod:`sketchkit.flet` makes canvas shapes), scaled so the game's units
 fit the screen (:class:`~sketchkit.fit.Fit`). A sketch draws outlines, flat
 fills, circles, lines, text and labelled placeholder boxes in the theme's
-colours (:class:`~sketchkit.palette.Palette`).
+colours (:class:`~sketchkit.palette.Palette`), and sprites: frames cut from a
+sheet (:mod:`sketchkit.sprites`).
 
 Points are anything with an ``x`` and a ``y`` (:class:`Point`), such as a game's
 own vectors; :class:`XY` is a plain one.
@@ -15,6 +16,7 @@ from __future__ import annotations
 from typing import NamedTuple, Protocol
 
 from sketchkit.palette import Palette
+from sketchkit.sprites import Frame
 
 
 class Point(Protocol):
@@ -87,3 +89,20 @@ class Sketch(Protocol):
         bold: bool = False,
     ) -> None:
         """Write ``words`` centred on (``x``, ``y``)."""
+
+    def sprite(
+        self,
+        frame: Frame,
+        x: float,
+        y: float,
+        width: float,
+        height: float,
+        *,
+        flip: bool = False,
+        smooth: bool = False,
+    ) -> None:
+        """Draw ``frame`` stretched over the box at (``x``, ``y``), ``width`` by ``height``.
+
+        ``flip`` mirrors it left to right (a sprite facing the other way). Pixel art
+        stays crisp unless ``smooth``, which blends its pixels as it's scaled.
+        """

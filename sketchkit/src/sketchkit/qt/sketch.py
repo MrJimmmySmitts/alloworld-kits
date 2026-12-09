@@ -3,20 +3,33 @@
 :class:`QtSketch` is a :class:`sketchkit.sketch.Sketch` that paints on a widget
 (in its ``paintEvent``), placed by a :class:`~sketchkit.fit.Fit` (which the
 widget also uses to map clicks back); :data:`MARGIN` is a sensible margin of
-pixels round the play area for ``Fit.of``.
+pixels round the play area for ``Fit.of``. Sprite sheets are loaded once each and
+kept (:func:`sheet`).
 """
 
 from __future__ import annotations
 
+from functools import cache
+
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 
 from sketchkit.fit import Fit
 from sketchkit.palette import Palette
 from sketchkit.sketch import Point
+from sketchkit.sprites import Frame
 
 MARGIN = 12  # pixels round the play area
 POINTS_PER_PIXEL = 0.75  # a font's size in points, for text so many pixels tall
+
+
+@cache
+def sheet(path: str) -> QPixmap:
+    """Return the sprite sheet at ``path``, loaded the first time it's asked for.
+
+    A sheet that can't be read is an empty pixmap: its sprites draw nothing.
+    """
+    return QPixmap(path)
 
 
 class QtSketch:
@@ -119,3 +132,37 @@ class QtSketch:
         centre = self._at(x, y)
         area = QRectF(centre.x() - 2000, centre.y() - 200, 4000, 400)
         self.painter.drawText(area, Qt.AlignmentFlag.AlignCenter, words)
+
+    def sprite(
+        self,
+        frame: Frame,
+        x: float,
+        y: float,
+        width: float,
+        height: float,
+        *,
+        flip: bool = False,
+        smooth: bool = False,
+    ) -> None:
+        """Draw ``frame`` stretched over the box at (``x``, ``y``), ``width`` by ``height``.
+
+        ``flip`` mirrors it left to right. Pixel art stays crisp unless ``smooth``.
+        It's placed on whole pixels, so tiles laid side by side leave no seams.
+        """
+        pixmap = sheet(frame.sheet)
+        if pixmap.isNull():
+            return
+        # On whole pixels, edge to edge: tiles side by side meet with no seam between them.
+        left, top = self.fit.to_screen(x, y)
+        right, bottom = self.fit.to_screen(x + width, y + height)
+        left, top, right, bottom = round(left), round(top), round(right), round(bottom)
+        target = QRectF(left, top, right - left, bottom - top)
+        source = QRectF(frame.x, frame.y, frame.width, frame.height)
+        painter = self.painter
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, smooth)
+        if flip:
+            painter.translate(target.x() * 2 + target.width(), 0)
+            painter.scale(-1, 1)
+        painter.drawPixmap(target, pixmap, source)
+        painter.restore()
