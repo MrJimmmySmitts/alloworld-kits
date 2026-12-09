@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import io
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -64,6 +67,30 @@ class ShapeCacheTests(unittest.TestCase):
         assert second is not None
         self.assertIs(second[1], first[0], "the same square, wherever it is in the list")
         self.assertIsNot(second[0], first[1], "the ball moved: a new shape")
+
+    def test_shapes_without_sprites_need_no_pillow(self) -> None:
+        # A fresh Python with Pillow blocked, as on a phone built without it.
+        script = "\n".join(
+            (
+                "import sys",
+                "sys.modules['PIL'] = None",
+                "from sketchkit.flet.canvas import CanvasSketch",
+                "from sketchkit.flet.shapes import ShapeCache",
+                "from sketchkit.flet.marks import RECT",
+                "shapes = ShapeCache().shapes([(RECT, 0.0, 0.0, 4.0, 4.0, 1.0, '#ff0000', None)])",
+                "assert shapes and len(shapes) == 1",
+                "assert 'PIL.Image' not in sys.modules",
+                "print('ok')",
+            )
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)},
+            check=False,
+        )
+        self.assertEqual(result.stdout.strip(), "ok", result.stderr)
 
     def test_an_unknown_mark_is_refused(self) -> None:
         from sketchkit.flet.shapes import make
