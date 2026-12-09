@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arcadeshell"
-version = "0.3.0"
+version = "0.4.0"
 description = "Run an arcadekit game on screen: its clock, pausing, input, records and score bar, for Qt (PySide6) and Flet."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
 # The other kits, by name: an app pins them all to one release of alloworld-kits.
-dependencies = ["arcadekit>=0.1", "sketchkit>=0.1"]
+dependencies = ["arcadekit>=0.4", "sketchkit>=0.1"]
 
 [project.optional-dependencies]
 qt = ["PySide6-Essentials>=6.8"]
