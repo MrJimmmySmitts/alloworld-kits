@@ -10,7 +10,7 @@ README and tests, and none imports any app.
 | [`arcadekit`](arcadekit) | A 2D arcade game core: fixed steps, seeded replays, vectors, collisions, the pinball flipper, timed effects, levels from experience and stats that grow with them | nothing |
 | [`sketchkit`](sketchkit) | Drawing in a game's own units (`Sketch`, `Fit`, `Palette`, `Camera`), sprites and animations from sprite sheets, with Qt and Flet back ends | nothing; `[qt]` or `[flet]` for a back end |
 | [`arcadeshell`](arcadeshell) | A game on screen: its clock, pausing, keys and touches, score bar, records and variants, for Qt and Flet; the app keeps the records. A game that stands alone gets its whole window and phone app from an `App` | `arcadekit`, `sketchkit`; `[qt]` or `[flet]` for a back end |
-| [`sealbox`](sealbox) | Encryption in an app's own `Format`: a data key sealed under a password and a recovery code | `cryptography` |
+| [`sealbox`](sealbox) | Encryption in an app's own `Format`: a data key sealed under a password and a recovery code; offline licence keys (Ed25519) | `cryptography` |
 | [`savekit`](savekit) | A small app's save on the device: where it's kept on each platform, written whole, checked when read, put aside if damaged | nothing |
 | [`soundkit`](soundkit) | Sound effects: notes made into WAV files, a volume for players without one, a player for the desktop and (`[flet]`) the phone | nothing; `[flet]` for the phone |
 
@@ -21,8 +21,8 @@ They came from Number Go Up's `libs/` folder (2026-12-08), with their history.
 Pin a release by its tag and the library's folder:
 
 ```
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.6.0#subdirectory=arcadekit
-sketchkit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.6.0#subdirectory=sketchkit
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.7.0#subdirectory=arcadekit
+sketchkit[qt] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.7.0#subdirectory=sketchkit
 ```
 
 A library that needs another of these names it plainly (`arcadeshell` needs

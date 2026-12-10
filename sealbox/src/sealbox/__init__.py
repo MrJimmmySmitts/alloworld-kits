@@ -6,4 +6,7 @@
   key; HKDF key derivation.
 * :mod:`sealbox.keys` - a :class:`~sealbox.keys.KeyFile`: a data key sealed under a
   password (scrypt) and under a recovery code (HKDF), and the codes themselves.
+* :mod:`sealbox.licence` - licence keys an app checks offline: a
+  :class:`~sealbox.licence.Licence` signed with Ed25519 (:func:`~sealbox.licence.make_key`,
+  :func:`~sealbox.licence.read_key`) in an app's own :class:`~sealbox.licence.KeyStyle`.
 """

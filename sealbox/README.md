@@ -16,4 +16,24 @@ sealer = Sealer(data_key, data_context("profile-1"), MINE)
 blob = sealer.seal(b"secret")
 ```
 
+## Licence keys
+
+An app that sells an unlock can check keys offline. The seller keeps a private
+signing key; the app ships only the public half, so it can tell a real key from a
+made-up one but can't make keys. Pick a `KeyStyle` once and never change it:
+
+```python
+from datetime import date
+from sealbox.licence import KeyStyle, Licence, make_key, new_signing_key, read_key
+
+MINE = KeyStyle(prefix="MYA1", product="my-app")
+private, public = new_signing_key()  # keep private secret; ship public
+key = make_key(private, Licence("full", 1, date.today()), MINE)
+read_key(public, key, MINE)  # Licence(...), or LicenceError with a reason
+```
+
+`lock_signing_key` and `unlock_signing_key` keep the private key in a file under a
+password. `read_key` treats its text as hostile: wrong, damaged, forged, oversized or
+for another product, it refuses with a reason.
+
 Install for development: `python -m pip install -e sealbox`. Tests: `python -m pytest sealbox/tests`.
