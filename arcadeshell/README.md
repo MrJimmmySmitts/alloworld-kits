@@ -24,7 +24,10 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   a game is over.
 - `arcadeshell.flet` (`arcadeshell[flet]`): `Board` (the play area, sending only what
   changed) and `GameScreen`, for a `FletHost` (a `GameHost` with a page, and its own
-  controls beside the game's name).
+  controls beside the game's name). A spec's `look(game)` says what its drawing shows:
+  the phone then draws the game only when that, its place or its size changes, so a
+  game still between moves (a puzzle) costs nothing a frame, and a drag round a zoomed
+  one only moves it until new parts come into sight.
 
 ```python
 page = GamePage(host, back=go_home, back_text="‹ Home")

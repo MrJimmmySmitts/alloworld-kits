@@ -144,5 +144,66 @@ class GameScreenTests(unittest.TestCase):
         self.assertIsNotNone(zooming.play.camera)
 
 
+@unittest.skipIf(ft is None, "Flet isn't installed")
+class StillFrameTests(unittest.TestCase):
+    """A game whose spec says how it looks is drawn only when that, or its place, changes."""
+
+    def setUp(self) -> None:
+        self.drawn = 0
+
+    def draw(self, sketch: Any, game: Any) -> None:
+        self.drawn += 1
+        for x in range(int(game.width)):
+            sketch.box(x, 0, 1, 1, fill="#00FF00")
+
+    def screen(self, *, looks: bool, zooms: bool = False) -> Any:
+        from arcadeshell.flet.screen import GameScreen
+
+        changes: dict[str, Any] = {"draw": self.draw, "zooms": zooms}
+        if looks:
+            changes["look"] = lambda game: game.score
+        screen = GameScreen(PhoneApp(), spec(**changes), seed=2)
+        screen.play.width, screen.play.height = 360.0, 360.0
+        screen.frame(1 / 60)
+        self.drawn = 0
+        return screen
+
+    def test_a_still_game_is_not_drawn_again_until_it_changes(self) -> None:
+        screen = self.screen(looks=True)
+        for _ in range(5):
+            screen.frame(1 / 60)
+        self.assertEqual(self.drawn, 0, "still: nothing drawn")
+        screen.play.tap_control(Control.RIGHT)
+        screen.frame(1 / 60)
+        screen.frame(1 / 60)
+        self.assertEqual(self.drawn, 1, "drawn once for the change")
+        screen.play.width = 300.0
+        screen.frame(1 / 60)
+        self.assertEqual(self.drawn, 2, "and once for a new size")
+
+    def test_a_game_that_does_not_say_is_drawn_every_frame(self) -> None:
+        screen = self.screen(looks=False)
+        for _ in range(3):
+            screen.frame(1 / 60)
+        self.assertEqual(self.drawn, 3)
+
+    def test_a_short_drag_moves_the_canvas_and_a_long_one_draws(self) -> None:
+        screen = self.screen(looks=True, zooms=True)
+        camera = screen.play.camera
+        camera.zoom(3.0, 0.0, 0.0)
+        screen.frame(1 / 60)
+        self.drawn = 0
+        left = screen.board.canvas.left
+        screen.play.pan(-5, 0)
+        screen.frame(1 / 60)
+        self.assertEqual(self.drawn, 0, "within the margin: only moved")
+        self.assertNotEqual(screen.board.canvas.left, left)
+        for _ in range(20):
+            screen.play.pan(-20, 0)
+            screen.frame(1 / 60)
+        self.assertGreaterEqual(self.drawn, 1, "past the margin: drawn")
+        self.assertLess(self.drawn, 20, "but not every frame")
+
+
 if __name__ == "__main__":
     unittest.main()

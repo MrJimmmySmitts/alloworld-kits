@@ -11,7 +11,7 @@ Keys are named as the keyboard labels them (``"Left"``, ``"A"``, ``"Return"``,
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Hashable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Generic, TypeVar
 
@@ -104,6 +104,9 @@ class GameSpec(Generic[G]):
     tap_flags: bool = False  # a tap is the second button (a flag); a press and hold, the first
     zooms: bool = False  # drag to move round it, pinch to zoom; a map shows the whole
     overview: Callable[[Sketch, G, tuple[float, float, float, float]], None] | None = None
+    # What the drawing shows: the phone redraws only when this changes (None: every frame).
+    # Worth it for a game that is still between moves, such as a puzzle.
+    look: Callable[[G], Hashable] | None = None
 
     def first_variant(self) -> str:
         """Return the variant a game starts at before one is picked (``""`` if none)."""

@@ -7,6 +7,11 @@ size, moved to where the camera has it, so a drag moves the canvas and only
 squares coming into sight are new. Each canvas keeps last frame's shapes
 (:class:`~sketchkit.flet.shapes.ShapeCache`), so a still frame
 sends the phone nothing.
+
+A game whose spec says how it looks (``look``) isn't drawn at all while that,
+its place and size stay the same: a still frame costs nothing. A zoomed one is
+drawn with a margin round the part in view (``PAD``), so a drag only moves the
+canvas until it goes past that margin.
 """
 
 from __future__ import annotations
@@ -28,6 +33,7 @@ from sketchkit.palette import Palette
 MAP = (120.0, 72.0)  # the most room the map of a zoomed game takes, in pixels
 MAP_INSET = 12.0  # between the map and the play area's corner, in pixels
 NOTE_RISE = 40.0  # how far above the bottom a note sits on a zoomed game, in pixels
+PAD = 2.0  # drawn round the part of a zoomed game in view, in the game's units
 
 
 class Board:
@@ -46,6 +52,9 @@ class Board:
         self.overlay = cv.Canvas(left=0, top=0, right=0, bottom=0, on_resize=resized)
         self._shapes = ShapeCache()
         self._overlay_shapes = ShapeCache()
+        self._drawn: tuple[object, ...] | None = None  # how the game canvas was last drawn
+        self._drawn_view: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+        self._overlay_drawn: tuple[object, ...] | None = None
         # (Clipped: a zoomed game is drawn past the edges of the play area.)
         self.control = ft.Container(
             ft.Stack([self.canvas, self.overlay]),
@@ -75,9 +84,19 @@ class Board:
                     setattr(canvas, name, value)
                     moved = True
             view = (-fit.left, -fit.top, play.width - fit.left, play.height - fit.top)
+        else:
+            view = (0.0, 0.0, play.width, play.height)
+        looks = self._looks(play, fit, placed=play.camera is None)
+        if looks is not None and looks == self._drawn and _inside(view, self._drawn_view):
+            return [canvas] if moved else []  # as last drawn: nothing to draw
+        if play.camera is not None:
+            if looks is not None:
+                pad = PAD * fit.scale
+                view = (view[0] - pad, view[1] - pad, view[2] + pad, view[3] + pad)
             sketch = CanvasSketch(Fit(fit.scale, 0.0, 0.0), self.colours, view)
         else:
-            sketch = CanvasSketch(fit, self.colours, (0.0, 0.0, play.width, play.height))
+            sketch = CanvasSketch(fit, self.colours, view)
+        self._drawn, self._drawn_view = looks, view
         if play.hidden:
             sketch.frame(0, 0, game.width, game.height)
         else:
@@ -90,8 +109,32 @@ class Board:
             canvas.shapes = shapes
         return [canvas] if shapes is not None or moved else []
 
+    def _looks(self, play: Play, fit: Fit, *, placed: bool) -> tuple[object, ...] | None:
+        """Return all that decides how ``play`` is drawn, or None if its spec doesn't say.
+
+        ``placed``: where the fit puts the game counts (it isn't moved as a canvas).
+        """
+        look = self.spec.look
+        if look is None:
+            return None
+        game = play.game
+        where = (round(fit.left, 1), round(fit.top, 1)) if placed else None
+        return (
+            id(game), look(game), play.hidden, play.note(), round(fit.scale, 3), where,
+            play.width, play.height, self.colours,
+        )  # fmt: skip
+
     def _draw_overlay(self, play: Play) -> list[ft.Control]:
         camera = play.camera
+        if camera is not None and self.spec.look is not None:
+            seen = camera.seen()
+            looks = (
+                self._looks(play, play.fit(), placed=False), camera.whole,
+                tuple(round(edge, 1) for edge in (seen.left, seen.top, seen.width, seen.height)),
+            )  # fmt: skip
+            if looks == self._overlay_drawn:
+                return []
+            self._overlay_drawn = looks
         marks: list[Mark] = []
         if camera is not None and not camera.whole and not play.hidden:
             marks += self._map(play)
@@ -117,3 +160,12 @@ class Board:
         seen = camera.seen()
         draw(sketch, game, (seen.left, seen.top, seen.width, seen.height))
         return sketch.marks
+
+
+def _inside(
+    view: tuple[float, float, float, float], drawn: tuple[float, float, float, float]
+) -> bool:
+    """Return whether ``view`` (left, top, right, bottom) lies within ``drawn``."""
+    return (
+        view[0] >= drawn[0] and view[1] >= drawn[1] and view[2] <= drawn[2] and view[3] <= drawn[3]
+    )
