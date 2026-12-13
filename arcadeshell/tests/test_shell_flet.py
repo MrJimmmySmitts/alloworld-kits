@@ -205,5 +205,36 @@ class StillFrameTests(unittest.TestCase):
         self.assertLess(self.drawn, 20, "but not every frame")
 
 
+@unittest.skipIf(ft is None, "Flet isn't installed")
+class ClockTests(unittest.TestCase):
+    def test_late_wake_ups_are_made_up_so_it_keeps_sixty_a_second(self) -> None:
+        import asyncio
+
+        from arcadeshell.flet.parts import clock
+        from arcadeshell.flet.screen import GameScreen
+
+        screen = GameScreen(PhoneApp(), spec(), seed=2)
+        screen.play.width, screen.play.height = 360.0, 360.0
+        now = [100.0]
+        frames: list[float] = []
+
+        async def late_sleep(seconds: float) -> None:
+            now[0] += seconds + 0.0035  # every wake-up comes 3.5 ms late, as on a phone
+
+        def counted(seconds: float) -> None:
+            frames.append(seconds)
+            if len(frames) == 120:
+                screen._running = False
+
+        screen._running = True
+        with (
+            mock.patch.object(clock.time, "perf_counter", lambda: now[0]),
+            mock.patch.object(clock.asyncio, "sleep", late_sleep),
+            mock.patch.object(screen, "frame", counted),
+        ):
+            asyncio.run(screen._run())
+        self.assertAlmostEqual(120 / sum(frames), 60.0, delta=1.0)
+
+
 if __name__ == "__main__":
     unittest.main()
