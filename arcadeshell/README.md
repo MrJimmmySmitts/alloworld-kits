@@ -10,7 +10,14 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   `"Left"` or `"Slash"`), the mouse (`follows_mouse`, and `mouse_button`, a control
   held with the main button: aim and fire), its touch controls (`taps`, `slides`,
   `pad`, `sticks` for twin-stick play, `halves`, `buttons`, `zooms`...), its notes,
-  variants, counter and prizes.
+  variants and `modes` (the variant picked is the two joined, `"vault.zen"`, with
+  `join_variant` and `split_variant`; a mode keyed `""` is the variant alone, so a
+  game's records from before it had modes carry on as that mode's), counter, a
+  figure of its own (`status`, such as lives left) and prizes.
+- **The map.** A game that `zooms` with an `overview` gets a Map button (M on the
+  keyboard): the whole game in place of the play, the part in view outlined. A tap
+  or click there centres the view on it and goes back to play; Back (Esc) goes back
+  without moving. The clock runs on.
 - `arcadeshell.play`: `Play`, one game being played, with no toolkit: its clock
   (fixed steps from real time), pausing, notes, and the player's input in pixels.
 - `arcadeshell.records`: `Records` (the best score, or the fastest win against the
@@ -23,13 +30,17 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   (see the package's docstring). Where a spec's `tap_flags` makes a tap flag on the
   phone, the mouse works as a finger: a click (either button) flags, and a click held
   for half a second is the press and hold. A double click, like Enter, plays again once
-  a game is over.
+  a game is over. A game that `zooms` is dragged round and zoomed with the wheel, and
+  opens close enough to click. With a `look`, the view repaints only when it changes,
+  so a puzzle waiting for a move costs nothing while its clock runs. More than five
+  variants are a list rather than buttons.
 - `arcadeshell.flet` (`arcadeshell[flet]`): `Board` (the play area, sending only what
   changed) and `GameScreen`, for a `FletHost` (a `GameHost` with a page, and its own
   controls beside the game's name). A spec's `look(game)` says what its drawing shows:
   the phone then draws the game only when that, its place or its size changes, so a
   game still between moves (a puzzle) costs nothing a frame, and a drag round a zoomed
-  one only moves it until new parts come into sight.
+  one only moves it until new parts come into sight. More than four variants are a
+  drop-down rather than segments.
 
 ```python
 page = GamePage(host, back=go_home, back_text="‹ Home")

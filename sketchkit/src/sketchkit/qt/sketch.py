@@ -16,7 +16,7 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 
 from sketchkit.fit import Fit
 from sketchkit.palette import Palette
-from sketchkit.sketch import Point
+from sketchkit.sketch import Area, Point
 from sketchkit.sprites import Frame
 
 MARGIN = 12  # pixels round the play area
@@ -41,6 +41,18 @@ class QtSketch:
         self.fit = fit
         self.colours = colours
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+    def seen(self) -> Area:
+        """Return the part of the game on the painter's device (or its clip), in its units."""
+        painter = self.painter
+        if painter.hasClipping():
+            area = painter.clipBoundingRect()
+        else:
+            device = painter.device()
+            area = QRectF(0, 0, device.width(), device.height())
+        corner = self.fit.to_game(area.left(), area.top())
+        far = self.fit.to_game(area.right(), area.bottom())
+        return corner.x, corner.y, far.x, far.y
 
     def _at(self, x: float, y: float) -> QPointF:
         """Return where the game's point (``x``, ``y``) is on the widget."""

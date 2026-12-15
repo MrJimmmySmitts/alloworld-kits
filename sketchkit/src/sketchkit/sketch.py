@@ -8,7 +8,8 @@ colours (:class:`~sketchkit.palette.Palette`), and sprites: frames cut from a
 sheet (:mod:`sketchkit.sprites`).
 
 Points are anything with an ``x`` and a ``y`` (:class:`Point`), such as a game's
-own vectors; :class:`XY` is a plain one.
+own vectors; :class:`XY` is a plain one. A sketch says what part of the game is in
+sight (:meth:`Sketch.seen`), so a big game can draw only that much.
 """
 
 from __future__ import annotations
@@ -29,6 +30,10 @@ class Point(Protocol):
     @property
     def y(self) -> float:
         """Return how far down (``y`` grows downwards, as on screen)."""
+
+
+Area = tuple[float, float, float, float]
+"""A part of a game, in its units: left, top, right, bottom."""
 
 
 class XY(NamedTuple):
@@ -58,6 +63,12 @@ class Sketch(Protocol):
 
     def frame(self, x: float, y: float, width: float, height: float) -> None:
         """Draw the play area's frame."""
+
+    def seen(self) -> Area | None:
+        """Return the part of the game in sight (``None``: no telling, so draw it all).
+
+        Drawing outside it is wasted, so a game bigger than the screen can skip it.
+        """
 
     def placeholder(
         self, x: float, y: float, width: float, height: float, label: str = ""

@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import os
 import unittest
+from typing import Any
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 
 try:
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
 except ImportError:  # the Qt back end is optional
@@ -174,6 +177,89 @@ class QtTests(unittest.TestCase):
         self.assertIsNot(self.view.game, first, "over: a double click starts a new game")
         self.assertEqual(self.view.variant, "hard", "at the same variant")
         self.assertEqual(self.view.game.score, 0)  # type: ignore[union-attr]
+
+    def looking(self, **changes: Any) -> None:
+        self.page.play(spec(look=lambda game: game.score, **changes), seed=3)
+        self.app.processEvents()
+
+    def test_a_game_that_says_how_it_looks_is_painted_only_when_that_changes(self) -> None:
+        self.looking(timed=True)
+        self.key(Qt.Key.Key_Up)  # (starts it: its clock runs)
+        self.view.repaint()
+        with mock.patch.object(self.view, "update") as update:
+            for _ in range(5):
+                self.view.tick(0.1)
+            self.assertEqual(update.call_count, 0, "the clock alone paints nothing")
+            self.view.play.tap_control(Control.RIGHT)  # type: ignore[union-attr]
+            self.view.tick(0.1)
+            self.assertEqual(update.call_count, 1)
+
+    def zoomed(self) -> None:
+        def overview(sketch: Any, game: Any, seen: tuple[float, float, float, float]) -> None:
+            sketch.box(*seen, line="#000000")
+
+        self.looking(zooms=True, overview=overview, tap_flags=True)
+        view = self.view
+        view.play.zoom(8.0, 0, 0)  # type: ignore[union-attr]
+        view.repaint()
+
+    def test_the_wheel_zooms_and_a_drag_moves_without_clicking(self) -> None:
+        self.zoomed()
+        play = self.view.play
+        assert play is not None and play.camera is not None
+        middle = self.view.rect().center()
+        top = play.camera.top
+        QTest.mousePress(self.view, Qt.MouseButton.LeftButton, pos=middle)
+        QTest.mouseMove(self.view, middle + QPoint(0, -40))
+        QTest.mouseRelease(self.view, Qt.MouseButton.LeftButton, pos=middle + QPoint(0, -40))
+        self.assertLess(play.camera.top, top, "dragged up")
+        self.assertEqual(self.alts(), [], "a drag isn't a click")
+        scale = play.camera.scale
+        wheel = QWheelEvent(QPointF(middle), QPointF(middle), QPoint(), QPoint(0, -240),
+                            Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                            Qt.ScrollPhase.NoScrollPhase, False)  # fmt: skip
+        self.app.sendEvent(self.view, wheel)
+        self.assertLess(play.camera.scale, scale, "scrolled down: zoomed out")
+
+    def test_m_opens_the_map_a_click_goes_there_and_esc_only_closes_it(self) -> None:
+        self.zoomed()
+        play = self.view.play
+        assert play is not None
+        self.assertTrue(self.page.bar.map.isVisible())
+        self.key(Qt.Key.Key_M)
+        self.assertTrue(play.mapping)
+        self.assertEqual(self.page.bar.map.text(), "Back to play")
+        self.view.repaint()
+        self.key(Qt.Key.Key_Escape)
+        self.assertFalse(play.mapping)
+        self.assertEqual(self.left, [], "Esc closed the map, not the page")
+        self.page.bar.map.click()
+        self.assertTrue(play.mapping)
+        QTest.mouseClick(self.view, Qt.MouseButton.LeftButton, pos=self.view.rect().center())
+        self.assertFalse(play.mapping, "the click went there")
+        self.assertEqual(self.alts(), [], "and not to the game")
+
+    def test_modes_a_list_of_many_variants_and_a_figure_of_the_games_own(self) -> None:
+        modes = (("standard", "Standard"), ("zen", "Zen"), ("", "Hardcore"))
+        sizes = tuple((f"s{n}", f"Size {n}") for n in range(7))
+        self.host.remembered["toy"] = "s3"
+        toy = spec(variants=sizes, modes=modes, status_caption="LIVES",
+                   status=lambda game: f"{5 - game.score}/5")  # fmt: skip
+        self.page.play(toy, seed=3)
+        bar = self.page.bar
+        assert bar.variant_list is not None
+        self.assertEqual(bar.variant_list.currentData(), "s3")
+        self.assertTrue(bar.mode_buttons[""].isChecked(), "the old key: Hardcore")
+        self.assertEqual((bar.status_caption.text(), bar.status.text()), ("LIVES", "5/5"))
+        bar.mode_buttons["zen"].click()
+        self.assertEqual(self.view.variant, "s3.zen")
+        bar.variant_list.activated.emit(5)
+        self.assertEqual(self.view.variant, "s5.zen")
+        self.assertEqual(self.host.remembered["toy"], "s5.zen")
+        self.assertTrue(bar.mode_buttons["zen"].isChecked())
+        self.page.play(spec(), seed=3)
+        self.assertIsNone(bar.variant_list)
+        self.assertFalse(bar.status.isVisibleTo(bar) or bar.map.isVisibleTo(bar))
 
     def test_it_draws(self) -> None:
         image = self.view.grab()

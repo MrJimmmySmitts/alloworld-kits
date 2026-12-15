@@ -1,6 +1,6 @@
 """The phone's play area: a game drawn on Flet canvases, sending only what changed.
 
-The game is drawn on one canvas; the map of a zoomed game and its note on a
+The game is drawn on one canvas; its note, and its map while that's open, on a
 second over it, which fills the play area (and says its size, by
 ``on_resize``). A zoomed game is drawn from its corner on a canvas the game's
 size, moved to where the camera has it, so a drag moves the canvas and only
@@ -12,6 +12,12 @@ A game whose spec says how it looks (``look``) isn't drawn at all while that,
 its place and size stay the same: a still frame costs nothing. A zoomed one is
 drawn with a margin round the part in view (``PAD``), so a drag only moves the
 canvas until it goes past that margin.
+
+The map is a screen of its own, in the same place: while it's open
+(:attr:`~arcadeshell.play.Play.mapping`) the game's canvas is hidden and not
+drawn, and the map of the whole fills the play area. It's drawn once as it
+opens, and again only if the game changes; it's never drawn while the game is
+played, so a drag costs only the game's own canvas.
 """
 
 from __future__ import annotations
@@ -30,8 +36,6 @@ from sketchkit.flet.marks import Mark
 from sketchkit.flet.shapes import ShapeCache
 from sketchkit.palette import Palette
 
-MAP = (120.0, 72.0)  # the most room the map of a zoomed game takes, in pixels
-MAP_INSET = 12.0  # between the map and the play area's corner, in pixels
 NOTE_RISE = 40.0  # how far above the bottom a note sits on a zoomed game, in pixels
 PAD = 2.0  # drawn round the part of a zoomed game in view, in the game's units
 
@@ -68,8 +72,14 @@ class Board:
 
     def _draw_game(self, play: Play) -> list[ft.Control]:
         game, canvas = play.game, self.canvas
+        shown = not play.mapping
+        moved = canvas.visible != shown
+        if moved:
+            canvas.visible = shown
+            self._drawn = None  # (drawn afresh as the map closes)
+        if not shown:
+            return [canvas] if moved else []  # (hidden behind the map, it isn't drawn)
         fit = play.fit()
-        moved = False
         if play.camera is not None:
             place = {
                 "left": round(fit.left, 1),
@@ -114,29 +124,22 @@ class Board:
 
         ``placed``: where the fit puts the game counts (it isn't moved as a canvas).
         """
-        look = self.spec.look
+        look = play.look()
         if look is None:
             return None
-        game = play.game
         where = (round(fit.left, 1), round(fit.top, 1)) if placed else None
-        return (
-            id(game), look(game), play.hidden, play.note(), round(fit.scale, 3), where,
-            play.width, play.height, self.colours,
-        )  # fmt: skip
+        return (look, round(fit.scale, 3), where, play.width, play.height, self.colours)
 
     def _draw_overlay(self, play: Play) -> list[ft.Control]:
         camera = play.camera
-        if camera is not None and self.spec.look is not None:
-            seen = camera.seen()
-            looks = (
-                self._looks(play, play.fit(), placed=False), camera.whole,
-                tuple(round(edge, 1) for edge in (seen.left, seen.top, seen.width, seen.height)),
-            )  # fmt: skip
+        if camera is not None and play.look() is not None:
+            seen = tuple(round(edge, 1) for edge in play.seen()) if play.mapping else None
+            looks = (play.look(), seen, play.width, play.height, self.colours)
             if looks == self._overlay_drawn:
                 return []
             self._overlay_drawn = looks
         marks: list[Mark] = []
-        if camera is not None and not camera.whole and not play.hidden:
+        if play.mapping and not play.hidden:
             marks += self._map(play)
         note = play.note()
         if note and camera is not None:  # (on the screen, wherever the game's moved to)
@@ -150,15 +153,12 @@ class Board:
         return [self.overlay]
 
     def _map(self, play: Play) -> list[Mark]:
-        """Return the map of the whole game, in the play area's top right corner."""
-        game, camera, draw = play.game, play.camera, self.spec.overview
-        if camera is None or draw is None:
+        """Return the map of the whole game, filling the play area, the part in view outlined."""
+        draw = self.spec.overview
+        if draw is None:
             return []
-        scale = min(MAP[0] / game.width, MAP[1] / game.height)
-        left = play.width - MAP_INSET - game.width * scale
-        sketch = CanvasSketch(Fit(scale, left, MAP_INSET), self.colours)
-        seen = camera.seen()
-        draw(sketch, game, (seen.left, seen.top, seen.width, seen.height))
+        sketch = CanvasSketch(play.map_fit(), self.colours)
+        draw(sketch, play.game, play.seen())
         return sketch.marks
 
 

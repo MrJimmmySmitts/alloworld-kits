@@ -31,8 +31,11 @@ class GameState:
     record: ft.Text
     time: ft.Text
     fps: ft.Text
+    status: ft.Text  # the game's own figure (shown only if its spec has one)
     pause_button: ft.OutlinedButton
-    variants: ft.SegmentedButton | None  # only a game with variants has them
+    map_button: ft.OutlinedButton | None  # only a game with a map has it
+    variants: ft.SegmentedButton | ft.Dropdown | None  # only a game with variants has them
+    modes: ft.SegmentedButton | None  # only a game with modes has them
     strip_width: float
     thumb_sticks: list[ThumbStick]  # only a game with sticks has them
     _pinch: float  # the pinch's scale so far

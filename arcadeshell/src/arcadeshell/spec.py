@@ -7,6 +7,11 @@ desktop and the phone read the same spec; each uses the parts for its screen.
 
 Keys are named as the keyboard labels them (``"Left"``, ``"A"``, ``"Return"``,
 ``"Slash"``), so a spec needs no toolkit: a back end looks each name up.
+
+A game may have variants (such as sizes) and modes (such as how many lives) as
+well, each picked on its own. The variant the screens pass on is the two joined
+(:func:`join_variant`): ``"vault.zen"``, or the variant alone for a mode keyed
+``""``, so a game that gains modes keeps its records under its old keys.
 """
 
 from __future__ import annotations
@@ -36,6 +41,19 @@ DEFAULT_KEYS: Mapping[str, Control] = {
 """The arrows and WASD steer, Enter is the main button and X the second."""
 PAUSE_KEY = "Space"
 AGAIN_KEYS = ("Return", "Enter")
+MAP_KEY = "M"  # opens and closes the map of a game that has one
+MODE_MARK = "."  # between a variant and its mode, as the screens pass them on
+
+
+def join_variant(variant: str, mode: str) -> str:
+    """Return ``variant`` in ``mode``, as the screens pass it on (the mode ``""``: as it is)."""
+    return f"{variant}{MODE_MARK}{mode}" if mode else variant
+
+
+def split_variant(joined: str) -> tuple[str, str]:
+    """Return the variant and the mode ``joined`` (from :func:`join_variant`) is made of."""
+    variant, _mark, mode = joined.partition(MODE_MARK)
+    return variant, mode
 
 
 def score_of(game: ArcadeGame) -> int:
@@ -82,8 +100,11 @@ class GameSpec(Generic[G]):
     ready: str = "Press an arrow key to start"  # over the game while it waits ("": nothing)
     waiting: Callable[[G], bool] = not_started  # when it shows
     variants: tuple[tuple[str, str], ...] = ()  # (key, name), such as difficulties
+    modes: tuple[tuple[str, str], ...] = ()  # (key, name), the first the default (see above)
     counter: str = "SCORE"  # the score bar's first figure
     shown: Callable[[G], int] = score_of  # what it shows
+    status_caption: str = ""  # a figure of the game's own after the time, such as "LIVES"
+    status: Callable[[G], str] | None = None  # what it shows (None: no such figure)
     over_banner: bool = True  # say "Game over" over the play (False: leave the field in sight)
     banner_at: float | None = None  # how far down the play its notes sit (None: near the top)
     prizes: Callable[[G], int] = no_prizes  # the prizes the game has earned so far
@@ -104,17 +125,33 @@ class GameSpec(Generic[G]):
     halves: bool = False  # a finger on the play area's left or right half holds left or right
     buttons: tuple[TouchButton, ...] = ()  # under the play area
     tap_flags: bool = False  # a tap is the second button (a flag); a press and hold, the first
-    zooms: bool = False  # drag to move round it, pinch to zoom; a map shows the whole
+    # Bigger than the screen: drag to move round it, pinch (or the mouse's wheel) to zoom.
+    zooms: bool = False
+    # A map of the whole, the part in view outlined: shown in place of the game (the Map
+    # button), where a touch moves the view there. Drawn only while it's open.
     overview: Callable[[Sketch, G, tuple[float, float, float, float]], None] | None = None
-    # What the drawing shows: the phone redraws only when this changes (None: every frame).
+    # What the drawing shows: the screens redraw only when this changes (None: every frame).
     # Worth it for a game that is still between moves, such as a puzzle.
     look: Callable[[G], Hashable] | None = None
 
     def first_variant(self) -> str:
-        """Return the variant a game starts at before one is picked (``""`` if none)."""
-        return self.variants[0][0] if self.variants else ""
+        """Return the variant a game starts at before one is picked (``""`` if none).
+
+        With modes, it's the first variant in the first mode.
+        """
+        variant = self.variants[0][0] if self.variants else ""
+        return join_variant(variant, self.modes[0][0]) if self.modes else variant
 
     def variant_or_first(self, variant: str | None) -> str:
-        """Return ``variant`` if it's one of the game's, else its first."""
-        keys = [key for key, _name in self.variants]
-        return variant if variant in keys else self.first_variant()
+        """Return ``variant`` (joined with its mode) if it's one of the game's, else its first."""
+        if variant is None:
+            return self.first_variant()
+        plain, mode = split_variant(variant) if self.modes else (variant, "")
+        known = plain in _keys(self.variants) if self.variants else not plain
+        if self.modes and mode not in _keys(self.modes):
+            known = False
+        return join_variant(plain, mode) if known else self.first_variant()
+
+
+def _keys(choices: tuple[tuple[str, str], ...]) -> tuple[str, ...]:
+    return tuple(key for key, _name in choices)

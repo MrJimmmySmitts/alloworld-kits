@@ -10,6 +10,14 @@ from arcadekit.core import Control, Stick
 from arcadekit.vector import Vec
 from arcadeshell.play import DEAD_ZONE, DESKTOP, PHONE, Play, along, lean
 from arcadeshell.records import NO_TIME, Records, clock_text
+from arcadeshell.spec import join_variant, split_variant
+from sketchkit.camera import CLICKABLE, TAPPABLE
+
+MODES = (("standard", "Standard"), ("zen", "Zen"), ("", "Hardcore"))
+
+
+def overview(sketch: object, game: object, seen: tuple[float, float, float, float]) -> None:
+    """Draw nothing: a map's spec needs one."""
 
 
 def toy(play: Play) -> Toy:
@@ -30,6 +38,21 @@ class SpecTests(unittest.TestCase):
         self.assertEqual(toy.variant_or_first("nightmare"), "easy")
         self.assertEqual(toy.variant_or_first(None), "easy")
         self.assertEqual(spec(variants=()).variant_or_first("x"), "")
+
+    def test_a_variant_and_mode_are_joined_and_a_mode_keyed_empty_leaves_it_alone(self) -> None:
+        self.assertEqual(join_variant("hard", "zen"), "hard.zen")
+        self.assertEqual(join_variant("hard", ""), "hard", "an old key keeps its records")
+        self.assertEqual(split_variant("hard.zen"), ("hard", "zen"))
+        self.assertEqual(split_variant("hard"), ("hard", ""))
+
+    def test_with_modes_the_first_is_the_first_variant_in_the_first_mode(self) -> None:
+        toy = spec(modes=MODES)
+        self.assertEqual(toy.first_variant(), "easy.standard")
+        self.assertEqual(toy.variant_or_first("hard.zen"), "hard.zen")
+        self.assertEqual(toy.variant_or_first("hard"), "hard", "Hardcore, the old key")
+        self.assertEqual(toy.variant_or_first("hard.nightmare"), "easy.standard")
+        self.assertEqual(toy.variant_or_first("vast.zen"), "easy.standard")
+        self.assertEqual(spec(variants=(), modes=MODES).variant_or_first(".zen"), ".zen")
 
 
 class PlayTests(unittest.TestCase):
@@ -159,14 +182,60 @@ class PlayTests(unittest.TestCase):
         without.tilt(Stick.MOVE, 40, 0, 40)
         self.assertEqual(without.game.steering(), Vec())
 
-    def test_a_game_that_zooms_has_a_camera_on_the_phone_only(self) -> None:
-        self.assertIsNotNone(Play(spec(zooms=True), seed=1, touch=True).camera)
-        self.assertIsNone(Play(spec(zooms=True), seed=1).camera)
+    def test_a_game_that_zooms_has_a_camera_finer_for_the_mouse(self) -> None:
+        phone = Play(spec(zooms=True), seed=1, touch=True).camera
+        desktop = Play(spec(zooms=True), seed=1).camera
+        assert phone is not None and desktop is not None
+        self.assertEqual((phone.tap, desktop.tap), (TAPPABLE, CLICKABLE))
+        self.assertIsNone(Play(spec(), seed=1).camera)
         play = sized(Play(spec(zooms=True), seed=1, touch=True))
         before = play.fit()
         play.zoom(2.0, 62, 62)
         play.pan(-10, 0)
         self.assertGreater(play.fit().scale, before.scale)
+
+    def mapped(self, **changes: object) -> Play:
+        play = sized(Play(spec(zooms=True, overview=overview, **changes), seed=1, touch=True))
+        play.zoom(10.0, 0, 0)  # (zoomed in: a part of it in view)
+        return play
+
+    def test_only_a_game_that_zooms_and_draws_a_map_has_one(self) -> None:
+        self.assertTrue(self.mapped().has_map)
+        plain = sized(Play(spec(zooms=True), seed=1, touch=True))
+        plain.show_map(True)
+        self.assertFalse(plain.mapping, "no overview: no map")
+
+    def test_a_tap_on_the_map_goes_there_and_closes_it(self) -> None:
+        play = self.mapped()
+        play.show_map(True)
+        self.assertEqual(play.note(), "", "nothing over the map")
+        before = play.seen()
+        play.pan(30, 30)
+        play.zoom(0.5, 0, 0)
+        self.assertEqual(play.seen(), before, "the map doesn't drag or zoom")
+        x, y = play.map_fit().to_screen(9.0, 9.0)
+        play.tap(x, y)
+        self.assertFalse(play.mapping)
+        left, top, width, height = play.seen()
+        self.assertAlmostEqual(left + width / 2, 9.0, delta=1.5)
+        self.assertAlmostEqual(top + height / 2, 9.0, delta=1.5)
+        self.assertEqual(toy(play).clicks, [], "the tap went to the map, not the game")
+
+    def test_a_click_on_the_map_goes_there_and_a_hold_does_nothing(self) -> None:
+        play = self.mapped(tap_flags=True)
+        play.show_map(True)
+        play.hold(10, 10)
+        self.assertTrue(play.mapping)
+        self.assertTrue(play.click(62, 62))
+        self.assertFalse(play.mapping)
+        self.assertEqual(toy(play).clicks, [])
+
+    def test_its_look_says_whether_the_map_is_open(self) -> None:
+        play = self.mapped(look=lambda game: game.score)
+        closed = play.look()
+        play.show_map(True)
+        self.assertNotEqual(play.look(), closed)
+        self.assertIsNone(sized(Play(spec(), seed=1)).look(), "a spec that doesn't say")
 
     def test_paused_against_the_clock_hides_the_play(self) -> None:
         play = Play(spec(timed=True), seed=1)

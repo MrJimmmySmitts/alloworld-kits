@@ -49,6 +49,13 @@ class CanvasSketchTests(unittest.TestCase):
         sketch.circle(XY(50, 50), 1, fill=THEME.red)
         self.assertEqual(len(sketch.marks), 11, "none of them in sight")
 
+    def test_it_says_what_is_in_sight_in_the_games_units(self) -> None:
+        from sketchkit.flet.canvas import CanvasSketch
+
+        sketch = CanvasSketch(Fit(10.0, -50.0, 0.0), THEME, (0.0, 0.0, 100.0, 40.0))
+        self.assertEqual(sketch.seen(), (5.0, 0.0, 15.0, 4.0))
+        self.assertIsNone(CanvasSketch(Fit(10.0, 0.0, 0.0), THEME).seen(), "no view: all")
+
 
 @unittest.skipIf(flet is None, "Flet isn't installed")
 class ShapeCacheTests(unittest.TestCase):

@@ -132,6 +132,57 @@ class GameScreenTests(unittest.TestCase):
         self.assertIsNot(screen.play.game, first)
         self.assertEqual(screen.play.width, 360.0, "the same play area")
 
+    def test_modes_get_buttons_and_many_variants_a_list(self) -> None:
+        modes = (("standard", "Standard"), ("zen", "Zen"), ("", "Hardcore"))
+        sizes = tuple((f"s{n}", f"Size {n}") for n in range(6))
+        self.host.remembered["toy"] = "s2.zen"
+        screen = self.screen(variants=sizes, modes=modes)
+        self.assertIsInstance(screen.variants, ft.Dropdown, "six won't fit side by side")
+        self.assertEqual((screen.variants.value, screen.modes.selected), ("s2", ["zen"]))
+        screen.pick_mode("")
+        self.assertEqual(screen.play.variant, "s2", "Hardcore: the size alone")
+        screen.pick_variant("s4")
+        self.assertEqual(screen.play.variant, "s4", "the mode kept")
+        screen.pick_mode("standard")
+        self.assertEqual(self.host.remembered["toy"], "s4.standard")
+        self.assertEqual((screen.variants.value, screen.modes.selected), ("s4", ["standard"]))
+        check(screen.control)
+        plain = self.screen()
+        self.assertIsInstance(plain.variants, ft.SegmentedButton)
+        self.assertIsNone(plain.modes)
+        plain.pick_variant("easy")
+        self.assertEqual(plain.play.variant, "easy")
+
+    def test_a_figure_of_the_games_own(self) -> None:
+        screen = self.screen(status_caption="LIVES", status=lambda game: f"{5 - game.score}/5")
+        screen.frame(1 / 60)
+        self.assertIn("LIVES", texts(screen.control))
+        self.assertEqual(screen.status.value, "5/5")
+        self.assertNotIn("LIVES", texts(self.screen().control))
+
+    def test_the_map_is_a_screen_of_its_own_behind_its_button(self) -> None:
+        mapped: list[tuple[float, float, float, float]] = []
+
+        def overview(sketch: Any, game: Any, seen: tuple[float, float, float, float]) -> None:
+            mapped.append(seen)
+            sketch.box(*seen, line="#000000")
+
+        screen = self.screen(zooms=True, overview=overview, look=lambda game: game.score)
+        screen.frame(1 / 60)
+        self.assertEqual(screen.map_button.content, "Map")
+        self.assertEqual(mapped, [], "no map while playing")
+        screen.toggle_map()
+        self.assertTrue(screen.play.mapping)
+        self.assertFalse(screen.board.canvas.visible, "the game hidden behind it")
+        self.assertTrue(screen.board.overlay.shapes, "the map drawn")
+        self.assertEqual(screen.map_button.content, "Back to play")
+        screen.play.tap(180, 180)
+        screen.frame(1 / 60)
+        self.assertFalse(screen.play.mapping, "a tap on it goes there")
+        self.assertTrue(screen.board.canvas.visible)
+        self.assertEqual(len(mapped), 1, "drawn once, while it was open")
+        self.assertIsNone(self.screen().map_button, "only a game with a map has one")
+
     def test_the_controls_under_the_play_area(self) -> None:
         screen = self.screen(pad=True, slides=True, halves=False)
         self.assertIsNotNone(screen.pad)
@@ -225,6 +276,19 @@ class StillFrameTests(unittest.TestCase):
             screen.frame(1 / 60)
         self.assertGreaterEqual(self.drawn, 1, "past the margin: drawn")
         self.assertLess(self.drawn, 20, "but not every frame")
+
+    def test_the_map_isnt_drawn_while_the_game_is_dragged(self) -> None:
+        mapped: list[int] = []
+        screen = self.screen(looks=True, zooms=True)
+        screen.spec = screen.board.spec = spec(
+            draw=self.draw, zooms=True, look=lambda game: game.score,
+            overview=lambda sketch, game, seen: mapped.append(1),
+        )  # fmt: skip
+        screen.play.camera.zoom(3.0, 0.0, 0.0)
+        for _ in range(10):
+            screen.play.pan(-20, 0)
+            screen.frame(1 / 60)
+        self.assertEqual(mapped, [], "a drag costs the game's canvas only")
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")

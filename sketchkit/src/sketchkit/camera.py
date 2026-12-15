@@ -1,13 +1,15 @@
 """A zoomable, movable view of a game bigger than the screen (no toolkit).
 
-Built for a touch screen (pinch to zoom, drag to move). Zoom is measured as
-the pixels one unit of the game (one square of a board) takes. It goes from
-:attr:`Camera.lowest`, where the whole game fits, to :attr:`Camera.highest`;
-below :data:`TAPPABLE` a square is too small to tap safely, so taps wait until
-it's zoomed in that far. A game opens zoomed in
-just far enough to tap (or as far out as fits, if that's bigger), in the
-middle. The view can't be moved further than the game's edge (with a margin),
-and a game smaller than the screen sits in the middle.
+Built for a touch screen (pinch to zoom, drag to move), and the mouse (a wheel
+and a drag). Zoom is measured as the pixels one unit of the game (one square of
+a board) takes. It goes from :attr:`Camera.lowest`, where the whole game fits,
+to :attr:`Camera.highest`; below the camera's ``tap`` size (:data:`TAPPABLE` for
+a finger, :data:`CLICKABLE` for the mouse, which is finer) a square is too small
+to touch safely, so touches wait until it's zoomed in that far. A game opens
+zoomed in just far enough to touch (or as far out as fits, if that's bigger), in
+the middle. The view can't be moved further than the game's edge (with a
+margin), and a game smaller than the screen sits in the middle. A map of the
+whole can move it to a place (:meth:`Camera.centre_on`).
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from sketchkit.fit import Fit
 
 HIGHEST = 72.0  # pixels a unit, zoomed all the way in
 TAPPABLE = 36.0  # pixels a unit before taps are let through
+CLICKABLE = 16.0  # pixels a unit before clicks are let through (the mouse is finer)
 MARGIN = 8.0  # pixels round the game
 
 
@@ -34,10 +37,14 @@ class Seen:
 class Camera:
     """Where a ``width`` by ``height`` game is shown, and how big."""
 
-    def __init__(self, width: float, height: float) -> None:
-        """Look at a game ``width`` by ``height`` units (the screen's size comes later)."""
+    def __init__(self, width: float, height: float, tap: float = TAPPABLE) -> None:
+        """Look at a game ``width`` by ``height`` units (the screen's size comes later).
+
+        ``tap`` is the pixels a unit takes before a touch is let through.
+        """
         self.width = width
         self.height = height
+        self.tap = tap
         self.area = (0.0, 0.0)  # the play area, in pixels
         self.scale = 1.0
         self.left = 0.0  # where the game's corner is, in pixels
@@ -60,7 +67,7 @@ class Camera:
     @property
     def tappable(self) -> bool:
         """Return whether it's zoomed in far enough to tap a square safely."""
-        return self.scale >= min(TAPPABLE, self.highest) - 1e-6
+        return self.scale >= min(self.tap, self.highest) - 1e-6
 
     @property
     def whole(self) -> bool:
@@ -79,7 +86,7 @@ class Camera:
             first = self.area == (0.0, 0.0)
             self.area = (across, down)
             if first:
-                self.scale = min(max(self.lowest, TAPPABLE), self.highest)
+                self.scale = min(max(self.lowest, self.tap), self.highest)
                 self.left = across / 2 - self.width * self.scale / 2
                 self.top = down / 2 - self.height * self.scale / 2
             else:
@@ -102,6 +109,13 @@ class Camera:
         """Move the game ``dx``, ``dy`` pixels (a finger dragging it)."""
         self.left += dx
         self.top += dy
+        self._keep_in()
+
+    def centre_on(self, x: float, y: float) -> None:
+        """Move the view so the game's point (``x``, ``y``) is in the middle (or near it)."""
+        across, down = self.area
+        self.left = across / 2 - x * self.scale
+        self.top = down / 2 - y * self.scale
         self._keep_in()
 
     def zoom(self, factor: float, x: float, y: float) -> None:

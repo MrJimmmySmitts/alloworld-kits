@@ -71,6 +71,7 @@ class GamePage(QWidget):
         outer.addWidget(self.controls)
 
         self.bar.pause.clicked.connect(lambda _checked=False: self._toggle_pause())
+        self.bar.map.clicked.connect(lambda _checked=False: self._toggle_map())
         self.bar.again.clicked.connect(lambda _checked=False: self.new_game())
         self.view.changed.connect(self.show_play)
         self.view.changed.connect(self._keep_prizes)
@@ -88,20 +89,21 @@ class GamePage(QWidget):
         """Put a new game of ``spec`` on the page (from ``seed``, or a random one)."""
         self.title.setText(f"{spec.icon} {spec.name}".strip())
         self.controls.setText(f"{spec.controls}  ·  Space pauses  ·  Esc goes back".lstrip(" ·"))
-        self.bar.set_captions(spec.counter, timed=spec.timed)
+        status = spec.status_caption if spec.status is not None else None
+        self.bar.set_captions(spec.counter, timed=spec.timed, status=status)
         variant = spec.variant_or_first(self.host.variant(spec))
-        self.bar.set_variants(spec.variants, variant, self.pick)
+        self.bar.set_variants(spec.variants, variant, self.pick, spec.modes)
         self.view.load(spec, seed, variant, self.host.player(spec))
+        self.bar.map.setVisible(self.view.play is not None and self.view.play.has_map)
         self.read_records()
 
     def pick(self, variant: str) -> None:
-        """Start a new game at ``variant``, and have it remembered."""
+        """Start a new game at ``variant`` (and its mode, if any), and have it remembered."""
         spec = self.view.spec
         if spec is None:
             return
         self.host.remember_variant(spec, variant)
-        if variant in self.bar.variant_buttons:
-            self.bar.variant_buttons[variant].setChecked(True)
+        self.bar.show_chosen(variant, modes=bool(spec.modes))
         self.view.load(spec, variant=variant, player=self.host.player(spec))
         self.read_records()
         self.view.setFocus()
@@ -126,6 +128,12 @@ class GamePage(QWidget):
         self.view.set_paused(not self.view.paused)
         self.view.setFocus()
 
+    def _toggle_map(self) -> None:
+        play = self.view.play
+        if play is not None:
+            self.view.show_map(not play.mapping)
+        self.view.setFocus()
+
     def read_records(self) -> None:
         """Read the record to beat, from the app."""
         spec = self.view.spec
@@ -141,10 +149,15 @@ class GamePage(QWidget):
 
     def show_play(self) -> None:
         """Show the latest counter, record and time."""
-        spec, game = self.view.spec, self.view.game
-        if spec is not None and game is not None:
+        spec, game, play = self.view.spec, self.view.game, self.view.play
+        if spec is not None and game is not None and play is not None:
             self.bar.show_play(
-                spec.shown(game), self.record_text(), game.seconds, paused=self.view.paused
+                spec.shown(game),
+                self.record_text(),
+                game.seconds,
+                paused=self.view.paused,
+                status=spec.status(game) if spec.status is not None else "",
+                mapping=play.mapping,
             )
 
     def _keep_prizes(self) -> None:

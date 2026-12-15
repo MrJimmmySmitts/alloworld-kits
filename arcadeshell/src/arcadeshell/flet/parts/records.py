@@ -10,7 +10,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import flet as ft
+
 from arcadeshell.flet.parts.state import GameState
+from arcadeshell.spec import join_variant, split_variant
 
 
 class GameRecords(GameState):
@@ -26,11 +29,26 @@ class GameRecords(GameState):
         return self.records.text(timed=self.spec.timed, score=self.play.game.score)
 
     def pick(self, variant: str) -> None:
-        """Start a new game at ``variant`` (such as a difficulty), and have it remembered."""
+        """Start a new game at ``variant`` (with its mode, if any), and have it remembered."""
         self.host.remember_variant(self.spec, variant)
-        if self.variants is not None:
-            self.variants.selected = [variant]
+        plain, mode = split_variant(variant) if self.spec.modes else (variant, "")
+        if isinstance(self.variants, ft.Dropdown):
+            self.variants.value = plain
+        elif self.variants is not None:
+            self.variants.selected = [plain]
+        if self.modes is not None:
+            self.modes.selected = [mode]
         self.new_game(variant)
+
+    def pick_variant(self, variant: str) -> None:
+        """Start a new game at ``variant`` (such as a size), in the mode being played."""
+        _plain, mode = split_variant(self.play.variant) if self.spec.modes else ("", "")
+        self.pick(join_variant(variant, mode))
+
+    def pick_mode(self, mode: str) -> None:
+        """Start a new game in ``mode``, at the variant being played."""
+        plain, _mode = split_variant(self.play.variant)
+        self.pick(join_variant(plain, mode))
 
     def _read_records(self) -> None:
         self.records = self.host.records(self.spec, self.play.variant)

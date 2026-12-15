@@ -15,7 +15,7 @@ import flet as ft
 from sketchkit.fit import Fit
 from sketchkit.flet.marks import CIRCLE, LINE, RECT, SPRITE, TEXT, Mark, px
 from sketchkit.palette import Palette
-from sketchkit.sketch import XY, Point
+from sketchkit.sketch import XY, Area, Point
 from sketchkit.sprites import Frame
 
 LINE_WIDTH = 1.5  # an outline's width, in pixels
@@ -40,6 +40,14 @@ class CanvasSketch:
         self.colours = colours
         self.view = view
         self.marks: list[Mark] = []
+
+    def seen(self) -> Area | None:
+        """Return the part of the game in view, in its units (``None``: no view was given)."""
+        if self.view is None:
+            return None
+        left, top, right, bottom = self.view
+        corner, far = self.fit.to_game(left, top), self.fit.to_game(right, bottom)
+        return corner.x, corner.y, far.x, far.y
 
     def _shows(self, left: float, top: float, right: float, bottom: float) -> bool:
         """Return whether any of the pixels from (left, top) to (right, bottom) are in view."""

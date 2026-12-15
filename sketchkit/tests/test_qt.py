@@ -44,6 +44,20 @@ class QtSketchTests(unittest.TestCase):
         self.assertEqual(image.pixelColor(30, 30).name(), "#00ff00", "the box, 10 pixels a unit")
         self.assertEqual(sketch.pixels(3), 30.0)
 
+    def test_it_says_what_is_in_sight_the_image_or_its_clip(self) -> None:
+        from sketchkit.qt.sketch import QtSketch
+
+        _app = QApplication.instance() or QApplication([])
+        image = QImage(100, 50, QImage.Format.Format_ARGB32)
+        painter = QPainter(image)
+        sketch = QtSketch(painter, Fit(10.0, -20.0, 0.0), THEME)
+        self.assertEqual(sketch.seen(), (2.0, 0.0, 12.0, 5.0))
+        painter.setClipRect(0, 0, 50, 50)
+        left, _top, right, _bottom = sketch.seen()
+        self.assertEqual(left, 2.0)
+        self.assertAlmostEqual(right, 7.0, places=1)
+        painter.end()
+
     def test_sprites_are_cut_from_their_sheet_crisp_and_flipped(self) -> None:
         from sketchkit.qt.sketch import QtSketch
         from sketchkit.sprites import Frame

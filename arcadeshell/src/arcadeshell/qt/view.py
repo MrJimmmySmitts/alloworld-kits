@@ -8,10 +8,19 @@ and a click held down for :data:`HOLD_MS` is the first button, as a press and
 hold. Space pauses and carries on, and so does losing focus (switching windows)
 or the view being hidden, so a game never runs on unseen. Enter, or a double
 click, starts a new game once one is over.
+
+A game whose spec says how it looks (``look``) is painted again only when that
+changes (or it's moved or zoomed): a big puzzle isn't painted 60 times a second
+just because its clock runs. A game that zooms is dragged round with the mouse
+(a press that moves more than :data:`DRAG` pixels is a drag, not a click) and
+zoomed with the wheel. One with a map shows it in place of the game (``M``, or
+the page's Map button); a click there moves the view to that place, and Esc
+closes it.
 """
 
 from __future__ import annotations
 
+from collections.abc import Hashable
 from typing import TYPE_CHECKING, Any, Protocol
 
 from PySide6.QtCore import QElapsedTimer, QRectF, Qt, QTimer, Signal
@@ -24,13 +33,14 @@ from PySide6.QtGui import (
     QMouseEvent,
     QPainter,
     QPaintEvent,
+    QWheelEvent,
 )
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from arcadekit.core import ArcadeGame
 from arcadeshell.play import Play
 from arcadeshell.qt.keys import qt_key, qt_key_set, qt_keys
-from arcadeshell.spec import AGAIN_KEYS, PAUSE_KEY, GameSpec
+from arcadeshell.spec import AGAIN_KEYS, MAP_KEY, PAUSE_KEY, GameSpec
 from sketchkit.fit import Fit
 from sketchkit.qt.sketch import MARGIN, QtSketch
 
@@ -39,6 +49,8 @@ if TYPE_CHECKING:
 
 FRAME_MS = 16
 HOLD_MS = 500  # a click held this long is a press and hold (as Flutter's long press)
+DRAG = 6.0  # pixels a pressed mouse moves before it's a drag, not a click
+WHEEL_ZOOM = 1.0015  # the zoom for each eighth of a degree the wheel turns (a notch: 1.2)
 BANNER_ALPHA = 0.94
 BANNER_DROP = 16  # pixels below the top of the play area
 
@@ -75,6 +87,9 @@ class GameView(QWidget):
         self._hold.setInterval(HOLD_MS)
         self._hold.timeout.connect(self._held)
         self._pressed_at: tuple[float, float] | None = None
+        self._drag_from: tuple[float, float] | None = None  # where a drag may start, or is
+        self._dragging = False
+        self._painted: Hashable | None = None  # how it looked when last painted
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setMinimumSize(240, 180)
@@ -146,7 +161,9 @@ class GameView(QWidget):
         if self.play is None or self.play.paused:
             return
         if self.play.tick(elapsed):
-            self.update()
+            look = self.play.look()
+            if look is None or look != self._painted:
+                self.update()
             self.changed.emit()
         if self.play.just_over:
             self.update()
@@ -155,6 +172,13 @@ class GameView(QWidget):
     def note(self) -> str:
         """Return what's written over the game: how to start, paused, or over."""
         return self.play.note() if self.play is not None else ""
+
+    def show_map(self, on: bool) -> None:
+        """Show the map in place of the game (if it has one), or the game again."""
+        if self.play is not None:
+            self.play.show_map(on)
+            self.update()
+            self.changed.emit()
 
     # ----- input -----
 
@@ -167,6 +191,10 @@ class GameView(QWidget):
         key = Qt.Key(event.key())
         if key == qt_key(PAUSE_KEY):
             self.set_paused(not play.paused)
+        elif key == qt_key(MAP_KEY) and play.has_map:
+            self.show_map(not play.mapping)
+        elif key == Qt.Key.Key_Escape and play.mapping:
+            self.show_map(False)
         elif key in qt_key_set(AGAIN_KEYS) and play.game.over:
             self.again()
         elif key in self._keys:
@@ -195,6 +223,8 @@ class GameView(QWidget):
             self.set_paused(False)
             return
         x, y = event.position().x(), event.position().y()
+        if self.play.camera is not None and event.button() == Qt.MouseButton.LeftButton:
+            self._drag_from, self._dragging = (x, y), False
         held = self.play.spec.mouse_button
         if held is not None and event.button() == Qt.MouseButton.LeftButton:
             self.play.aim(x, y)  # (aimed where it's pressed, then held)
@@ -231,6 +261,9 @@ class GameView(QWidget):
         """Let go: of the control the main button holds, or, where taps flag, a click flags."""
         if self.play is None or event.button() != Qt.MouseButton.LeftButton:
             return
+        dragged, self._dragging, self._drag_from = self._dragging, False, None
+        if dragged:
+            return
         held = self.play.spec.mouse_button
         if held is not None:
             self.play.release(held)
@@ -252,9 +285,39 @@ class GameView(QWidget):
         self.mousePressEvent(event)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Pass the mouse's moves to a game steered by it (not while paused)."""
-        if self.play is not None and self.play.spec.follows_mouse:
-            self.play.aim(event.position().x(), event.position().y())
+        """Drag a game that zooms; pass the mouse's moves to a game steered by it."""
+        if self.play is None:
+            return
+        x, y = event.position().x(), event.position().y()
+        if self._drag_from is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            self._drag(x, y)
+            return
+        if self.play.spec.follows_mouse:
+            self.play.aim(x, y)
+
+    def _drag(self, x: float, y: float) -> None:
+        """Move the game with the mouse, once it has moved far enough to be a drag."""
+        assert self.play is not None and self._drag_from is not None
+        dx, dy = x - self._drag_from[0], y - self._drag_from[1]
+        if not self._dragging:
+            if dx * dx + dy * dy < DRAG * DRAG:
+                return
+            self._dragging = True
+            self._drop_press()  # (a drag, not a click or a hold)
+        self.play.pan(dx, dy)
+        self._drag_from = (x, y)
+        self.update()
+
+    def wheelEvent(self, event: QWheelEvent) -> None:  # noqa: N802 - Qt's name
+        """Zoom a game that zooms round the mouse."""
+        if self.play is None or self.play.camera is None:
+            super().wheelEvent(event)
+            return
+        self.fit()  # (so the play knows its size)
+        at = event.position()
+        self.play.zoom(WHEEL_ZOOM ** event.angleDelta().y(), at.x(), at.y())
+        self.update()
+        event.accept()
 
     def focusOutEvent(self, event: QFocusEvent) -> None:  # noqa: N802 - Qt's name
         """Pause when the player looks away (a click being held is dropped)."""
@@ -288,11 +351,18 @@ class GameView(QWidget):
             return
         painter = QPainter(self)
         try:
-            sketch = QtSketch(painter, self.fit(), self.host.colours)
-            if play.hidden:  # against the clock, a pause hides the play: no free thinking time
-                sketch.frame(0, 0, play.game.width, play.game.height)
+            fit = self.fit()
+            self._painted = play.look()
+            overview = play.spec.overview
+            if play.mapping and overview is not None and not play.hidden:
+                sketch = QtSketch(painter, play.map_fit(), self.host.colours)
+                overview(sketch, play.game, play.seen())
+            elif play.hidden:  # against the clock, a pause hides the play: no free thinking
+                QtSketch(painter, fit, self.host.colours).frame(
+                    0, 0, play.game.width, play.game.height
+                )
             else:
-                play.spec.draw(sketch, play.game)
+                play.spec.draw(QtSketch(painter, fit, self.host.colours), play.game)
             note = play.note()
             if note:
                 self._banner(painter, note)

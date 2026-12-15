@@ -89,6 +89,7 @@ class GameClock(GameState):
             (self.record, self.record_text()),
             (self.time, clock_text(game.seconds)),
             (self.fps, f"{play.fps:.0f} fps" if play.fps else ""),
+            (self.status, self.spec.status(game) if self.spec.status is not None else ""),
         )
         for text, value in figures:
             if text.value != value:
@@ -98,4 +99,8 @@ class GameClock(GameState):
         if self.pause_button.content != pause:
             self.pause_button.content = pause
             changed.append(self.pause_button)
+        mapped = "Back to play" if play.mapping else "Map"
+        if self.map_button is not None and self.map_button.content != mapped:
+            self.map_button.content = mapped
+            changed.append(self.map_button)
         return changed

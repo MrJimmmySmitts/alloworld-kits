@@ -6,18 +6,24 @@ clock is a :class:`~arcadekit.core.Stepper`, which turns real time into the
 game's fixed steps; pausing lets every control go, so nothing stays held.
 Keeping this free of a toolkit lets the same play run on the desktop and the
 phone, and be tested without either.
+
+A game that zooms has a :class:`~sketchkit.camera.Camera` on both: dragged and
+pinched on the phone, dragged and scrolled with the mouse. One with an overview
+has a map too, in place of the game while it's open (:attr:`Play.mapping`): a
+touch or a click there moves the view to that place and closes it.
 """
 
 from __future__ import annotations
 
 import secrets
+from collections.abc import Hashable
 from dataclasses import dataclass
 from typing import Any
 
 from arcadekit.core import ArcadeGame, Control, Phase, Stepper, Stick
 from arcadekit.vector import Vec
 from arcadeshell.spec import GameSpec
-from sketchkit.camera import Camera
+from sketchkit.camera import CLICKABLE, TAPPABLE, Camera
 from sketchkit.fit import Fit
 
 EDGE = 0.06  # how much of each end of the slide strip holds the paddle against the wall
@@ -40,6 +46,7 @@ DESKTOP = Words(
     paused="Paused · press Space or click to carry on",
     over="Game over · Enter for a new game",
     over_tap="Game over · Enter for a new game",
+    zoom_in="Scroll to zoom in and play",
 )
 PHONE = Words(
     paused="Paused · tap Resume",
@@ -74,9 +81,9 @@ def lean(dx: float, dy: float, reach: float) -> Vec:
 class Play:
     """One game of ``spec``, moved on by a screen's frames.
 
-    ``touch`` is the phone's way of playing: its notes, and, for a game that
-    zooms, a :class:`~sketchkit.camera.Camera`. ``margin`` is the room, in
-    pixels, round an unzoomed game.
+    ``touch`` is the phone's way of playing: its notes, and a finger's size of
+    square before a game that zooms takes a tap (the mouse's is smaller).
+    ``margin`` is the room, in pixels, round an unzoomed game (and the map).
     """
 
     def __init__(
@@ -100,7 +107,9 @@ class Play:
         self.margin = margin
         self.paused = False
         self.reported = False
-        self.camera = Camera(self.game.width, self.game.height) if touch and spec.zooms else None
+        tap = TAPPABLE if touch else CLICKABLE
+        self.camera = Camera(self.game.width, self.game.height, tap) if spec.zooms else None
+        self.mapping = False  # the map is shown in place of the game
         self.width = 0.0  # the play area's size, in pixels (the screen sets it)
         self.height = 0.0
         self.fps = 0.0  # frames drawn a second, lately
@@ -149,6 +158,15 @@ class Play:
         """Return whether the play is hidden (paused against the clock: no free thinking time)."""
         return self.paused and self.spec.timed
 
+    def look(self) -> Hashable | None:
+        """Return all that decides what's drawn but its place, or None if the spec doesn't say.
+
+        While it stays the same, nothing need be drawn again (a puzzle between moves).
+        """
+        if self.spec.look is None:
+            return None
+        return id(self.game), self.spec.look(self.game), self.hidden, self.note(), self.mapping
+
     def note(self) -> str:
         """Return what's written over the game: how to start, paused, or over."""
         if self.game.over:
@@ -157,6 +175,8 @@ class Play:
             return self.words.over_tap if self.touch and self.spec.restarts else self.words.over
         if self.paused:
             return self.words.paused
+        if self.mapping:
+            return ""
         if self.camera is not None and not self.camera.tappable:
             return self.words.zoom_in
         if self.spec.waiting(self.game):
@@ -173,6 +193,39 @@ class Play:
             return self.camera.fit(width, height)
         return Fit.of(self.game.width, self.game.height, width, height, self.margin)
 
+    # ----- the map -----
+
+    @property
+    def has_map(self) -> bool:
+        """Return whether the game has a map (it zooms, and its spec draws one)."""
+        return self.camera is not None and self.spec.overview is not None
+
+    def show_map(self, on: bool) -> None:
+        """Show the map in place of the game, or the game again (if it has one)."""
+        self.mapping = on and self.has_map
+
+    def map_fit(self) -> Fit:
+        """Return how the whole game sits on the play area, as the map shows it."""
+        width, height = max(self.width, 1.0), max(self.height, 1.0)
+        return Fit.of(self.game.width, self.game.height, width, height, self.margin)
+
+    def seen(self) -> tuple[float, float, float, float]:
+        """Return the part of the game in view: left, top, width and height, in its units."""
+        if self.camera is None:
+            return 0.0, 0.0, self.game.width, self.game.height
+        self.fit()  # (so the camera knows the play area)
+        seen = self.camera.seen()
+        return seen.left, seen.top, seen.width, seen.height
+
+    def go_to(self, x: float, y: float) -> None:
+        """Move the view to the map's pixel (``x``, ``y``) and close the map."""
+        if self.camera is None or not self.mapping:
+            return
+        at = self.map_fit().to_game(x, y)
+        self.fit()
+        self.camera.centre_on(at.x, at.y)
+        self.mapping = False
+
     def inside(self, x: float, y: float) -> bool:
         """Return whether the pixel (``x``, ``y``) is on the game itself."""
         at = self.fit().to_game(x, y)
@@ -181,7 +234,13 @@ class Play:
     # ----- the mouse and keys (and the phone's buttons) -----
 
     def click(self, x: float, y: float, *, alt: bool = False) -> bool:
-        """Pass on a click at the pixel (``x``, ``y``) if it's on the game; return if it was."""
+        """Pass on a click at the pixel (``x``, ``y``) if it's on the game; return if it was.
+
+        On the map, a click moves the view there instead.
+        """
+        if self.mapping and not self.paused:
+            self.go_to(x, y)
+            return True
         if self.paused or not self.inside(x, y):
             return False
         at = self.fit().to_game(x, y)
@@ -215,12 +274,18 @@ class Play:
     # ----- touches -----
 
     def tap(self, x: float, y: float) -> None:
-        """Pass on a tap at the pixel (``x``, ``y``) (the second button, if taps flag)."""
+        """Pass on a tap at the pixel (``x``, ``y``) (the second button, if taps flag).
+
+        On the map, a tap moves the view there instead.
+        """
+        if self.mapping and not self.paused:
+            self.go_to(x, y)
+            return
         self._point(x, y, alt=self.spec.tap_flags)
 
     def hold(self, x: float, y: float) -> None:
         """Pass on a press and hold at the pixel (``x``, ``y``): the first button, if taps flag."""
-        if self.spec.tap_flags:
+        if self.spec.tap_flags and not self.mapping:
             self._point(x, y, alt=False)
 
     def _point(self, x: float, y: float, *, alt: bool) -> None:
@@ -233,13 +298,13 @@ class Play:
 
     def pan(self, dx: float, dy: float) -> None:
         """Move the view ``dx``, ``dy`` pixels (a finger dragging the game), if it zooms."""
-        if self.camera is not None:
+        if self.camera is not None and not self.mapping:
             self.fit()  # (so the camera knows the play area)
             self.camera.pan(dx, dy)
 
     def zoom(self, factor: float, x: float, y: float) -> None:
         """Zoom by ``factor`` round the pixel (``x``, ``y``) (fingers pinching), if it zooms."""
-        if self.camera is not None:
+        if self.camera is not None and not self.mapping:
             self.fit()
             self.camera.zoom(factor, x, y)
 

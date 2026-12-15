@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from sketchkit.camera import HIGHEST, MARGIN, TAPPABLE, Camera
+from sketchkit.camera import CLICKABLE, HIGHEST, MARGIN, TAPPABLE, Camera
 
 AREA = (360.0, 600.0)
 
@@ -65,6 +65,25 @@ class CameraTests(unittest.TestCase):
         camera.zoom(0.01, 0, 0)
         camera.fit(720.0, 600.0)
         self.assertAlmostEqual(camera.scale, camera.lowest, msg="still the whole game")
+
+    def test_the_mouse_opens_finer_and_clicks_sooner(self) -> None:
+        camera = Camera(30, 16, tap=CLICKABLE)
+        camera.fit(1000.0, 700.0)
+        self.assertTrue(camera.whole, "about 32 px a stone: the door fits whole")
+        camera = Camera(128, 96, tap=CLICKABLE)
+        camera.fit(1000.0, 700.0)
+        self.assertEqual(camera.scale, CLICKABLE, "too big to fit: as small as clicks allow")
+        self.assertTrue(camera.tappable)
+        camera.zoom(0.5, 0, 0)
+        self.assertFalse(camera.tappable)
+
+    def test_centring_on_a_point_puts_it_in_the_middle_within_the_edges(self) -> None:
+        camera = expert()
+        camera.centre_on(10.0, 8.0)
+        seen = camera.seen()
+        self.assertAlmostEqual(seen.left + seen.width / 2, 10.0)
+        camera.centre_on(0.0, 0.0)
+        self.assertEqual(camera.left, MARGIN, "no further than the edge")
 
 
 if __name__ == "__main__":
