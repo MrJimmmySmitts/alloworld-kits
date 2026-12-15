@@ -133,6 +133,48 @@ class QtTests(unittest.TestCase):
         QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=middle)
         self.assertFalse(game.held(Control.ACTION))
 
+    def flagging(self) -> None:
+        self.page.play(spec(tap_flags=True), seed=3)
+        self.app.processEvents()
+
+    def alts(self) -> list[bool]:
+        return [alt for _x, _y, alt in self.view.game.clicks]  # type: ignore[union-attr]
+
+    def test_where_taps_flag_a_click_flags_as_a_tap_does(self) -> None:
+        self.flagging()
+        middle = self.view.rect().center()
+        QTest.mouseClick(self.view, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertEqual(self.alts(), [True], "the first button, as the phone's tap")
+        self.flagging()
+        QTest.mouseClick(self.view, Qt.MouseButton.RightButton, pos=middle)
+        self.assertEqual(self.alts(), [True], "the second button flags too")
+
+    def test_where_taps_flag_a_held_click_uncovers_as_a_held_tap_does(self) -> None:
+        from arcadeshell.qt.view import HOLD_MS
+
+        self.flagging()
+        middle = self.view.rect().center()
+        QTest.mousePress(self.view, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertEqual(self.alts(), [], "nothing yet: it may be a click or a hold")
+        QTest.qWait(HOLD_MS + 150)
+        self.assertEqual(self.alts(), [False], "held long enough: uncovered, still pressed")
+        QTest.mouseRelease(self.view, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertEqual(self.alts(), [False], "letting go after a hold adds nothing")
+
+    def test_a_double_click_once_over_plays_again(self) -> None:
+        middle = self.view.rect().center()
+        first = self.view.game
+        QTest.mouseDClick(self.view, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertIs(self.view.game, first, "while playing, a double click is a click")
+        self.assertGreater(first.score, 0, "it reached the game")  # type: ignore[union-attr]
+        for _ in range(3):
+            self.key(Qt.Key.Key_Right)
+        self.assertTrue(first.over)  # type: ignore[union-attr]
+        QTest.mouseDClick(self.view, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertIsNot(self.view.game, first, "over: a double click starts a new game")
+        self.assertEqual(self.view.variant, "hard", "at the same variant")
+        self.assertEqual(self.view.game.score, 0)  # type: ignore[union-attr]
+
     def test_it_draws(self) -> None:
         image = self.view.grab()
         self.assertFalse(image.isNull())

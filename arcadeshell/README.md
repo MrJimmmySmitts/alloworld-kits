@@ -20,10 +20,16 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   The app keeps them; the shell keeps nothing.
 - `arcadeshell.qt` (`arcadeshell[qt]`): `GameView`, `ScoreBar` and `GamePage` (with
   `extras` for an app's own buttons). Widgets are named for an app's stylesheet
-  (see the package's docstring).
+  (see the package's docstring). Where a spec's `tap_flags` makes a tap flag on the
+  phone, the mouse works as a finger: a click (either button) flags, and a click held
+  for half a second is the press and hold. A double click, like Enter, plays again once
+  a game is over.
 - `arcadeshell.flet` (`arcadeshell[flet]`): `Board` (the play area, sending only what
   changed) and `GameScreen`, for a `FletHost` (a `GameHost` with a page, and its own
-  controls beside the game's name).
+  controls beside the game's name). A spec's `look(game)` says what its drawing shows:
+  the phone then draws the game only when that, its place or its size changes, so a
+  game still between moves (a puzzle) costs nothing a frame, and a drag round a zoomed
+  one only moves it until new parts come into sight.
 
 ```python
 page = GamePage(host, back=go_home, back_text="‹ Home")

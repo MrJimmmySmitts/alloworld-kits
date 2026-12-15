@@ -50,10 +50,16 @@ class GameClock(GameState):
         self._running = False
 
     async def _run(self) -> None:
-        last = time.perf_counter()
+        last = due = time.perf_counter()
         while self._running:
-            # (Less the time the last frame took, so drawing doesn't slow the clock.)
-            await asyncio.sleep(max(FRAME - (time.perf_counter() - last), 0.0))
+            # Each frame is due a frame after the last was due, not after it came: a wake-up
+            # that comes late (a phone's timer, a tap handled first) is made up by a shorter
+            # sleep, so the loop keeps 60 a second instead of losing that time every frame.
+            due += FRAME
+            now = time.perf_counter()
+            if due < now - FRAME:  # well behind (a slow frame, a pause): start again from now
+                due = now
+            await asyncio.sleep(max(due - now, 0.0))
             now = time.perf_counter()
             self.frame(now - last)
             last = now

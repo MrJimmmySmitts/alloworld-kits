@@ -2,9 +2,12 @@
 
 A timer wakes about 60 times a second and moves the play on by the real time
 since the last frame. Keys map onto the game's controls (the spec's ``keys``);
-clicks go to the game in its own units. Space pauses and carries on, and so does
-losing focus (switching windows) or the view being hidden, so a game never runs
-on unseen. Enter starts a new game once one is over.
+clicks go to the game in its own units. Where a phone's tap flags (the spec's
+``tap_flags``), the mouse works as a finger does: a click flags (either button),
+and a click held down for :data:`HOLD_MS` is the first button, as a press and
+hold. Space pauses and carries on, and so does losing focus (switching windows)
+or the view being hidden, so a game never runs on unseen. Enter, or a double
+click, starts a new game once one is over.
 """
 
 from __future__ import annotations
@@ -35,6 +38,7 @@ if TYPE_CHECKING:
     from sketchkit.palette import Palette
 
 FRAME_MS = 16
+HOLD_MS = 500  # a click held this long is a press and hold (as Flutter's long press)
 BANNER_ALPHA = 0.94
 BANNER_DROP = 16  # pixels below the top of the play area
 
@@ -66,6 +70,11 @@ class GameView(QWidget):
         self._timer = QTimer(self)
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
         self._timer.timeout.connect(self.tick)
+        self._hold = QTimer(self)  # a click held down, where taps flag (see _held)
+        self._hold.setSingleShot(True)
+        self._hold.setInterval(HOLD_MS)
+        self._hold.timeout.connect(self._held)
+        self._pressed_at: tuple[float, float] | None = None
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setMinimumSize(240, 180)
@@ -192,16 +201,55 @@ class GameView(QWidget):
             self.play.press(held)
             self.update()
             return
+        if self.play.spec.tap_flags:
+            self._flagging_press(event, x, y)
+            return
         alt = event.button() == Qt.MouseButton.RightButton
         if self.play.click(x, y, alt=alt):
             self.update()
 
+    def _flagging_press(self, event: QMouseEvent, x: float, y: float) -> None:
+        """Where taps flag: the second button flags now; the first waits to see if it's held."""
+        assert self.play is not None
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._pressed_at = (x, y)
+            self._hold.start()
+        elif event.button() == Qt.MouseButton.RightButton and self.play.click(x, y, alt=True):
+            self.update()
+
+    def _held(self) -> None:
+        """The first button stayed down: a press and hold, the first button's work."""
+        at, self._pressed_at = self._pressed_at, None
+        if at is not None and self.play is not None and self.play.click(*at, alt=False):
+            self.update()
+
+    def _drop_press(self) -> None:
+        self._hold.stop()
+        self._pressed_at = None
+
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Let go of the control the main mouse button holds, if the game's spec has one."""
-        held = None if self.play is None else self.play.spec.mouse_button
-        left = event.button() == Qt.MouseButton.LeftButton
-        if self.play is not None and held is not None and left:
+        """Let go: of the control the main button holds, or, where taps flag, a click flags."""
+        if self.play is None or event.button() != Qt.MouseButton.LeftButton:
+            return
+        held = self.play.spec.mouse_button
+        if held is not None:
             self.play.release(held)
+            return
+        if self._pressed_at is None:
+            return
+        at = self._pressed_at
+        self._drop_press()
+        if self.play.click(*at, alt=True):
+            self.update()
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Start a new game once one is over; while playing, it's another click."""
+        if self.play is not None and self.play.game.over:
+            self._drop_press()
+            self.again()
+            event.accept()
+            return
+        self.mousePressEvent(event)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Pass the mouse's moves to a game steered by it (not while paused)."""
@@ -209,7 +257,8 @@ class GameView(QWidget):
             self.play.aim(event.position().x(), event.position().y())
 
     def focusOutEvent(self, event: QFocusEvent) -> None:  # noqa: N802 - Qt's name
-        """Pause when the player looks away."""
+        """Pause when the player looks away (a click being held is dropped)."""
+        self._drop_press()
         self.set_paused(True)
         super().focusOutEvent(event)
 
