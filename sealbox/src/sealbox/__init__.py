@@ -9,4 +9,6 @@
 * :mod:`sealbox.licence` - licence keys an app checks offline: a
   :class:`~sealbox.licence.Licence` signed with Ed25519 (:func:`~sealbox.licence.make_key`,
   :func:`~sealbox.licence.read_key`) in an app's own :class:`~sealbox.licence.KeyStyle`.
+* :mod:`sealbox.device` - secrets kept by the operating system (DPAPI, the
+  Secret Service), for an app's "Remember me".
 """

@@ -4,11 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sealbox"
-version = "0.2.0"
-description = "Envelope encryption for local data (AES-256-GCM, scrypt, HKDF) and offline licence keys (Ed25519)."
+version = "0.3.0"
+description = "Envelope encryption for local data (AES-256-GCM, scrypt, HKDF), offline licence keys (Ed25519) and secrets kept by the OS (DPAPI, Secret Service)."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
 dependencies = ["cryptography>=50"]  # 50: the first with no known vulnerabilities
+
+[project.optional-dependencies]
+keyring = ["keyring>=25.7"]  # sealbox.device on Linux: the Secret Service
 
 [tool.setuptools.packages.find]
 where = ["src"]

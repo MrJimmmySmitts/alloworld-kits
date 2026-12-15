@@ -2,7 +2,7 @@
 # optional back ends, so every test runs; then the tools, pinned exactly.
 -e ./arcadekit
 -e ./sketchkit[qt,flet,tiled]
--e ./sealbox
+-e ./sealbox[keyring]
 -e ./arcadeshell[qt,flet]
 -e ./savekit
 -e ./soundkit[flet]
