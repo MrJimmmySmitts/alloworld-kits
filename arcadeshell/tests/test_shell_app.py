@@ -124,7 +124,8 @@ class PhoneTests(unittest.TestCase):
         self.assertEqual(phone.player(spec), 1)
         phone.remember_variant(spec, "hard")
         self.assertEqual(phone.variant(spec), "hard")
-        self.assertEqual(phone.records(spec, "hard").best, 5)
+        best = phone.records(spec, "hard").best
+        self.assertEqual(best.score if best is not None else 0, 5)
         self.assertEqual(phone.prize_earned(spec), "A prize (1)")
         game = spec.make(1, "hard", 1)
         end_game(game)

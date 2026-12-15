@@ -3,14 +3,26 @@
 from __future__ import annotations
 
 import unittest
+from datetime import UTC, datetime
 
 from shell_toy import Toy, spec
 
 from arcadekit.core import Control, Stick
 from arcadekit.vector import Vec
 from arcadeshell.play import DEAD_ZONE, DESKTOP, PHONE, Play, along, lean
-from arcadeshell.records import NO_TIME, Records, clock_text
+from arcadeshell.records import (
+    NO_TIME,
+    Row,
+    after_game,
+    browsing,
+    record_text,
+    shows_after,
+)
 from arcadeshell.spec import join_variant, split_variant
+from recordkit.board import Board
+from recordkit.entry import Entry
+from recordkit.ranking import Ranking
+from recordkit.words import NO_DATE
 from sketchkit.camera import CLICKABLE, TAPPABLE
 
 MODES = (("standard", "Standard"), ("zen", "Zen"), ("", "Hardcore"))
@@ -253,22 +265,56 @@ class PlayTests(unittest.TestCase):
 
 
 class RecordsTests(unittest.TestCase):
-    def test_times_read_as_minutes_and_seconds(self) -> None:
-        shown = (clock_text(5), clock_text(65.9), clock_text(600))
-        self.assertEqual(shown, ("0:05", "1:05", "10:00"))
+    def board(self, *games: Entry, timed: bool = False) -> Board:
+        return Board.of(games, Ranking.FASTEST if timed else Ranking.HIGHEST)
+
+    def test_a_timed_game_ranks_by_the_fastest_win(self) -> None:
+        self.assertIs(spec(timed=True).ranking, Ranking.FASTEST)
+        self.assertIs(spec().ranking, Ranking.HIGHEST)
 
     def test_the_record_is_the_best_score_or_the_fastest_win(self) -> None:
-        records = Records(best=10)
-        self.assertEqual(records.text(timed=False, score=4), "10")
-        self.assertEqual(records.text(timed=False, score=1200), "1,200", "the game on screen")
-        self.assertEqual(records.text(timed=True, score=0), NO_TIME)
-        records.note(3, 90.0, won=False)
-        self.assertIsNone(records.fastest, "a loss sets no time")
-        records.note(3, 90.0, won=True)
-        records.note(3, 120.0, won=True)
-        self.assertEqual(records.text(timed=True, score=0), "1:30")
-        records.note(50, 1.0, won=False)
-        self.assertEqual(records.best, 50)
+        scores = self.board(Entry(10, 5.0))
+        self.assertEqual(record_text(scores, 4), "10")
+        self.assertEqual(record_text(scores, 1200), "1,200", "the game on screen")
+        self.assertEqual(record_text(self.board(timed=True), 0), NO_TIME)
+        times = self.board(Entry(3, 120.0, won=True), Entry(3, 90.0, won=True), timed=True)
+        self.assertEqual(record_text(times, 0), "1:30")
+
+    def test_a_win_always_shows_the_records_else_a_place_does(self) -> None:
+        self.assertTrue(shows_after(Entry(0, 99.0, won=True), None))
+        self.assertTrue(shows_after(Entry(5, 9.0), 3))
+        self.assertFalse(shows_after(Entry(5, 9.0), None))
+
+    def test_after_a_game_the_new_one_is_marked(self) -> None:
+        at = datetime(2026, 12, 16, 9, 0, tzinfo=UTC)
+        game = Entry(0, 75.0, won=True, at=at)
+        board, place = self.board(Entry(0, 60.0, won=True), timed=True).with_entry(game)
+        shown = after_game(board, game, place, UTC)
+        self.assertEqual(shown.heading, "Won! Your 2nd fastest")
+        self.assertEqual(
+            shown.rows,
+            (Row("1st", "1:00", NO_DATE), Row("2nd", "1:15", "16 Dec 2026", new=True)),
+        )
+        self.assertEqual(shown.note, "")
+
+    def test_a_first_place_is_a_new_record(self) -> None:
+        game = Entry(50, 9.0)
+        board, place = self.board(Entry(20, 9.0)).with_entry(game)
+        self.assertEqual(after_game(board, game, place).heading, "New record!")
+        self.assertEqual(after_game(board, game, 2).heading, "Your 2nd best")
+
+    def test_a_win_off_the_board_says_so(self) -> None:
+        full = self.board(*(Entry(0, float(n), won=True) for n in range(1, 11)), timed=True)
+        game = Entry(0, 3600.0, won=True)
+        shown = after_game(full, game, full.place(game))
+        self.assertEqual(shown.heading, "Won!")
+        self.assertEqual(shown.note, "This game: 1:00:00, not in your top 10")
+        self.assertFalse(any(row.new for row in shown.rows))
+
+    def test_browsing_a_board(self) -> None:
+        self.assertEqual(browsing(self.board()).note, "No games here yet")
+        shown = browsing(self.board(Entry(7, 1.0)))
+        self.assertEqual((shown.heading, len(shown.rows), shown.note), ("Your top 10", 1, ""))
 
 
 if __name__ == "__main__":

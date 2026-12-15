@@ -41,8 +41,8 @@ from arcadeshell.flet.parts.controls import GameControls
 from arcadeshell.flet.parts.records import GameRecords
 from arcadeshell.flet.parts.touches import PlayAreaTouches
 from arcadeshell.play import Play
-from arcadeshell.records import Records
 from arcadeshell.spec import GameSpec, split_variant
+from recordkit.board import Board as Records
 
 MARGIN = 8.0  # pixels round an unzoomed game
 SEGMENTS = 4  # the most variants shown as buttons side by side (more: a list)
@@ -57,7 +57,8 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
         self.spec = spec
         variant = spec.variant_or_first(host.variant(spec))
         self.play = Play(spec, seed, variant, host.player(spec), touch=True, margin=MARGIN)
-        self.records = Records()
+        self.records = Records(spec.ranking)
+        self.standings = None
         self._running = False
         self._prizes = 0
         colours = host.colours

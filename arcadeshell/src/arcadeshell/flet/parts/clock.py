@@ -15,7 +15,7 @@ import time
 from typing import TYPE_CHECKING
 
 from arcadeshell.flet.parts.state import GameState
-from arcadeshell.records import clock_text
+from recordkit.words import clock_text
 
 if TYPE_CHECKING:
     import flet as ft

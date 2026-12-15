@@ -5,6 +5,7 @@
 -e ./sealbox[keyring]
 -e ./arcadeshell[qt,flet]
 -e ./savekit
+-e ./recordkit
 -e ./soundkit[flet]
 flet==1.1.4
 pytest==9.0.3

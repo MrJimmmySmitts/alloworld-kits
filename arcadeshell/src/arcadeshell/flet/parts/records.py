@@ -1,9 +1,11 @@
 """A phone game's records: the record to beat, the variant, a finished game and its prizes.
 
-:class:`GameRecords` is the part of the game screen that reads the record to
-beat from the app, has the variant last picked (such as a difficulty)
-remembered, and hands the app each finished game, and each prize as it's
-earned, saying what the app says about them.
+:class:`GameRecords` is the part of the game screen that reads the records (a
+top 10 at each variant, its best the record to beat) from the app, has the
+variant last picked (such as a difficulty) remembered, and hands the app each
+finished game, and each prize as it's earned, saying what the app says about
+them. A game that wins, or places in the top 10, pops up the records
+(:class:`~arcadeshell.flet.standings.StandingsPopup`).
 """
 
 from __future__ import annotations
@@ -13,7 +15,10 @@ from typing import TYPE_CHECKING
 import flet as ft
 
 from arcadeshell.flet.parts.state import GameState
+from arcadeshell.flet.standings import StandingsPopup
+from arcadeshell.records import after_game, record_text, shows_after
 from arcadeshell.spec import join_variant, split_variant
+from recordkit.entry import Entry, utc_now
 
 
 class GameRecords(GameState):
@@ -26,7 +31,7 @@ class GameRecords(GameState):
 
     def record_text(self) -> str:
         """Return the record to beat: the best score, or the fastest win (a dash before one)."""
-        return self.records.text(timed=self.spec.timed, score=self.play.game.score)
+        return record_text(self.records, self.play.game.score)
 
     def pick(self, variant: str) -> None:
         """Start a new game at ``variant`` (with its mode, if any), and have it remembered."""
@@ -67,8 +72,21 @@ class GameRecords(GameState):
                 self.host.say(said)
 
     def _finished(self) -> None:
-        game = self.play.game
-        said = self.host.finished(self.spec, game, self.play.variant)
+        game, spec, variant = self.play.game, self.spec, self.play.variant
+        entry = Entry(game.score, game.seconds, won=game.won, at=utc_now())
+        board, place = self.records.with_entry(entry)
+        said = self.host.finished(spec, game, variant)
         if said:
             self.host.say(said)
-        self.records.note(game.score, game.seconds, won=game.won)
+        self.records = board
+        if shows_after(entry, place):
+            self.standings = StandingsPopup(
+                self.host.page,
+                spec,
+                variant,
+                after_game(board, entry, place),
+                boards=lambda chosen: self.host.records(spec, chosen),
+                again=self.new_game,
+                colours=self.host.colours,
+            )
+            self.standings.show()

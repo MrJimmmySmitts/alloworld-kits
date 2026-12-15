@@ -24,8 +24,8 @@ from PySide6.QtWidgets import (
 )
 
 from arcadeshell.qt.style import set_kind
-from arcadeshell.records import clock_text
 from arcadeshell.spec import join_variant, split_variant
+from recordkit.words import clock_text
 
 BUTTONS = 5  # the most variants shown as buttons (more: a list)
 

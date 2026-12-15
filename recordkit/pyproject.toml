@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "recordkit"
+version = "0.1.0"
+description = "A game's records: top-10 boards of finished games, ranked by fastest win or highest score, kept in a save and ready for leaderboards."
+requires-python = ">=3.11"
+license = "LicenseRef-Proprietary"
+# The other kits, by name: an app pins them all to one release of alloworld-kits.
+dependencies = ["savekit>=0.1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
+
+# The dependency check (deptry .): the imports against the declared packages.
+[tool.deptry]
+known_first_party = ["recordkit"]

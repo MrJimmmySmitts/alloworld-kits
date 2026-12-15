@@ -21,8 +21,8 @@ from arcadeshell.flet.screen import GameScreen
 
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
-    from arcadeshell.records import Records
     from arcadeshell.spec import GameSpec
+    from recordkit.board import Board
     from sketchkit.palette import Palette
 
 
@@ -56,7 +56,7 @@ class PhoneHost:
         """Have the game's host remember ``variant``."""
         self.host.remember_variant(spec, variant)
 
-    def records(self, spec: GameSpec[Any], variant: str) -> Records:
+    def records(self, spec: GameSpec[Any], variant: str) -> Board:
         """Return the records the game's host keeps."""
         return self.host.records(spec, variant)
 

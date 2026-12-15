@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any, Generic, TypeVar
 
 from arcadekit.core import ArcadeGame, Control, Phase
+from recordkit.ranking import Ranking
 from sketchkit.sketch import Sketch
 
 G = TypeVar("G", bound=ArcadeGame)
@@ -133,6 +134,11 @@ class GameSpec(Generic[G]):
     # What the drawing shows: the screens redraw only when this changes (None: every frame).
     # Worth it for a game that is still between moves, such as a puzzle.
     look: Callable[[G], Hashable] | None = None
+
+    @property
+    def ranking(self) -> Ranking:
+        """Return how the game's records rank: by the fastest win if it's timed, else by score."""
+        return Ranking.FASTEST if self.timed else Ranking.HIGHEST
 
     def first_variant(self) -> str:
         """Return the variant a game starts at before one is picked (``""`` if none).

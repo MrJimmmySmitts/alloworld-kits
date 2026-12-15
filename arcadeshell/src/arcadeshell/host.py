@@ -1,8 +1,8 @@
 """What an app gives a game screen: a :class:`GameHost` (no toolkit).
 
 The screens run the game; the app says who's playing and keeps what lasts: the
-variant last picked, the records, the finished games, and any prizes. Each
-method is told which game it's about by its spec (``spec.key``).
+variant last picked, the records (a top 10 at each variant), the finished games,
+and any prizes. Each method is told which game it's about by its spec (``spec.key``).
 """
 
 from __future__ import annotations
@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
-    from arcadeshell.records import Records
     from arcadeshell.spec import GameSpec
+    from recordkit.board import Board
     from sketchkit.palette import Palette
 
 
@@ -34,8 +34,8 @@ class GameHost(Protocol):
     def remember_variant(self, spec: GameSpec[Any], variant: str) -> None:
         """Remember that ``variant`` was picked."""
 
-    def records(self, spec: GameSpec[Any], variant: str) -> Records:
-        """Return the game's records at ``variant`` (new ones, if there are none)."""
+    def records(self, spec: GameSpec[Any], variant: str) -> Board:
+        """Return the game's top 10 at ``variant``, ranked by ``spec.ranking`` (empty at first)."""
         ...
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:

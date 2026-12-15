@@ -6,8 +6,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from arcadekit.core import ArcadeGame, Control
-from arcadeshell.records import Records
 from arcadeshell.spec import GameSpec, TouchButton
+from recordkit.board import Board
+from recordkit.entry import Entry
 from sketchkit.palette import Palette
 from sketchkit.sketch import Sketch
 
@@ -83,6 +84,7 @@ class App:
     said: list[str] = field(default_factory=list)
     best: int = 0
     refuse_prizes: bool = False
+    asked: list[str] = field(default_factory=list)  # the variants whose records were read
 
     def player(self, spec: GameSpec[Any]) -> Any:
         return self.level
@@ -93,8 +95,9 @@ class App:
     def remember_variant(self, spec: GameSpec[Any], variant: str) -> None:
         self.remembered[spec.key] = variant
 
-    def records(self, spec: GameSpec[Any], variant: str) -> Records:
-        return Records(best=self.best)
+    def records(self, spec: GameSpec[Any], variant: str) -> Board:
+        self.asked.append(variant)
+        return Board.of([Entry(self.best, 0.0)], spec.ranking)
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
         self.kept.append((spec.key, game.score, variant))

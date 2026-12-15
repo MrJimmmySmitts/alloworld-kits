@@ -13,7 +13,7 @@ try:
     from PySide6.QtCore import QPoint, QPointF, Qt
     from PySide6.QtGui import QWheelEvent
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QLabel
 except ImportError:  # the Qt back end is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -75,10 +75,42 @@ class QtTests(unittest.TestCase):
         self.view.tick(0.1)
         self.assertEqual(self.host.kept, [("toy", 3, "hard")])
         self.assertIn("Scored 3", self.host.said)
-        self.assertEqual(self.page.records.best, 7)
+        best = self.page.records.best
+        self.assertEqual(best.score if best is not None else 0, 7)
         self.host.best = 0
         self.page.read_records()
         self.assertEqual(self.page.record_text(), "3", "the game on screen counts")
+
+    def test_a_win_shows_the_records_with_the_new_game_marked(self) -> None:
+        for _ in range(3):
+            self.key(Qt.Key.Key_Right)
+        self.view.tick(0.1)
+        dialog = self.page.standings
+        assert dialog is not None
+        self.assertTrue(dialog.isVisible())
+        self.assertEqual(dialog.heading.text(), "Won! Your 2nd best")
+        items = [dialog.grid.itemAt(n) for n in range(dialog.grid.count())]
+        cells = [item.widget() for item in items if item is not None]
+        shown = [cell.text() for cell in cells if isinstance(cell, QLabel)]
+        self.assertEqual(shown[:2] + shown[3:5], ["1st", "7", "✦ 2nd", "3"])
+        self.assertTrue(cells[3].font().bold(), "the new game stands out")  # type: ignore[union-attr]
+        assert dialog.variants is not None
+        dialog.variants.setCurrentIndex(dialog.variants.findData("easy"))
+        self.assertEqual(self.host.asked[-1], "easy", "another variant's board, a pick away")
+        self.assertEqual(dialog.heading.text(), "Your top 10")
+        dialog.variants.setCurrentIndex(dialog.variants.findData("hard"))
+        self.assertEqual(dialog.heading.text(), "Won! Your 2nd best", "back to the game played")
+        first = self.view.game
+        dialog.play_again.click()
+        self.assertFalse(dialog.isVisible())
+        self.assertIsNot(self.view.game, first, "Play again starts a new game")
+
+    def test_a_game_that_neither_wins_nor_places_shows_no_records(self) -> None:
+        self.host.best = 7
+        self.page.play(spec(timed=True), seed=3)
+        self.view.game.end()  # type: ignore[union-attr]  # (a loss: no win, no time)
+        self.view.tick(0.1)
+        self.assertIsNone(self.page.standings)
 
     def test_each_prize_earned_goes_to_the_app_once(self) -> None:
         self.key(Qt.Key.Key_Right)

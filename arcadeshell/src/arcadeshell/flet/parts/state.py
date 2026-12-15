@@ -14,9 +14,10 @@ if TYPE_CHECKING:
     from arcadeshell.flet.board import Board
     from arcadeshell.flet.host import FletHost
     from arcadeshell.flet.parts.stick import ThumbStick
+    from arcadeshell.flet.standings import StandingsPopup
     from arcadeshell.play import Play
-    from arcadeshell.records import Records
     from arcadeshell.spec import GameSpec
+    from recordkit.board import Board as Records
 
 
 class GameState:
@@ -26,7 +27,8 @@ class GameState:
     spec: GameSpec[Any]
     play: Play
     board: Board
-    records: Records
+    records: Records  # the game's top 10 at the variant played
+    standings: StandingsPopup | None  # the records popped up after the last game
     score: ft.Text
     record: ft.Text
     time: ft.Text

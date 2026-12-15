@@ -1,7 +1,7 @@
 # arcadeshell
 
 Runs an `arcadekit` game on screen, the same way in every app: the clock, pausing,
-keys, clicks and touches, the notes over the play, the score bar, the record to beat,
+keys, clicks and touches, the notes over the play, the score bar, the records,
 variants (such as difficulties) and prizes. The desktop gets a Qt page; the phone a
 Flet screen. The game's rules come from `arcadekit` and its drawing from `sketchkit`.
 
@@ -20,10 +20,16 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   without moving. The clock runs on.
 - `arcadeshell.play`: `Play`, one game being played, with no toolkit: its clock
   (fixed steps from real time), pausing, notes, and the player's input in pixels.
-- `arcadeshell.records`: `Records` (the best score, or the fastest win against the
-  clock) and `clock_text`.
+- `arcadeshell.records`: the record to beat (`record_text`: the best on a recordkit
+  `Board`), and the records as the pop-up shows them (`after_game`, `browsing`). A
+  spec's `ranking` is the fastest win if it's `timed`, else the highest score.
+- After a game that wins, or places in the top 10, the screen pops up the records
+  (`StandingsDialog` on the desktop, `StandingsPopup` on the phone): the board just
+  played on, the new game marked, any other variant's and mode's a pick away, and Play
+  again.
 - `arcadeshell.host`: `GameHost`, what an app gives a screen: who's playing, the
-  variant last picked, the records, and what to say when a game ends or earns a prize.
+  variant last picked, the records (`records(spec, variant)`, a recordkit `Board`), and
+  what to say when a game ends or earns a prize.
   The app keeps them; the shell keeps nothing.
 - `arcadeshell.qt` (`arcadeshell[qt]`): `GameView`, `ScoreBar` and `GamePage` (with
   `extras` for an app's own buttons). Widgets are named for an app's stylesheet

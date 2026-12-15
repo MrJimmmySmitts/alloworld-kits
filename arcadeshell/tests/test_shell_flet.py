@@ -104,7 +104,32 @@ class GameScreenTests(unittest.TestCase):
         screen.frame(1 / 60)
         self.assertEqual(self.host.kept, [("toy", 4, "hard")])
         self.assertIn("Scored 4", self.host.said)
-        self.assertEqual(screen.records.best, 4)
+        best = screen.records.best
+        self.assertEqual(best.score if best is not None else 0, 4)
+
+    def test_a_win_pops_up_the_records_and_any_other_variants_a_pick_away(self) -> None:
+        self.host.best = 0  # nothing played before
+        screen = self.screen()
+        screen.play.tap(180, 180)
+        screen.play.tap(180, 180)
+        screen.frame(1 / 60)
+        popup = screen.standings
+        assert popup is not None
+        self.assertIs(self.host.page.show_dialog.call_args.args[0], popup.dialog)
+        self.assertEqual(popup.heading.value, "Won! New record!")
+        self.assertEqual(
+            texts(popup.rows), ["✦ 1st", "4", popup.rows.controls[0].controls[2].value]
+        )  # type: ignore[attr-defined]
+        popup.pick("easy")
+        self.assertEqual(self.host.asked[-1], "easy")
+        self.assertEqual(popup.heading.value, "Your top 10")
+        self.assertEqual(popup.note.value, "No games here yet")
+        popup.pick("hard")
+        self.assertEqual(popup.heading.value, "Won! New record!", "back to the game played")
+        first = screen.play.game
+        fire(popup.dialog.actions[1].on_click)  # Play again
+        self.host.page.pop_dialog.assert_called()
+        self.assertIsNot(screen.play.game, first)
 
     def test_a_tap_once_its_over_starts_again_where_the_spec_says(self) -> None:
         screen = self.screen(restarts=True)

@@ -1,10 +1,12 @@
 """A game's page on the desktop: the way back, the score bar, the game, and how to play.
 
 Each finished game goes to the app (:meth:`~arcadeshell.host.GameHost.finished`),
-and so does each prize the game earns as it's played; the record to beat (the
-best score, or the fastest win against the clock) comes from it, and the variant
-last picked (such as a difficulty) is remembered by it. Esc and the back button
-go back. An app adds its own buttons (such as Prizes) to :attr:`GamePage.extras`.
+and so does each prize the game earns as it's played; the records (a top 10 at
+each variant, its best the record to beat) come from it, and the variant last
+picked (such as a difficulty) is remembered by it. A game that wins, or places
+in the top 10, shows the records (:class:`~arcadeshell.qt.standings.StandingsDialog`).
+Esc and the back button go back. An app adds its own buttons (such as Prizes) to
+:attr:`GamePage.extras`.
 """
 
 from __future__ import annotations
@@ -18,10 +20,14 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWi
 
 from arcadeshell.host import GameHost
 from arcadeshell.qt.score_bar import ScoreBar
+from arcadeshell.qt.standings import StandingsDialog
 from arcadeshell.qt.style import set_kind
 from arcadeshell.qt.view import GameView
-from arcadeshell.records import Records
+from arcadeshell.records import after_game, record_text, shows_after
 from arcadeshell.spec import GameSpec
+from recordkit.board import Board
+from recordkit.entry import Entry, utc_now
+from recordkit.ranking import Ranking
 
 
 class GamePage(QWidget):
@@ -38,7 +44,8 @@ class GamePage(QWidget):
         super().__init__(parent)
         self.host = host
         self._leave = back
-        self.records = Records()
+        self.records = Board(Ranking.HIGHEST)  # the game's top 10 at the variant played
+        self.standings: StandingsDialog | None = None  # the records shown after the last game
         self._prizes = 0  # the prizes the game on the page has earned and were kept
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -143,9 +150,8 @@ class GamePage(QWidget):
 
     def record_text(self) -> str:
         """Return the record to beat: the best score, or the fastest win (a dash before one)."""
-        spec, game = self.view.spec, self.view.game
-        timed = spec is not None and spec.timed
-        return self.records.text(timed=timed, score=game.score if game is not None else 0)
+        game = self.view.game
+        return record_text(self.records, game.score if game is not None else 0)
 
     def show_play(self) -> None:
         """Show the latest counter, record and time."""
@@ -180,8 +186,21 @@ class GamePage(QWidget):
         spec, game = self.view.spec, self.view.game
         if spec is None or game is None:
             return
-        said = self.host.finished(spec, game, self.view.variant)
+        variant = self.view.variant
+        entry = Entry(game.score, game.seconds, won=game.won, at=utc_now())
+        board, place = self.records.with_entry(entry)
+        said = self.host.finished(spec, game, variant)
         if said:
             self.host.say(said)
-        self.records.note(game.score, game.seconds, won=game.won)
+        self.records = board
         self.show_play()
+        if shows_after(entry, place):
+            self.standings = StandingsDialog(
+                spec,
+                variant,
+                after_game(board, entry, place),
+                boards=lambda chosen: self.host.records(spec, chosen),
+                again=self.new_game,
+                parent=self,
+            )
+            self.standings.open()
