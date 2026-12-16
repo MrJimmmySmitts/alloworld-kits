@@ -198,13 +198,13 @@ class GameScreenTests(unittest.TestCase):
         self.assertEqual(mapped, [], "no map while playing")
         screen.toggle_map()
         self.assertTrue(screen.play.mapping)
-        self.assertFalse(screen.board.tiles.control.visible, "the game hidden behind it")
+        self.assertFalse(screen.board.game.visible, "the game hidden behind it")
         self.assertTrue(screen.board.overlay.shapes, "the map drawn")
         self.assertEqual(screen.map_button.content, "Back to play")
         screen.play.tap(180, 180)
         screen.frame(1 / 60)
         self.assertFalse(screen.play.mapping, "a tap on it goes there")
-        self.assertTrue(screen.board.tiles.control.visible)
+        self.assertTrue(screen.board.game.visible)
         self.assertEqual(len(mapped), 1, "drawn once, while it was open")
         self.assertIsNone(self.screen().map_button, "only a game with a map has one")
 
@@ -303,6 +303,27 @@ class StillFrameTests(unittest.TestCase):
             screen.frame(1 / 60)
         self.assertGreaterEqual(self.drawn, 1, "past the margin: drawn")
         self.assertLess(self.drawn, 20, "but not every frame")
+
+    def test_a_pinch_stretches_the_tiles_then_swaps_in_ones_drawn_at_its_scale(self) -> None:
+        screen = self.screen(looks=True, zooms=True)
+        screen.play.camera.zoom(3.0, 0.0, 0.0)
+        for _ in range(10):
+            screen.frame(1 / 60)
+        board = screen.board
+        front = board.tiles
+        self.drawn = 0
+        for _ in range(5):  # (pinching: the scale changes every frame)
+            screen.play.zoom(0.95, 100, 100)
+            self.assertEqual(board.draw(screen.play), [board.control], "only stretched")
+        self.assertEqual(self.drawn, 0, "mid-pinch: not drawn")
+        self.assertIsNotNone(front.control.scale, "stretched to the new scale")
+        for _ in range(40):  # (held still: drawn behind, then swapped)
+            screen.frame(1 / 60)
+        self.assertEqual(self.drawn, 1, "drawn once, at the pinch's end")
+        self.assertIsNot(board.tiles, front, "the tiles drawn behind are in front")
+        self.assertTrue(board.tiles.control.visible)
+        self.assertFalse(front.control.visible)
+        self.assertIsNone(board.tiles.control.scale, "drawn at the scale shown")
 
     def test_the_map_isnt_drawn_while_the_game_is_dragged(self) -> None:
         mapped: list[int] = []
