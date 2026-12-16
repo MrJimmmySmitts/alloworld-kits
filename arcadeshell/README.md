@@ -45,8 +45,13 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   controls beside the game's name). A spec's `look(game)` says what its drawing shows:
   the phone then draws the game only when that, its place or its size changes, so a
   game still between moves (a puzzle) costs nothing a frame, and a drag round a zoomed
-  one only moves it until new parts come into sight. More than four variants are a
-  drop-down rather than segments.
+  one only moves it until new parts come near sight. A zoomed game is drawn on `Tiles`
+  (`arcadeshell.flet.tiles`), a canvas each, so a change updates only its tiles, a
+  drag sends only their place, and tiles coming near sight are drawn a few a frame
+  before they're seen: a drag keeps 60 frames a second on a phone. While a game's
+  clock runs, what the app made before is frozen out of Python's garbage collector,
+  so a full collection doesn't stall a frame. More than four variants are a drop-down
+  rather than segments.
 
 ```python
 page = GamePage(host, back=go_home, back_text="‹ Home")

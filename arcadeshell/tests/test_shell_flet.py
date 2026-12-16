@@ -82,7 +82,7 @@ class GameScreenTests(unittest.TestCase):
         screen.start()
         self.host.page.run_task.assert_called_once()
         screen.frame(1 / 60)
-        self.assertTrue(screen.board.canvas.shapes)
+        self.assertTrue(any(canvas.shapes for canvas in screen.board.tiles.canvases()))
         self.assertEqual(screen.record.value, "4")
         screen.stop()
 
@@ -198,13 +198,13 @@ class GameScreenTests(unittest.TestCase):
         self.assertEqual(mapped, [], "no map while playing")
         screen.toggle_map()
         self.assertTrue(screen.play.mapping)
-        self.assertFalse(screen.board.canvas.visible, "the game hidden behind it")
+        self.assertFalse(screen.board.tiles.control.visible, "the game hidden behind it")
         self.assertTrue(screen.board.overlay.shapes, "the map drawn")
         self.assertEqual(screen.map_button.content, "Back to play")
         screen.play.tap(180, 180)
         screen.frame(1 / 60)
         self.assertFalse(screen.play.mapping, "a tap on it goes there")
-        self.assertTrue(screen.board.canvas.visible)
+        self.assertTrue(screen.board.tiles.control.visible)
         self.assertEqual(len(mapped), 1, "drawn once, while it was open")
         self.assertIsNone(self.screen().map_button, "only a game with a map has one")
 
@@ -285,17 +285,19 @@ class StillFrameTests(unittest.TestCase):
             screen.frame(1 / 60)
         self.assertEqual(self.drawn, 3)
 
-    def test_a_short_drag_moves_the_canvas_and_a_long_one_draws(self) -> None:
+    def test_a_short_drag_moves_the_tiles_and_a_long_one_draws(self) -> None:
         screen = self.screen(looks=True, zooms=True)
         camera = screen.play.camera
         camera.zoom(3.0, 0.0, 0.0)
-        screen.frame(1 / 60)
+        for _ in range(10):  # (the tiles out of sight drawn, a frame at a time)
+            screen.frame(1 / 60)
         self.drawn = 0
-        left = screen.board.canvas.left
+        board = screen.board
+        left = board.tiles.control.left
         screen.play.pan(-5, 0)
-        screen.frame(1 / 60)
-        self.assertEqual(self.drawn, 0, "within the margin: only moved")
-        self.assertNotEqual(screen.board.canvas.left, left)
+        self.assertEqual(board.draw(screen.play), [board.control], "only moved, as one")
+        self.assertEqual(self.drawn, 0, "within the margin: not drawn")
+        self.assertNotEqual(board.tiles.control.left, left)
         for _ in range(20):
             screen.play.pan(-20, 0)
             screen.frame(1 / 60)
@@ -345,6 +347,18 @@ class ClockTests(unittest.TestCase):
         ):
             asyncio.run(screen._run())
         self.assertAlmostEqual(120 / sum(frames), 60.0, delta=1.0)
+
+    def test_while_it_runs_what_the_app_made_is_frozen_out_of_collections(self) -> None:
+        import gc
+
+        from arcadeshell.flet.screen import GameScreen
+
+        screen = GameScreen(PhoneApp(), spec(), seed=2)
+        before = gc.get_freeze_count()
+        screen.start()
+        self.assertGreater(gc.get_freeze_count(), before, "a full collection skips it")
+        screen.stop()
+        self.assertEqual(gc.get_freeze_count(), 0, "the game's done with: it can go")
 
 
 if __name__ == "__main__":

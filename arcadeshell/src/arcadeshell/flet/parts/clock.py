@@ -5,12 +5,18 @@ the game on by the time between frames (about 60 a second, fewer if the phone
 can't keep up) on the page's event loop, and redraws it: the play area's
 canvases and the figures over it, each only if it changed, so a still frame
 sends the phone nothing.
+
+While the clock runs, everything the app made before the game started is
+frozen out of Python's garbage collector (:func:`gc.freeze`): a full collection
+looks only at what the game makes, so it takes a fraction of a frame instead of
+several frames.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import gc
 import time
 from typing import TYPE_CHECKING
 
@@ -42,11 +48,15 @@ class GameClock(GameState):
         """Set the game's clock going (the screen is up)."""
         if not self._running:
             self._running = True
+            gc.collect()  # (so nothing is frozen that could have gone)
+            gc.freeze()
             self.host.page.run_task(self._run)
 
     def stop(self) -> None:
         """Pause and stop the clock (the screen is going, or the app went to the background)."""
         self.play.set_paused(True)
+        if self._running:
+            gc.unfreeze()  # (the game's done with: what it made can go)
         self._running = False
 
     async def _run(self) -> None:
