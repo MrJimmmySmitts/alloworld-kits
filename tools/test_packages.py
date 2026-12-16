@@ -50,11 +50,27 @@ def missing_from(wheel: Path, name: str) -> list[str]:
     return sorted(wanted - packed)
 
 
-def siblings(name: str) -> list[str]:
-    """Return the libraries here that ``name`` depends on (built from here: not on PyPI)."""
+def needs(name: str) -> set[str]:
+    """Return the libraries here that ``name`` itself declares it depends on."""
     project = tomllib.loads((LIBS / name / "pyproject.toml").read_text("utf-8"))["project"]
     wanted = {re.split(r"[\s\[<>=!~;@]", item, maxsplit=1)[0] for item in project["dependencies"]}
-    return sorted(other for other in wanted if (LIBS / other / "pyproject.toml").is_file())
+    return {other for other in wanted if (LIBS / other / "pyproject.toml").is_file()}
+
+
+def siblings(name: str) -> list[str]:
+    """Return every library here that ``name`` depends on, through the others too.
+
+    They are built from here, never fetched: PyPI has other projects under some of these
+    names (a ``savekit`` that isn't this one), so one left to pip installs the wrong thing.
+    """
+    found: set[str] = set()
+    waiting = needs(name)
+    while waiting:
+        other = waiting.pop()
+        if other not in found:
+            found.add(other)
+            waiting |= needs(other)
+    return sorted(found)
 
 
 def check(name: str, work: Path) -> bool:
