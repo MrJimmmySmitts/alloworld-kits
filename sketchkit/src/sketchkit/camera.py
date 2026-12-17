@@ -7,8 +7,9 @@ to :attr:`Camera.highest`; below the camera's ``tap`` size (:data:`TAPPABLE` for
 a finger, :data:`CLICKABLE` for the mouse, which is finer) a square is too small
 to touch safely, so touches wait until it's zoomed in that far. A game opens
 zoomed in just far enough to touch (or as far out as fits, if that's bigger), in
-the middle. The view can't be moved further than the game's edge (with a
-margin), and a game smaller than the screen sits in the middle. A map of the
+the middle. The view can be moved past the game's edge until that edge is in the
+middle of the screen, so the edge is plain to see and the squares along it can be
+brought to the middle; a game smaller than the screen sits in the middle. A map of the
 whole can move it to a place (:meth:`Camera.centre_on`).
 """
 
@@ -133,7 +134,10 @@ class Camera:
 
 
 def _within(start: float, size: float, room: float) -> float:
-    """Return ``start`` kept so a ``size`` long game stays on ``room`` pixels."""
+    """Return ``start`` kept so a ``size`` long game's edges go no further than ``room``'s middle.
+
+    A game that fits (with a margin) sits in the middle: there's nothing to move to.
+    """
     if size + 2 * MARGIN <= room:
         return (room - size) / 2  # (it all fits: in the middle)
-    return min(max(start, room - size - MARGIN), MARGIN)
+    return min(max(start, room / 2 - size), room / 2)

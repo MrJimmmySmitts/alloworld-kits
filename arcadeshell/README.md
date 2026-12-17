@@ -50,7 +50,8 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   drag sends only their place, and tiles coming near sight are drawn a few a frame
   before they're seen: a drag keeps 60 frames a second on a phone. A pinch stretches
   the tiles as drawn; once it stops, the game is drawn at the new scale on a second
-  set behind them, a few tiles a frame, and the two swap in one update. While a game's
+  set behind them, a few tiles a frame, and the two swap in one update. What a game
+  draws past its edge (a rim round a board) shows there too, out to `BLEED` pixels. While a game's
   clock runs, what the app made before is frozen out of Python's garbage collector,
   so a full collection doesn't stall a frame. More than four variants are a drop-down
   rather than segments.

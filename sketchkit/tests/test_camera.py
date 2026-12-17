@@ -50,15 +50,27 @@ class CameraTests(unittest.TestCase):
         self.assertAlmostEqual(before.x, after.x)
         self.assertAlmostEqual(before.y, after.y)
 
-    def test_moving_stops_at_the_edges(self) -> None:
+    def test_moving_stops_with_the_edge_in_the_middle(self) -> None:
         camera = expert()
         camera.zoom(2.0, 180, 300)  # 72 px: taller than the screen too
         camera.pan(-100_000, -100_000)
+        right, bottom = camera.fit(*AREA).to_game(AREA[0] / 2, AREA[1] / 2)
+        self.assertAlmostEqual(right, 30.0, msg="the right edge, in the middle")
+        self.assertAlmostEqual(bottom, 16.0)
         seen = camera.seen()
-        self.assertAlmostEqual(seen.left + seen.width, 30.0)
-        self.assertAlmostEqual(seen.top + seen.height, 16.0)
+        self.assertAlmostEqual(seen.left + seen.width, 30.0, msg="nothing seen past it")
         camera.pan(100_000, 100_000)
-        self.assertEqual((camera.left, camera.top), (MARGIN, MARGIN))
+        self.assertEqual((camera.left, camera.top), (AREA[0] / 2, AREA[1] / 2))
+        seen = camera.seen()
+        self.assertEqual((seen.left, seen.top), (0.0, 0.0))
+
+    def test_a_game_that_fits_one_way_stays_centred_that_way(self) -> None:
+        camera = Camera(30, 4)  # at 36 px: wider than the screen, not as tall
+        fit = camera.fit(*AREA)
+        camera.pan(-100_000, 100_000)
+        moved = camera.fit(*AREA)
+        self.assertEqual(moved.top, fit.top, "it fits up and down: no moving that way")
+        self.assertEqual(camera.left, AREA[0] / 2 - 30 * camera.scale)
 
     def test_a_new_screen_size_keeps_the_zoom_in_bounds(self) -> None:
         camera = expert()
@@ -83,7 +95,9 @@ class CameraTests(unittest.TestCase):
         seen = camera.seen()
         self.assertAlmostEqual(seen.left + seen.width / 2, 10.0)
         camera.centre_on(0.0, 0.0)
-        self.assertEqual(camera.left, MARGIN, "no further than the edge")
+        self.assertEqual(camera.left, AREA[0] / 2, "the corner can be in the middle")
+        camera.centre_on(-10.0, -10.0)
+        self.assertEqual(camera.left, AREA[0] / 2, "but no further")
 
 
 if __name__ == "__main__":
