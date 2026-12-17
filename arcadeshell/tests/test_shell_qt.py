@@ -17,7 +17,7 @@ try:
 except ImportError:  # the Qt back end is optional
     QApplication = None  # type: ignore[assignment,misc]
 
-from shell_toy import App, spec
+from shell_toy import App, BigToy, spec
 
 from arcadekit.core import Control
 
@@ -230,7 +230,7 @@ class QtTests(unittest.TestCase):
         def overview(sketch: Any, game: Any, seen: tuple[float, float, float, float]) -> None:
             sketch.box(*seen, line="#000000")
 
-        self.looking(zooms=True, overview=overview, tap_flags=True)
+        self.looking(zooms=True, overview=overview, tap_flags=True, make=BigToy)
         view = self.view
         view.play.zoom(8.0, 0, 0)  # type: ignore[union-attr]
         view.repaint()

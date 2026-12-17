@@ -48,6 +48,13 @@ class Toy(ArcadeGame):
             self.end()
 
 
+class BigToy(Toy):
+    """The toy at a hundred by a hundred: too big to click whole, so a zooming one zooms."""
+
+    width = 100.0
+    height = 100.0
+
+
 def draw(sketch: Sketch, game: Toy) -> None:
     """Draw the toy's frame and a box."""
     sketch.frame(0, 0, game.width, game.height)

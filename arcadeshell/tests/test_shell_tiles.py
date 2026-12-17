@@ -76,6 +76,13 @@ class TilesTests(unittest.TestCase):
         tile = next(canvas for canvas in tiles.canvases()[1:-1] if canvas.shapes)
         self.assertEqual(drawn(tile), [(5.0, 5.0)], "a tile's marks are where they were")
 
+    def test_a_small_mark_past_the_top_or_left_edge_goes_under_the_tiles(self) -> None:
+        from arcadeshell.flet.tiles import BLEED
+
+        rim = ("rect", -10.0, -10.0, 100.0, 100.0, 10.0, "#AA8800", None)  # (a tiny game's)
+        tiles = self.tiles([rim, box(5, 5)])
+        self.assertEqual(drawn(tiles.canvases()[0]), [(BLEED - 10, BLEED - 10)], "not in a tile")
+
     def test_without_a_size_it_is_all_one_tile(self) -> None:
         from arcadeshell.flet.tiles import Tiles
 

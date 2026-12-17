@@ -52,7 +52,10 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   the tiles as drawn; once it stops, the game is drawn at the new scale on a second
   set behind them, a few tiles a frame, and the two swap in one update. What a game
   draws past its edge (a rim round a board, said in the spec's `edge`) shows there too,
-  out to `BLEED` pixels, and stays on screen when the game fits whole. While a game's
+  out to `BLEED` pixels (a tile can't hold it, so it goes under or over them, and is sent
+  again after a pinch), and stays on screen when the game fits whole. A spec's
+  `says(game)` puts the game's own words in the banner (a lock that won't open, say),
+  the same size on screen whatever the zoom. While a game's
   clock runs, what the app made before is frozen out of Python's garbage collector,
   so a full collection doesn't stall a frame. More than four variants are a drop-down
   rather than segments.

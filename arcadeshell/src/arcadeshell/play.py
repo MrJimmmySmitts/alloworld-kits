@@ -169,7 +169,7 @@ class Play:
         return id(self.game), self.spec.look(self.game), self.hidden, self.note(), self.mapping
 
     def note(self) -> str:
-        """Return what's written over the game: how to start, paused, or over."""
+        """Return what's written over the game: how to start, paused, over, or its own words."""
         if self.game.over:
             if not self.spec.over_banner:
                 return ""
@@ -178,6 +178,8 @@ class Play:
             return self.words.paused
         if self.mapping:
             return ""
+        if self.spec.says is not None and (words := self.spec.says(self.game)):
+            return words  # (a lock that won't open, say: on screen, whatever the zoom)
         if self.camera is not None and not self.camera.tappable:
             return self.words.zoom_in
         if self.spec.waiting(self.game):

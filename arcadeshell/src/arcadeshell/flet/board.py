@@ -160,13 +160,14 @@ class Board:
         """
         back = self._back
         moved |= _place(back.control, fit, play.game.width, play.game.height, scale)
-        added = False
+        added, layers = False, list[ft.Control]()
         if self._filling != (looks, scale):
             self._filling = (looks, scale)
             self._filling_view = self._wanted(view, fit)
             sketch = self._sketch(play, fit, self._filling_view)
-            _, added = back.show(sketch.marks, TILE, NOWHERE)  # (every tile waits)
-        changed = back.fill(view, SHAPES)
+            # (every tile waits; what's bigger than a tile, a rim say, is sent now)
+            layers, added = back.show(sketch.marks, TILE, NOWHERE)
+        changed = layers + back.fill(view, SHAPES)
         if not back.ready(view):
             return ([self.control] if moved or added else []) + changed
         self.tiles.control.visible, back.control.visible = False, True

@@ -108,6 +108,7 @@ class GameSpec(Generic[G]):
     status: Callable[[G], str] | None = None  # what it shows (None: no such figure)
     over_banner: bool = True  # say "Game over" over the play (False: leave the field in sight)
     banner_at: float | None = None  # how far down the play its notes sit (None: near the top)
+    says: Callable[[G], str] | None = None  # the game's own words in the banner ("": none)
     prizes: Callable[[G], int] = no_prizes  # the prizes the game has earned so far
     # ----- the desktop -----
     controls: str = ""  # how to play, such as "Arrow keys steer"

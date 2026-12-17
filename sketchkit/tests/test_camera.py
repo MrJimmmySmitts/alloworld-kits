@@ -16,6 +16,19 @@ def expert() -> Camera:
 
 
 class CameraTests(unittest.TestCase):
+    def test_a_game_that_fits_at_a_tappable_size_doesnt_zoom(self) -> None:
+        camera = Camera(6, 6)
+        fit = camera.fit(360, 560)
+        self.assertGreaterEqual(fit.scale, TAPPABLE, "the whole game, big enough to tap")
+        self.assertEqual(camera.highest, camera.lowest, "nothing to zoom to")
+        camera.zoom(2.0, 180, 280)
+        self.assertEqual(camera.fit(360, 560), fit, "a pinch changes nothing")
+        camera.pan(100, 100)
+        self.assertEqual(camera.fit(360, 560), fit, "nor a drag")
+        bigger = Camera(9, 9, edge=0.45)  # (a padlock in its rim)
+        bigger.fit(360, 560)
+        self.assertGreater(bigger.highest, bigger.lowest, "too small to tap whole: it zooms")
+
     def test_it_opens_just_big_enough_to_tap_in_the_middle(self) -> None:
         camera = expert()
         self.assertEqual(camera.scale, TAPPABLE)

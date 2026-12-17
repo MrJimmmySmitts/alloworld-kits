@@ -325,6 +325,28 @@ class StillFrameTests(unittest.TestCase):
         self.assertFalse(front.control.visible)
         self.assertIsNone(board.tiles.control.scale, "drawn at the scale shown")
 
+    def test_after_a_pinch_what_is_bigger_than_a_tile_is_sent_at_its_scale(self) -> None:
+        def rimmed(sketch: Any, game: Any) -> None:
+            sketch.box(-0.5, -0.5, game.width + 1, game.height + 1, fill="#AA8800")  # (a rim)
+
+        screen = self.screen(looks=True, zooms=True)
+        screen.spec = screen.board.spec = spec(draw=rimmed, zooms=True, look=lambda g: g.score)
+        board = screen.board
+        sent: list[Any] = list(board.draw(screen.play))
+        screen.play.camera.zoom(3.0, 0.0, 0.0)
+        for _ in range(40):
+            sent += board.draw(screen.play)
+        front = board.tiles
+        for _ in range(5):
+            screen.play.zoom(0.95, 100, 100)
+            sent += board.draw(screen.play)
+        for _ in range(40):
+            sent += board.draw(screen.play)
+        self.assertIsNot(board.tiles, front, "swapped in")
+        below = board.tiles.canvases()[0]
+        self.assertTrue(below.shapes, "the rim is under the tiles")
+        self.assertIn(below, sent, "and sent to the phone, not left as it was")
+
     def test_the_map_isnt_drawn_while_the_game_is_dragged(self) -> None:
         mapped: list[int] = []
         screen = self.screen(looks=True, zooms=True)

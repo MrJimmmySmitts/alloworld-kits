@@ -111,6 +111,17 @@ class PlayTests(unittest.TestCase):
         self.assertTrue(quiet.game.over)
         self.assertEqual(quiet.note(), "", "the field left in sight")
 
+    def test_a_game_can_say_its_own_words_in_the_banner(self) -> None:
+        def says(game: Toy) -> str:
+            return "Locked" if game.variant == "hard" else ""
+
+        play = sized(Play(spec(ready="Go!", says=says, zooms=True), seed=1, variant="hard"))
+        play.zoom(0.1, 0, 0)
+        self.assertEqual(play.note(), "Locked", "before how to start, and before zooming in")
+        play.set_paused(True)
+        self.assertEqual(play.note(), "Locked", "it hasn't started, so it isn't paused")
+        self.assertEqual(Play(spec(ready="Go!", says=says), seed=1, variant="easy").note(), "Go!")
+
     def test_on_the_phone_the_notes_are_for_fingers(self) -> None:
         play = Play(spec(ready="Press", touch_ready="Tap", restarts=True), seed=1, touch=True)
         self.assertEqual(play.note(), "Tap")

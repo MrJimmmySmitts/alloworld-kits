@@ -69,8 +69,13 @@ class Camera:
 
     @property
     def highest(self) -> float:
-        """Return the most it zooms in (no less than where the game fits)."""
-        return max(HIGHEST, self.lowest)
+        """Return the most it zooms in (no less than where the game fits).
+
+        A game that fits whole at its ``tap`` size or bigger doesn't zoom at all: it's
+        already as good to play as it gets, so a pinch or a drag changes nothing.
+        """
+        lowest = self.lowest
+        return lowest if lowest >= self.tap - 1e-6 else max(HIGHEST, lowest)
 
     @property
     def tappable(self) -> bool:

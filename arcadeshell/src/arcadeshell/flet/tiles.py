@@ -212,11 +212,15 @@ class Tiles:
 
 
 def _key(bounds: Area, size: float | None) -> Key | None:
-    """Return the tile a mark's middle is in, or ``None`` if it's bigger than a tile."""
+    """Return the tile a mark's middle is in, or ``None`` if it's bigger than a tile.
+
+    ``None`` too for a mark reaching past the game's top or left edge (a rim): a tile
+    cuts off what's outside it, and the canvases below and above the tiles don't.
+    """
     if size is None:
         return (0, 0)
     left, top, right, bottom = bounds
-    if right - left > size or bottom - top > size:
+    if right - left > size or bottom - top > size or left < 0 or top < 0:
         return None
     return (math.floor((left + right) / 2 / size), math.floor((top + bottom) / 2 / size))
 
