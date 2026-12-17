@@ -28,6 +28,7 @@ from arcadeshell.spec import join_variant, split_variant
 from recordkit.words import clock_text
 
 BUTTONS = 5  # the most variants shown as buttons (more: a list)
+LOCK = "\N{LOCK}"  # by the name of a variant whose game won't open yet
 
 
 class ScoreBar(QFrame):
@@ -36,6 +37,7 @@ class ScoreBar(QFrame):
     def __init__(self, parent: QWidget | None = None) -> None:
         """Build the bar; :meth:`show_play` fills it in."""
         super().__init__(parent)
+        self._variant_names: tuple[tuple[str, str], ...] = ()
         self.setObjectName("card")
         row = QHBoxLayout(self)
         row.setContentsMargins(20, 10, 20, 10)
@@ -117,6 +119,7 @@ class ScoreBar(QFrame):
             plain = self._chosen[0] if variant is None else variant
             pick(join_variant(plain, self._chosen[1] if mode is None else mode))
 
+        self._variant_names = variants
         if len(variants) > BUTTONS:
             self.variant_list = QComboBox()
             for key, name in variants:
@@ -138,6 +141,15 @@ class ScoreBar(QFrame):
             button.setChecked(key == self._chosen[1])
             button.clicked.connect(lambda _checked=False, key=key: choose(mode=key))
             self.mode_buttons[key] = button
+
+    def show_shut(self, shut: frozenset[str]) -> None:
+        """Put a lock by the name of each variant in ``shut`` (its game won't open yet)."""
+        for key, name in self._variant_names:
+            label = f"{name} {LOCK}" if key in shut else name
+            if key in self.variant_buttons:
+                self.variant_buttons[key].setText(label)
+            if self.variant_list is not None:
+                self.variant_list.setItemText(self.variant_list.findData(key), label)
 
     def show_chosen(self, chosen: str, *, modes: bool) -> None:
         """Press the buttons of ``chosen`` (joined with its mode, if ``modes``)."""

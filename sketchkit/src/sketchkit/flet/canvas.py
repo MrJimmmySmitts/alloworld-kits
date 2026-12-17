@@ -10,6 +10,8 @@ of sight (most of a zoomed Minesweeper field), so there's less to send.
 
 from __future__ import annotations
 
+import textwrap
+
 import flet as ft
 
 from sketchkit.fit import Fit
@@ -22,6 +24,9 @@ LINE_WIDTH = 1.5  # an outline's width, in pixels
 PIXELS_PER_POINT = 4 / 3  # text sizes are in points, as on the computer
 BANNER_ALPHA = 0.92
 BANNER_TEXT = 15.0  # the banner's text, in pixels
+BANNER_LINE = 1.35  # a wrapped banner's lines apart, in text heights
+BANNER_PAD = 24.0  # pixels kept clear at the ends of a banner's lines
+CHAR_WIDTH = 0.6  # a bold character's width, in text heights (wide enough for "W"s, near)
 BANNER_DROP = 2.0  # how far below the top a banner sits, in units, when it has no place
 
 
@@ -168,12 +173,24 @@ class CanvasSketch:
         self.marks.append((SPRITE, round(left), round(top), wide, tall, *frame, flip, smooth))
 
     def banner(self, words: str, width: float, at: float | None) -> None:
-        """Write ``words`` on a band across a game ``width`` units wide, ``at`` units down."""
+        """Write ``words`` on a band across a game ``width`` units wide, ``at`` units down.
+
+        Words too long for one line wrap onto more, and the band grows to hold them,
+        upwards when it has a place (so its bottom stays where one line's would be).
+        """
         colours = self.colours
-        tall = (BANNER_TEXT + 22) / self.fit.scale  # in units
-        middle = at if at is not None else BANNER_DROP + tall / 2
-        backing = ft.Colors.with_opacity(BANNER_ALPHA, colours.raised)
+        scale = self.fit.scale
         inset = width * 0.06
+        room = (width - 2 * inset) * scale - BANNER_PAD  # pixels for the words
+        lines = textwrap.wrap(words, max(int(room / (BANNER_TEXT * CHAR_WIDTH)), 8)) or [""]
+        line = BANNER_TEXT * BANNER_LINE / scale  # in units
+        one = (BANNER_TEXT + 22) / scale
+        tall = one + (len(lines) - 1) * line
+        middle = BANNER_DROP + tall / 2 if at is None else at - (tall - one) / 2
+        backing = ft.Colors.with_opacity(BANNER_ALPHA, colours.raised)
         self.box(inset, middle - tall / 2, width - 2 * inset, tall, fill=backing,
-                 line=colours.border, radius=tall / 4)  # fmt: skip
-        self.text(width / 2, middle, words, points=BANNER_TEXT / PIXELS_PER_POINT, bold=True)
+                 line=colours.border, radius=one / 4)  # fmt: skip
+        first = middle - (len(lines) - 1) * line / 2
+        for row, text in enumerate(lines):
+            self.text(width / 2, first + row * line, text, points=BANNER_TEXT / PIXELS_PER_POINT,
+                      bold=True)  # fmt: skip

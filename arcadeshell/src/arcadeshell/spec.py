@@ -51,6 +51,21 @@ def join_variant(variant: str, mode: str) -> str:
     return f"{variant}{MODE_MARK}{mode}" if mode else variant
 
 
+def shut_variants(spec: GameSpec[Any], player: Any, variant: str) -> frozenset[str]:
+    """Return the variants whose games won't open for ``player`` (the spec's ``shut``).
+
+    Each is asked of a game made at it, in the mode of ``variant`` (the one being
+    played), so the lists can put a lock by its name. None, if the spec can't say.
+    """
+    if spec.shut is None:
+        return frozenset()
+    mode = split_variant(variant)[1] if spec.modes else ""
+    return frozenset(
+        key for key, _name in spec.variants
+        if spec.shut(spec.make(0, join_variant(key, mode), player))
+    )  # fmt: skip
+
+
 def split_variant(joined: str) -> tuple[str, str]:
     """Return the variant and the mode ``joined`` (from :func:`join_variant`) is made of."""
     variant, _mark, mode = joined.partition(MODE_MARK)
@@ -109,6 +124,7 @@ class GameSpec(Generic[G]):
     over_banner: bool = True  # say "Game over" over the play (False: leave the field in sight)
     banner_at: float | None = None  # how far down the play its notes sit (None: near the top)
     says: Callable[[G], str] | None = None  # the game's own words in the banner ("": none)
+    shut: Callable[[G], bool] | None = None  # a game that won't open (a lock by its variant)
     prizes: Callable[[G], int] = no_prizes  # the prizes the game has earned so far
     # ----- the desktop -----
     controls: str = ""  # how to play, such as "Arrow keys steer"

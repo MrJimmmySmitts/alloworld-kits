@@ -293,6 +293,20 @@ class QtTests(unittest.TestCase):
         self.assertIsNone(bar.variant_list)
         self.assertFalse(bar.status.isVisibleTo(bar) or bar.map.isVisibleTo(bar))
 
+    def test_a_variant_that_wont_open_has_a_lock_by_its_name(self) -> None:
+        sizes = tuple((f"s{n}", f"Size {n}") for n in range(7))
+        shut = {"s5", "s6"}
+        toy = spec(variants=sizes, shut=lambda game: game.variant in shut)
+        self.page.play(toy, seed=3)
+        bar = self.page.bar
+        assert bar.variant_list is not None
+        names = [bar.variant_list.itemText(i) for i in range(bar.variant_list.count())]
+        self.assertEqual(names[4:], ["Size 4", "Size 5 \N{LOCK}", "Size 6 \N{LOCK}"])
+        shut.discard("s5")  # (won the size before: it opens)
+        self.page.new_game()
+        self.assertEqual(bar.variant_list.itemText(5), "Size 5", "a new game asks again")
+        self.assertEqual(bar.variant_list.itemData(5), "s5", "the key as it was")
+
     def test_it_draws(self) -> None:
         image = self.view.grab()
         self.assertFalse(image.isNull())

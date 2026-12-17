@@ -178,6 +178,18 @@ class GameScreenTests(unittest.TestCase):
         plain.pick_variant("easy")
         self.assertEqual(plain.play.variant, "easy")
 
+    def test_a_variant_that_wont_open_has_a_lock_by_its_name(self) -> None:
+        sizes = tuple((f"s{n}", f"Size {n}") for n in range(6))
+        shut = {"s4", "s5"}
+        screen = self.screen(variants=sizes, shut=lambda game: game.variant in shut)
+        assert isinstance(screen.variants, ft.Dropdown)
+        locks = [option.leading_icon for option in screen.variants.options]
+        self.assertEqual(locks, [None] * 4 + [ft.Icons.LOCK_OUTLINE] * 2)
+        shut.discard("s4")
+        screen.new_game()
+        self.assertIsNone(screen.variants.options[4].leading_icon, "a new game asks again")
+        self.assertEqual(screen.variants.options[5].leading_icon, ft.Icons.LOCK_OUTLINE)
+
     def test_a_figure_of_the_games_own(self) -> None:
         screen = self.screen(status_caption="LIVES", status=lambda game: f"{5 - game.score}/5")
         screen.frame(1 / 60)

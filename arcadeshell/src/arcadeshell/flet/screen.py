@@ -27,6 +27,7 @@ the screen, and has Pause and New game.
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable
 from typing import Any
 
@@ -41,7 +42,7 @@ from arcadeshell.flet.parts.controls import GameControls
 from arcadeshell.flet.parts.records import GameRecords
 from arcadeshell.flet.parts.touches import PlayAreaTouches
 from arcadeshell.play import Play
-from arcadeshell.spec import GameSpec, split_variant
+from arcadeshell.spec import GameSpec, shut_variants, split_variant
 from recordkit.board import Board as Records
 
 MARGIN = 8.0  # pixels round an unzoomed game
@@ -173,7 +174,18 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
         elif spec.variants:
             variants = _segments(spec.variants, variant, self.pick_variant)
         modes = _segments(spec.modes, mode, self.pick_mode) if spec.modes else None
+        if isinstance(variants, ft.Dropdown):
+            _show_shut(variants, shut_variants(spec, self.play.player, self.play.variant))
         return variants, modes
+
+    def show_shut(self) -> None:
+        """Put a lock by each size in the list whose game won't open for the player now."""
+        if isinstance(self.variants, ft.Dropdown):
+            player = self.host.player(self.spec)  # (as they are now: a win may open one)
+            shut = shut_variants(self.spec, player, self.play.variant)
+            if _show_shut(self.variants, shut):
+                with contextlib.suppress(RuntimeError):  # (not on the page yet)
+                    self.variants.update()
 
     # ----- Pause, New game and the map -----
 
@@ -199,11 +211,23 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
         )
         self.play.width, self.play.height = old.width, old.height
         self._read_records()
+        self.show_shut()
         self.redraw()
 
 
 def _figure(caption: str, value: ft.Text, colour: str) -> ft.Control:
     return ft.Column([ft.Text(caption, size=10, color=colour), value], spacing=0)
+
+
+def _show_shut(listed: ft.Dropdown, shut: frozenset[str]) -> bool:
+    """Put a lock by each option of ``listed`` in ``shut``, none by the rest; say if any moved."""
+    moved = False
+    for option in listed.options or []:
+        icon = ft.Icons.LOCK_OUTLINE if option.key in shut else None
+        if option.leading_icon != icon:
+            option.leading_icon = icon
+            moved = True
+    return moved
 
 
 def _segments(

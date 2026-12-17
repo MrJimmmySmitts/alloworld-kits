@@ -29,6 +29,9 @@ class GameRecords(GameState):
         def new_game(self, variant: str | None = None) -> None:
             """Start again (the screen itself)."""
 
+        def show_shut(self) -> None:
+            """Put a lock by each size that won't open (the screen itself)."""
+
     def record_text(self) -> str:
         """Return the record to beat: the best score, or the fastest win (a dash before one)."""
         return record_text(self.records, self.play.game.score)
@@ -78,6 +81,7 @@ class GameRecords(GameState):
         said = self.host.finished(spec, game, variant)
         if said:
             self.host.say(said)
+        self.show_shut()  # (a win may open another)
         self.records = board
         if shows_after(entry, place):
             self.standings = StandingsPopup(

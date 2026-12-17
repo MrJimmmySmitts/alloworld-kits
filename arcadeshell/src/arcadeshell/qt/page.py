@@ -24,7 +24,7 @@ from arcadeshell.qt.standings import StandingsDialog
 from arcadeshell.qt.style import set_kind
 from arcadeshell.qt.view import GameView
 from arcadeshell.records import after_game, record_text, shows_after
-from arcadeshell.spec import GameSpec
+from arcadeshell.spec import GameSpec, shut_variants
 from recordkit.board import Board
 from recordkit.entry import Entry, utc_now
 from recordkit.ranking import Ranking
@@ -101,6 +101,7 @@ class GamePage(QWidget):
         variant = spec.variant_or_first(self.host.variant(spec))
         self.bar.set_variants(spec.variants, variant, self.pick, spec.modes)
         self.view.load(spec, seed, variant, self.host.player(spec))
+        self._show_shut()
         self.bar.map.setVisible(self.view.play is not None and self.view.play.has_map)
         self.read_records()
 
@@ -112,6 +113,7 @@ class GamePage(QWidget):
         self.host.remember_variant(spec, variant)
         self.bar.show_chosen(variant, modes=bool(spec.modes))
         self.view.load(spec, variant=variant, player=self.host.player(spec))
+        self._show_shut()
         self.read_records()
         self.view.setFocus()
 
@@ -119,8 +121,15 @@ class GamePage(QWidget):
         """Start again (the player as they are now: they may have levelled up)."""
         spec = self.view.spec
         self.view.again(self.host.player(spec) if spec is not None else None)
+        self._show_shut()
         self.read_records()
         self.view.setFocus()
+
+    def _show_shut(self) -> None:
+        """Put a lock by each variant whose game won't open for the player as they are now."""
+        spec = self.view.spec
+        if spec is not None:
+            self.bar.show_shut(shut_variants(spec, self.host.player(spec), self.view.variant))
 
     def opened(self) -> None:
         """Hand the keyboard to the game, now the page is in view."""
@@ -192,6 +201,7 @@ class GamePage(QWidget):
         said = self.host.finished(spec, game, variant)
         if said:
             self.host.say(said)
+        self._show_shut()  # (a win may open another)
         self.records = board
         self.show_play()
         if shows_after(entry, place):

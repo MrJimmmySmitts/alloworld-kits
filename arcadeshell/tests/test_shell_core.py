@@ -18,7 +18,7 @@ from arcadeshell.records import (
     record_text,
     shows_after,
 )
-from arcadeshell.spec import join_variant, split_variant
+from arcadeshell.spec import join_variant, shut_variants, split_variant
 from recordkit.board import Board
 from recordkit.entry import Entry
 from recordkit.ranking import Ranking
@@ -121,6 +121,21 @@ class PlayTests(unittest.TestCase):
         play.set_paused(True)
         self.assertEqual(play.note(), "Locked", "it hasn't started, so it isn't paused")
         self.assertEqual(Play(spec(ready="Go!", says=says), seed=1, variant="easy").note(), "Go!")
+
+    def test_the_variants_that_wont_open_are_asked_of_a_game_made_at_each(self) -> None:
+        modes = (("standard", "Standard"), ("zen", "Zen"))
+        asked: list[str] = []
+
+        def shut(game: Toy) -> bool:
+            asked.append(game.variant)
+            return game.variant.startswith("hard")
+
+        self.assertEqual(shut_variants(spec(shut=shut), None, "easy"), frozenset({"hard"}))
+        asked.clear()
+        self.assertEqual(shut_variants(spec(shut=shut, modes=modes), None, "easy.zen"),
+                         frozenset({"hard"}))  # fmt: skip
+        self.assertEqual(asked, ["easy.zen", "hard.zen"], "in the mode being played")
+        self.assertEqual(shut_variants(spec(), None, "easy"), frozenset(), "no shut: all open")
 
     def test_on_the_phone_the_notes_are_for_fingers(self) -> None:
         play = Play(spec(ready="Press", touch_ready="Tap", restarts=True), seed=1, touch=True)

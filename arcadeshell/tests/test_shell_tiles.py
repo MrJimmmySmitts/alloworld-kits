@@ -83,6 +83,14 @@ class TilesTests(unittest.TestCase):
         tiles = self.tiles([rim, box(5, 5)])
         self.assertEqual(drawn(tiles.canvases()[0]), [(BLEED - 10, BLEED - 10)], "not in a tile")
 
+    def test_what_is_drawn_after_a_mark_over_the_tiles_stays_over_it(self) -> None:
+        card = ("rect", 0.0, 0.0, 400.0, 200.0, 8.0, "#222222", None)  # (bigger than a tile)
+        words = ("text", 50.0, 50.0, "Tap here", 16.0, "#FFFFFF", False)
+        tiles = self.tiles([box(5, 5), card, words])
+        above = tiles.canvases()[-1]
+        self.assertEqual([type(shape).__name__ for shape in above.shapes], ["Rect", "Text"],
+                         "the card's words over the card, as drawn")  # fmt: skip
+
     def test_without_a_size_it_is_all_one_tile(self) -> None:
         from arcadeshell.flet.tiles import Tiles
 

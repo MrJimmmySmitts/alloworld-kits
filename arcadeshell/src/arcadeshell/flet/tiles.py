@@ -119,8 +119,10 @@ class Tiles:
         tiled: dict[Key, list[Mark]] = {}
         for mark in marks:
             key = _key(_bounds(mark), size)
-            if key is None:
-                (above if tiled else below).append(mark)
+            if above or (key is None and tiled):  # (once over the tiles, as drawn: a card's words)
+                above.append(mark)
+            elif key is None:
+                below.append(mark)
             elif key in tiled:
                 tiled[key].append(mark)
             else:

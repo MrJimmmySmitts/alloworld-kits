@@ -37,6 +37,25 @@ class CanvasSketchTests(unittest.TestCase):
         self.assertEqual(sketch.pixels(2), 20.0)
         self.assertGreaterEqual(sketch.points(0.01), 1.0, "never smaller than a point")
 
+    def test_a_banner_too_long_for_one_line_wraps_and_grows_upwards(self) -> None:
+        from sketchkit.flet.canvas import CanvasSketch
+
+        def band(words: str) -> tuple[list[str], tuple[float, float]]:
+            sketch = CanvasSketch(Fit(1.0, 0.0, 0.0), THEME)
+            sketch.banner(words, 360, 500)
+            lines = [str(mark[3]) for mark in sketch.marks if mark[0] == "text"]
+            box = next(mark for mark in sketch.marks if mark[0] == "rect")
+            return lines, (float(box[2]), float(box[2]) + float(box[4]))  # type: ignore[arg-type]
+
+        short, (_, bottom) = band("Zoom in to play")
+        self.assertEqual(short, ["Zoom in to play"])
+        said = "The reliquary won't open yet. Open 10 more vaults first."
+        lines, (_, low) = band(said)
+        self.assertGreater(len(lines), 1, "wrapped")
+        self.assertEqual(" ".join(lines), said, "every word, in order")
+        self.assertTrue(all(len(line) * 15 * 0.6 < 360 * 0.88 - 24 for line in lines), lines)
+        self.assertAlmostEqual(low, bottom, delta=0.2, msg="its bottom where one line's is")
+
     def test_what_is_out_of_sight_is_left_out(self) -> None:
         from sketchkit.flet.canvas import CanvasSketch
 
