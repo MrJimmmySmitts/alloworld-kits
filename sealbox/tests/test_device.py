@@ -134,13 +134,14 @@ def test_keyring_refuses_damaged_or_oversized_secrets(fake_keyring: _Keyring) ->
 def test_the_device_picks_its_own_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(device.sys, "platform", "win32")
     assert isinstance(device_keys(tmp_path, "app"), WindowsDeviceKeys)
-    monkeypatch.setattr(device.sys, "platform", "darwin")
-    assert device_keys(tmp_path, "app") is None
-    monkeypatch.setattr(device.sys, "platform", "linux")
-    monkeypatch.setattr(device, "_secure_keyring", lambda: False)
-    assert device_keys(tmp_path, "app") is None
-    monkeypatch.setattr(device, "_secure_keyring", lambda: True)
-    assert isinstance(device_keys(tmp_path, "app"), KeyringDeviceKeys)
+    for keyring_system in ("linux", "darwin"):  # the Secret Service; macOS's Keychain
+        monkeypatch.setattr(device.sys, "platform", keyring_system)
+        monkeypatch.setattr(device, "_secure_keyring", lambda: False)
+        assert device_keys(tmp_path, "app") is None
+        monkeypatch.setattr(device, "_secure_keyring", lambda: True)
+        assert isinstance(device_keys(tmp_path, "app"), KeyringDeviceKeys)
+    monkeypatch.setattr(device.sys, "platform", "freebsd14")
+    assert device_keys(tmp_path, "app") is None, "nothing known protects secrets there"
 
 
 def test_a_plain_or_failing_keyring_does_not_count(monkeypatch: pytest.MonkeyPatch) -> None:

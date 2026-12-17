@@ -6,8 +6,9 @@ the operating system, which ties it to the person's own account on this device.
 
 * :class:`WindowsDeviceKeys` - Windows' Data Protection API (DPAPI): a file only
   the same Windows account on the same computer can turn back into the secret.
-* :class:`KeyringDeviceKeys` - the Secret Service (GNOME Keyring, KWallet) through
-  the ``keyring`` package (the ``keyring`` extra), on Linux.
+* :class:`KeyringDeviceKeys` - through the ``keyring`` package (the ``keyring``
+  extra): the Secret Service (GNOME Keyring, KWallet) on Linux, the login Keychain
+  on macOS.
 * :func:`device_keys` - the one this device has, or ``None`` when nothing here
   protects secrets (then an app shouldn't offer to remember anything).
 
@@ -122,7 +123,7 @@ class WindowsDeviceKeys:
 
 
 class KeyringDeviceKeys:
-    """Secrets in the desktop's keyring (the Secret Service on Linux), as ``service``'s.
+    """Secrets in the desktop's keyring (Secret Service, or macOS's Keychain), as ``service``'s.
 
     Needs the ``keyring`` package (``sealbox[keyring]``).
     """
@@ -175,13 +176,14 @@ class KeyringDeviceKeys:
 def device_keys(folder: Path, purpose: str) -> DeviceKeys | None:
     """Return where this device keeps secrets, or ``None`` if nothing here protects them.
 
-    Windows uses DPAPI files in ``folder``; Linux the Secret Service, when the
-    ``keyring`` package is installed and finds one (a keyring that would keep
-    secrets in plain, or none at all, counts as nothing).
+    Windows uses DPAPI files in ``folder``; Linux the Secret Service and macOS the
+    login Keychain, when the ``keyring`` package is installed and finds one (a
+    keyring that would keep secrets in plain, or none at all, counts as nothing).
     """
     if sys.platform == "win32":
         return WindowsDeviceKeys(folder, purpose)
-    if sys.platform.startswith("linux") and _secure_keyring():
+    on_keyring_system = sys.platform.startswith("linux") or sys.platform == "darwin"
+    if on_keyring_system and _secure_keyring():
         return KeyringDeviceKeys(purpose)
     return None
 

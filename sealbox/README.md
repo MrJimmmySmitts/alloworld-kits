@@ -41,7 +41,8 @@ for another product, it refuses with a reason.
 To let someone skip their password on their own device ("Remember me"), keep the
 unlocked key with the operating system, never in plain. `device_keys` returns where
 this device keeps secrets: Windows' DPAPI (a file only the same account on the same
-computer can open) or, with the `keyring` extra, the Secret Service on Linux. It
+computer can open) or, with the `keyring` extra, the Secret Service on Linux and the
+login Keychain on macOS. It
 returns `None` when nothing protects secrets here, so don't offer to remember.
 
 ```python
