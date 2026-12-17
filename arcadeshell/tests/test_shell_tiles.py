@@ -57,7 +57,24 @@ class TilesTests(unittest.TestCase):
         self.assertEqual(len(canvases[0].shapes), 1)
         self.assertEqual(canvases[0].shapes[0].width, 500.0, "drawn first: below the tiles")
         self.assertEqual(len(canvases[-1].shapes), 1)
-        self.assertEqual(canvases[-1].shapes[0].x2, 400.0, "drawn last: above them")
+        line = canvases[-1].shapes[0]
+        self.assertEqual(line.x2 - line.x1, 400.0, "drawn last: above them")
+
+    def test_a_mark_past_the_games_edge_is_not_cut_off(self) -> None:
+        from arcadeshell.flet.tiles import BLEED
+
+        rim = ("rect", -20.0, -20.0, 540.0, 540.0, 20.0, "#AA8800", None)
+        over = ("line", -30.0, 50.0, 400.0, 50.0, "#FFFFFF", 2.0)
+        tiles = self.tiles([rim, box(5, 5), over])
+        self.assertEqual(tiles.control.clip_behavior, ft.ClipBehavior.NONE, "no clip")
+        for canvas in (tiles.canvases()[0], tiles.canvases()[-1]):
+            reach = (canvas.left, canvas.top, canvas.right, canvas.bottom)
+            self.assertEqual(reach, (-BLEED,) * 4, "a canvas clips at its own size")
+        self.assertEqual(drawn(tiles.canvases()[0]), [(BLEED - 20, BLEED - 20)])
+        line = tiles.canvases()[-1].shapes[0]
+        self.assertEqual((line.x1, line.y1, line.x2), (BLEED - 30, BLEED + 50, BLEED + 400))
+        tile = next(canvas for canvas in tiles.canvases()[1:-1] if canvas.shapes)
+        self.assertEqual(drawn(tile), [(5.0, 5.0)], "a tile's marks are where they were")
 
     def test_without_a_size_it_is_all_one_tile(self) -> None:
         from arcadeshell.flet.tiles import Tiles

@@ -21,6 +21,12 @@ tiles if it's drawn before any that fits one, or above them if after. A mark is
 drawn above or below the marks of its own tile as the game drew it, but tiles
 are in no order among themselves: a game whose marks stray far over a
 neighbouring tile's should keep to one tile (``size=None``).
+
+A canvas clips what's drawn on it at its own size, and so would the stack, which
+is the game's size. A game may draw past its edge (a rim round a board, seen when
+the view is moved past the edge), so the stack doesn't clip, and the canvases
+below and above the tiles reach :data:`BLEED` pixels past the game all round,
+their marks moved by as much to match.
 """
 
 from __future__ import annotations
@@ -37,6 +43,7 @@ from sketchkit.flet.shapes import ShapeCache
 Key = tuple[int, int]
 Area = tuple[float, float, float, float]  # left, top, right, bottom, in pixels
 EVERYWHERE: Area = (-math.inf, -math.inf, math.inf, math.inf)
+BLEED = 144.0  # how far past the game the canvases below and above the tiles reach, in pixels
 NOWHERE: Area = (math.inf, math.inf, math.inf, math.inf)  # (as seen: every tile waits)
 SPREAD = 8  # frames to spread the waiting tiles over (at least one a frame)
 SHAPES = 100  # about the most shapes a frame draws ahead, out of sight (a third of a frame)
@@ -53,8 +60,9 @@ def isolate(control: ft.Control) -> None:
 class _Layer:
     """One canvas, its shapes from last time, and the marks it's yet to show."""
 
-    def __init__(self) -> None:
-        self.canvas = cv.Canvas(left=0, top=0, right=0, bottom=0)
+    def __init__(self, bleed: float = 0.0) -> None:
+        self.bleed = bleed  # how far the canvas reaches past the game all round, in pixels
+        self.canvas = cv.Canvas(left=-bleed, top=-bleed, right=-bleed, bottom=-bleed)
         self.cache = ShapeCache()
         self.shown: list[Mark] = []
         self.waiting: list[Mark] | None = None  # (None: it shows what it should)
@@ -66,7 +74,8 @@ class _Layer:
         if self.waiting is not None:
             self.waiting, self.area = None, self.goes
         self.shown = marks
-        shapes = self.cache.shapes(marks)
+        bleed = self.bleed
+        shapes = self.cache.shapes([_moved(mark, bleed) for mark in marks] if bleed else marks)
         if shapes is None:
             return False
         self.canvas.shapes = shapes
@@ -78,11 +87,13 @@ class Tiles:
 
     def __init__(self) -> None:
         """Start with nothing drawn: a canvas below the tiles and one above."""
-        self._below, self._above = _Layer(), _Layer()
+        self._below, self._above = _Layer(BLEED), _Layer(BLEED)
         self._tiles: dict[Key, _Layer] = {}
         self._spare: list[_Layer] = []
         self._waiting: list[_Layer] = []  # out of sight, to update a frame at a time
-        self.control = ft.Stack([self._below.canvas, self._above.canvas])
+        self.control = ft.Stack(
+            [self._below.canvas, self._above.canvas], clip_behavior=ft.ClipBehavior.NONE
+        )
         """The canvases, to place on the page (and to move, as one)."""
         isolate(self.control)
 
@@ -224,6 +235,16 @@ def _bounds(mark: Mark) -> Area:
         return min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2)
     x, y = cast("tuple[float, float]", mark[1:3])  # (TEXT: written round its place)
     return x, y, x, y
+
+
+def _moved(mark: Mark, by: float) -> Mark:
+    """Return ``mark`` moved ``by`` pixels right and down (a line's both ends)."""
+    kind = mark[0]
+    x, y = cast("tuple[float, float]", mark[1:3])
+    if kind == LINE:
+        x2, y2 = cast("tuple[float, float]", mark[3:5])
+        return (kind, x + by, y + by, x2 + by, y2 + by, *mark[5:])
+    return (kind, x + by, y + by, *mark[3:])  # (every other kind starts at its place)
 
 
 def _area(marks: list[Mark]) -> Area:

@@ -7,8 +7,11 @@ to :attr:`Camera.highest`; below the camera's ``tap`` size (:data:`TAPPABLE` for
 a finger, :data:`CLICKABLE` for the mouse, which is finer) a square is too small
 to touch safely, so touches wait until it's zoomed in that far. A game opens
 zoomed in just far enough to touch (or as far out as fits, if that's bigger), in
-the middle. The view can't be moved further than the game's edge (with a
-margin), and a game smaller than the screen sits in the middle. A map of the
+the middle. The view can be moved past the game's edge until that edge is in the
+middle of the screen, so the edge is plain to see and the squares along it can be
+brought to the middle; a game smaller than the screen sits in the middle. A game
+that draws past its edge (a rim round a board: ``edge``) has that kept on screen too
+when it fits whole. A map of the
 whole can move it to a place (:meth:`Camera.centre_on`).
 """
 
@@ -37,14 +40,18 @@ class Seen:
 class Camera:
     """Where a ``width`` by ``height`` game is shown, and how big."""
 
-    def __init__(self, width: float, height: float, tap: float = TAPPABLE) -> None:
+    def __init__(
+        self, width: float, height: float, tap: float = TAPPABLE, edge: float = 0.0
+    ) -> None:
         """Look at a game ``width`` by ``height`` units (the screen's size comes later).
 
-        ``tap`` is the pixels a unit takes before a touch is let through.
+        ``tap`` is the pixels a unit takes before a touch is let through; ``edge``, the
+        units the game draws past its edge all round, kept on screen when it fits.
         """
         self.width = width
         self.height = height
         self.tap = tap
+        self.edge = edge
         self.area = (0.0, 0.0)  # the play area, in pixels
         self.scale = 1.0
         self.left = 0.0  # where the game's corner is, in pixels
@@ -57,7 +64,8 @@ class Camera:
         """Return the zoom where the whole game fits."""
         across, down = self.area
         room_x, room_y = max(across - 2 * MARGIN, 1.0), max(down - 2 * MARGIN, 1.0)
-        return min(room_x / self.width, room_y / self.height)
+        edges = 2 * self.edge
+        return min(room_x / (self.width + edges), room_y / (self.height + edges))
 
     @property
     def highest(self) -> float:
@@ -128,12 +136,17 @@ class Camera:
 
     def _keep_in(self) -> None:
         across, down = self.area
-        self.left = _within(self.left, self.width * self.scale, across)
-        self.top = _within(self.top, self.height * self.scale, down)
+        bleed = self.edge * self.scale
+        self.left = _within(self.left, self.width * self.scale, across, bleed)
+        self.top = _within(self.top, self.height * self.scale, down, bleed)
 
 
-def _within(start: float, size: float, room: float) -> float:
-    """Return ``start`` kept so a ``size`` long game stays on ``room`` pixels."""
-    if size + 2 * MARGIN <= room:
+def _within(start: float, size: float, room: float, bleed: float) -> float:
+    """Return ``start`` kept so a ``size`` long game's edges go no further than ``room``'s middle.
+
+    A game that fits (with what it draws past its edge, ``bleed``, and a margin) sits in
+    the middle: there's nothing to move to.
+    """
+    if size + 2 * (bleed + MARGIN) <= room + 1e-6:
         return (room - size) / 2  # (it all fits: in the middle)
-    return min(max(start, room - size - MARGIN), MARGIN)
+    return min(max(start, room / 2 - size), room / 2)
