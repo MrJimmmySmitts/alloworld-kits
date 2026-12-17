@@ -108,7 +108,8 @@ class Play:
         self.paused = False
         self.reported = False
         tap = TAPPABLE if touch else CLICKABLE
-        self.camera = Camera(self.game.width, self.game.height, tap) if spec.zooms else None
+        game = self.game
+        self.camera = Camera(game.width, game.height, tap, spec.edge) if spec.zooms else None
         self.mapping = False  # the map is shown in place of the game
         self.width = 0.0  # the play area's size, in pixels (the screen sets it)
         self.height = 0.0

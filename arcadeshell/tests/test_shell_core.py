@@ -206,6 +206,11 @@ class PlayTests(unittest.TestCase):
         play.pan(-10, 0)
         self.assertGreater(play.fit().scale, before.scale)
 
+    def test_what_the_game_draws_past_its_edge_goes_to_its_camera(self) -> None:
+        camera = Play(spec(zooms=True, edge=0.5), seed=1).camera
+        assert camera is not None
+        self.assertEqual(camera.edge, 0.5)
+
     def mapped(self, **changes: object) -> Play:
         play = sized(Play(spec(zooms=True, overview=overview, **changes), seed=1, touch=True))
         play.zoom(10.0, 0, 0)  # (zoomed in: a part of it in view)

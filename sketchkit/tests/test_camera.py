@@ -32,6 +32,16 @@ class CameraTests(unittest.TestCase):
         camera.pan(50, 50)
         self.assertEqual(camera.fit(*AREA), fit, "nothing to move: it all fits")
 
+    def test_what_a_game_draws_past_its_edge_stays_on_screen_when_it_fits(self) -> None:
+        camera = Camera(6, 6, edge=0.45)  # a rim, as far again as 0.45 of a square
+        fit = camera.fit(*AREA)
+        self.assertTrue(camera.whole)
+        rim = 0.45 * fit.scale
+        self.assertAlmostEqual(fit.left - rim, MARGIN, msg="the rim, then the margin")
+        self.assertGreaterEqual(fit.top - rim, MARGIN)
+        camera.zoom(0.5, 0, 0)
+        self.assertAlmostEqual(camera.left - 0.45 * camera.scale, MARGIN, msg="as far out as fits")
+
     def test_zoom_stops_at_the_whole_game_and_at_the_most(self) -> None:
         camera = expert()
         camera.zoom(0.01, 100, 100)

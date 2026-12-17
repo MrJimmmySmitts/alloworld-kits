@@ -128,6 +128,9 @@ class GameSpec(Generic[G]):
     tap_flags: bool = False  # a tap is the second button (a flag); a press and hold, the first
     # Bigger than the screen: drag to move round it, pinch (or the mouse's wheel) to zoom.
     zooms: bool = False
+    # How far a zooming game draws past its edge all round (a rim), in its units: kept on
+    # screen when the whole game fits.
+    edge: float = 0.0
     # A map of the whole, the part in view outlined: shown in place of the game (the Map
     # button), where a touch moves the view there. Drawn only while it's open.
     overview: Callable[[Sketch, G, tuple[float, float, float, float]], None] | None = None
