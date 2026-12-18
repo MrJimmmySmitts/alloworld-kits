@@ -3,7 +3,9 @@
 :class:`GameWindow` is arcadeshell's :class:`~arcadeshell.qt.page.GamePage` in a
 window, with beside the title the player's level (a label named ``level``), the
 records button and the theme button; what the game says shows in the status bar.
-:func:`main` opens it, with ``--light`` and ``--seed N`` on the command line.
+An app with a title menu opens on it (menukit's :class:`~menukit.qt.view.FlowView`),
+and goes back to it from the game. :func:`main` opens it, with ``--light`` and
+``--seed N`` on the command line.
 """
 
 from __future__ import annotations
@@ -20,11 +22,12 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
-from arcadeshell.app import App, AppHost
+from arcadeshell.app import PLAY, App, AppHost, Frame
 from arcadeshell.qt.page import GamePage
 from arcadeshell.qt.style import set_kind
 from sketchkit.palette import Palette, mix
@@ -85,14 +88,20 @@ class GameWindow(QMainWindow):
         self.host: AppHost = app.make_host(
             path, app.light if light else app.dark, self.say, self.show_level
         )
-        inside = QWidget()
-        inside.setObjectName(app.name)
-        layout = QVBoxLayout(inside)
+        self.inside = QWidget()
+        self.inside.setObjectName(app.name)
+        layout = QVBoxLayout(self.inside)
         layout.setContentsMargins(20, 16, 20, 8)
-        self.page = GamePage(self.host, self.quit, "Quit")
-        self.page.back.setToolTip(app.back_tip)
+        titled = app.menu is not None
+        self.page = GamePage(self.host, self.quit, "‹ Menu" if titled else "Quit")
+        self.page.back.setToolTip("Back to the menu (Esc)" if titled else app.back_tip)
         layout.addWidget(self.page)
-        self.setCentralWidget(inside)
+        self.stack = QStackedWidget()
+        self.stack.setObjectName(app.name)
+        self.stack.addWidget(self.inside)
+        self.setCentralWidget(self.stack)
+        self.menu: Any = None  # the title menu's view, while it's shown
+        self.seed = seed
 
         self.level = QLabel("")
         self.level.setObjectName("level")
@@ -106,12 +115,59 @@ class GameWindow(QMainWindow):
         for widget in (self.level, self.records, self.theme):
             self.page.extras.addWidget(widget)
         self._restyle()
-        self.page.play(app.spec, seed)
+        if titled:
+            self.show_title()
+        else:
+            self.play()
         self.show_level()
 
+    def play(self) -> None:
+        """Put a new game on the page, and show it."""
+        if self.menu is not None:
+            self.menu.stop()
+        self.stack.setCurrentWidget(self.inside)
+        self.page.play(self.app.spec, self.seed)
+        self.seed = None  # (the seed is the first game's)
+        self.page.opened()
+
+    def show_title(self) -> None:
+        """Show the title menu, made afresh (its view is menukit's)."""
+        from menukit.qt.view import FlowView  # noqa: PLC0415 - only an app with a title needs it
+
+        make = self.app.menu
+        if make is None:
+            return
+        flow = make(self.host, Frame(touch=False, full_screen=self.set_full_screen))
+        old, self.menu = self.menu, FlowView(flow, self.host.colours, self._from_title)
+        self.stack.addWidget(self.menu)
+        self.stack.setCurrentWidget(self.menu)
+        if old is not None:
+            old.stop()
+            self.stack.removeWidget(old)
+            old.deleteLater()
+        self.menu.start()
+
+    def _from_title(self, status: int) -> None:
+        """Play, if the title menu says so; otherwise close."""
+        if status == PLAY:
+            self.play()
+        else:
+            self.close()
+
+    def set_full_screen(self, full: bool) -> None:
+        """Fill the screen, or go back to a window."""
+        if full:
+            self.showFullScreen()
+        elif self.isFullScreen():
+            self.showNormal()
+
     def quit(self) -> None:
-        """Close the window (Quit, or Esc)."""
-        self.close()
+        """Leave the game (the back button, or Esc): to the title menu, or close the window."""
+        if self.app.menu is None:
+            self.close()
+            return
+        self.page.closing()
+        self.show_title()
 
     def say(self, message: str) -> None:
         """Show ``message`` in the status bar for a while."""
@@ -141,15 +197,23 @@ class GameWindow(QMainWindow):
         self.theme.setText("Dark" if colours is self.app.light else "Light")
         self.theme.setToolTip(f"Use the {self.theme.text().lower()} theme")
         self.page.view.update()
+        if self.menu is not None:
+            self.menu.colours = colours
+            self.menu.update()
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
-        """Hand the keyboard to the game once the window shows."""
+        """Hand the keyboard to the game (or the title menu) once the window shows."""
         super().showEvent(event)
-        self.page.opened()
+        if self.stack.currentWidget() is self.inside or self.menu is None:
+            self.page.opened()
+        else:
+            self.menu.setFocus()
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
-        """Stop the game's clock as the window closes."""
+        """Stop the game's clock (and the title menu's) as the window closes."""
         self.page.closing()
+        if self.menu is not None:
+            self.menu.stop()
         super().closeEvent(event)
 
 

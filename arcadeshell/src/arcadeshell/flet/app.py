@@ -3,7 +3,10 @@
 :class:`PhoneHost` is the screen's :class:`~arcadeshell.flet.host.FletHost`: the
 game's own host on the page, with beside the title the player's level and the
 records button. The theme follows the phone's light or dark mode, and the game
-pauses while the app is in the background. Flet's entry point is :func:`entry`.
+pauses while the app is in the background. An app with a title menu opens on it
+(menukit's :class:`~menukit.flet.view.FlowView`); Play puts a new game on the
+screen, and the Menu button beside the title goes back. Flet's entry point is
+:func:`entry`.
 """
 
 from __future__ import annotations
@@ -15,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import flet as ft
 
-from arcadeshell.app import App, AppHost
+from arcadeshell.app import PLAY, App, AppHost, Frame
 from arcadeshell.flet.help import show_help
 from arcadeshell.flet.screen import GameScreen
 
@@ -34,6 +37,7 @@ class PhoneHost:
         self.page = page
         self.app = app
         self.level = ft.Text("", size=12)
+        self.to_title: Callable[[], None] | None = None  # (an app with a title menu)
         light = page.platform_brightness == ft.Brightness.LIGHT
         self.host: AppHost = app.make_host(
             path, app.light if light else app.dark, self.say, self.show_level
@@ -77,7 +81,10 @@ class PhoneHost:
         del spec
         self.show_level()
         records = ft.TextButton(self.app.records_label, on_click=lambda _e: self.show_records())
-        return [self.level, records]
+        if self.to_title is None:
+            return [self.level, records]
+        to_title = self.to_title
+        return [self.level, records, ft.TextButton("Menu", on_click=lambda _e: to_title())]
 
     def show_level(self) -> None:
         """Show the player's level and experience."""
@@ -91,25 +98,97 @@ class PhoneHost:
         return show_help(self.page, self.app.records_label, lines)
 
 
+class Phone:
+    """``app`` on ``page``: its title menu (if it has one) and its game, one at a time."""
+
+    def __init__(
+        self, page: ft.Page, app: App[Any], path: Path | None = None, seed: int | None = None
+    ) -> None:
+        """Make the host over the save at ``path`` (or the phone's); nothing's shown yet."""
+        page.title = app.title
+        self.page = page
+        self.app = app
+        self.seed = seed
+        self.host = PhoneHost(page, app, path or app.save_path())
+        page.bgcolor = self.host.colours.bg
+        self.screen: GameScreen | None = None
+        self.menu: Any = None  # the title menu's view, while it's shown
+        self.holder = ft.Container(padding=12, expand=True)
+        page.add(ft.SafeArea(self.holder, expand=True))
+        page.on_app_lifecycle_state_change = self._lifecycle
+        page.on_keyboard_event = self._key
+        if app.menu is not None:
+            self.host.to_title = self.show_title
+
+    def open(self) -> None:
+        """Show the title menu, or (with none) start the game."""
+        if self.app.menu is None:
+            self.play()
+        else:
+            self.show_title()
+
+    def play(self) -> GameScreen:
+        """Put a new game on the screen and start it."""
+        self._stop()
+        self.menu = None
+        self.screen = GameScreen(self.host, self.app.spec, self.seed)
+        self.seed = None  # (the seed is the first game's)
+        self._show(self.screen.control)
+        self.screen.start()
+        return self.screen
+
+    def show_title(self) -> None:
+        """Show the title menu, made afresh (its view is menukit's)."""
+        from menukit.flet.view import FlowView  # noqa: PLC0415 - only an app with a title needs it
+
+        make = self.app.menu
+        if make is None:
+            return
+        self._stop()
+        self.screen = None
+        flow = make(self.host.host, Frame(touch=True))
+        self.menu = FlowView(flow, self.host.colours, self._from_title)
+        self._show(self.menu.control)
+        self.menu.start(self.page)
+
+    def _from_title(self, status: int) -> None:
+        if status == PLAY:
+            self.play()
+        else:
+            self.page.run_task(self.page.window.close)  # (a phone may not close it)
+
+    def _show(self, control: ft.Control) -> None:
+        self.holder.content = control
+        with contextlib.suppress(RuntimeError):  # not on the page yet
+            self.holder.update()
+
+    def _stop(self) -> None:
+        if self.screen is not None:
+            self.screen.stop()
+        if self.menu is not None:
+            self.menu.stop()
+
+    def _lifecycle(self, event: ft.AppLifecycleStateChangeEvent) -> None:
+        if event.state == ft.AppLifecycleState.RESUME:
+            if self.screen is not None:
+                self.screen.start()
+            elif self.menu is not None:
+                self.menu.start(self.page)
+        elif event.state in (ft.AppLifecycleState.PAUSE, ft.AppLifecycleState.HIDE):
+            self._stop()
+
+    def _key(self, event: ft.KeyboardEvent) -> None:
+        if self.menu is not None and self.screen is None:
+            self.menu.key(event.key)
+
+
 def build(
     page: ft.Page, app: App[Any], path: Path | None = None, seed: int | None = None
-) -> GameScreen:
-    """Put ``app``'s game on ``page`` (the save at ``path``, or the phone's), and start it."""
-    page.title = app.title
-    host = PhoneHost(page, app, path or app.save_path())
-    page.bgcolor = host.colours.bg
-    screen = GameScreen(host, app.spec, seed)
-    page.add(ft.SafeArea(ft.Container(screen.control, padding=12, expand=True), expand=True))
-
-    def lifecycle(event: ft.AppLifecycleStateChangeEvent) -> None:
-        if event.state == ft.AppLifecycleState.RESUME:
-            screen.start()
-        elif event.state in (ft.AppLifecycleState.PAUSE, ft.AppLifecycleState.HIDE):
-            screen.stop()
-
-    page.on_app_lifecycle_state_change = lifecycle
-    screen.start()
-    return screen
+) -> Phone:
+    """Put ``app`` on ``page`` (the save at ``path``, or the phone's): its title, or its game."""
+    phone = Phone(page, app, path, seed)
+    phone.open()
+    return phone
 
 
 def entry(app: App[Any]) -> Callable[[ft.Page], None]:

@@ -73,11 +73,15 @@ phone code of its own: describe it with an `App` and the frames build the rest.
 - `arcadeshell.app`: `App`, a game as an app of its own: its title, spec, light and
   dark themes, how to make its host (its `Keeper`, over the save), where the save is
   kept, the level shown beside the title and the records' lines. `AppHost` is a
-  `GameHost` whose colours the frame can set.
+  `GameHost` whose colours the frame can set. An `App` with a `menu` opens on that
+  title menu (a menukit `Flow`, made afresh each time from the host and a `Frame`
+  that says whether it's on a touch screen and how to fill the screen); quitting it
+  with `PLAY` starts a game, and the back button (Esc, or Menu on the phone) goes back
+  to it.
 - `arcadeshell.qt.app`: `GameWindow` (the page in a window, with the level, the
   records button and a light/dark switch; what's said in the status bar),
   `stylesheet()`, and `main(app)` with `--light` and `--seed N`.
-- `arcadeshell.flet.app`: `PhoneHost`, `build()` (the theme follows the phone; the
+- `arcadeshell.flet.app`: `PhoneHost`, `Phone`, `build()` (the theme follows the phone; the
   game pauses in the background) and `entry(app)`, Flet's entry point.
 
 ```python

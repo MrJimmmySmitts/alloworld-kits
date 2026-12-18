@@ -61,10 +61,10 @@ class IndependenceTests(unittest.TestCase):
                     self.assertEqual(imported(path) - allowed, set())
 
     def test_menukits_core_needs_no_toolkit(self) -> None:
-        """Only its back end (``menukit.qt``) imports Qt."""
+        """Only its back ends (``menukit.qt``, ``menukit.flet``) import Qt or Flet."""
         source = ROOT / "menukit" / "src" / "menukit"
         for path in sorted(source.rglob("*.py")):
-            if "qt" in path.relative_to(source).parts[:-1]:
+            if {"qt", "flet"} & set(path.relative_to(source).parts[:-1]):
                 continue
             with self.subTest(path=path.name):
                 self.assertFalse(imported(path) & {"PySide6", "flet"})

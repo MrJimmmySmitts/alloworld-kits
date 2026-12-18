@@ -11,6 +11,12 @@ The game keeps its own save in an :class:`AppHost` (its ``Keeper``), made by
 with what the host says) and ``changed`` (called when a game is noted, so the
 level shown can change).
 
+A game may open on a title menu of its own (:attr:`App.menu`): a menukit
+:class:`~menukit.flow.Flow` the frame shows before the game, made afresh each
+time from the host and the :class:`Frame` it's in. Quitting it with
+:data:`PLAY` puts a new game on the page; quitting it with any other status
+closes the app. From the game, the back button and Esc go back to the title.
+
 It came from the copies of this frame in Expeditions, Dungeon Delve, The Forge,
 Magical Locks and Arcane Supplies (2026-12-09).
 """
@@ -26,6 +32,7 @@ from arcadeshell.host import GameHost
 
 if TYPE_CHECKING:
     from arcadeshell.spec import GameSpec
+    from menukit.flow import Flow
     from sketchkit.palette import Palette
 
 
@@ -41,6 +48,22 @@ Tell = Callable[[str], None]
 """Shows the player a message for a moment."""
 Changed = Callable[[], None]
 """Says a game was noted, so the level shown may have changed."""
+
+PLAY = 1
+"""The status a title menu quits with to play (any other closes the app)."""
+
+
+def _stay_as_is(full: bool) -> None:
+    del full
+
+
+@dataclass(frozen=True)
+class Frame:
+    """Where a title menu is shown: on a touch screen or not, and how to fill the screen."""
+
+    touch: bool = False
+    full_screen: Callable[[bool], None] = _stay_as_is
+    """Fills the screen, or goes back to a window (on the phone, does nothing)."""
 
 
 @dataclass(frozen=True)
@@ -67,3 +90,5 @@ class App(Generic[H]):
     size: tuple[int, int] = (1000, 800)
     """The window's starting width and height."""
     back_tip: str = "Close the game (Esc)"
+    menu: Callable[[H, Frame], Flow] | None = None
+    """Makes the title menu shown before the game (``None``: straight into the game)."""

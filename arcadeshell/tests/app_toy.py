@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 from shell_toy import THEME, App, spec
 
 from arcadekit.core import ArcadeGame
+from arcadeshell.app import PLAY, Frame
 from arcadeshell.app import App as AppSpec
 from arcadeshell.spec import GameSpec
+from menukit.flow import Flow
+from menukit.menu import Item, Menu
+from menukit.screen import Quit
 from sketchkit.palette import Palette
 
 LIGHT = Palette("light", *(["#FAFAFA"] * 12 + ["#0000FF"] * 7))
@@ -70,3 +74,21 @@ TOY_APP: AppSpec[ToyKeeper] = AppSpec(
     size=(1200, 900),  # above the page's least width
     back_tip="Put the toy away (Esc)",
 )
+
+
+@dataclass
+class Titles:
+    """The title menus the toy has made, and the frames they were made for."""
+
+    frames: list[Frame] = field(default_factory=list)
+
+    def __call__(self, keeper: ToyKeeper, frame: Frame) -> Flow:
+        self.frames.append(frame)
+        frame.full_screen(False)
+        items = (Item("Play", lambda: Quit(PLAY)), Item("Quit", Quit))
+        return Flow(Menu("Toy Box", items, leave=Quit()))
+
+
+TITLES = Titles()
+TITLED_APP: AppSpec[ToyKeeper] = replace(TOY_APP, menu=TITLES)
+"""The toy, opening on a title menu: Play and Quit."""

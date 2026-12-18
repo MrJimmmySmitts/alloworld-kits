@@ -23,7 +23,7 @@ try:
 except ImportError:  # the Flet back end is optional
     ft = None  # type: ignore[assignment]
 
-from app_toy import DARK, LIGHT, SAVES, TOY_APP, ToyKeeper
+from app_toy import DARK, LIGHT, SAVES, TITLED_APP, TITLES, TOY_APP, ToyKeeper
 
 
 def end_game(game: Any) -> None:
@@ -83,6 +83,58 @@ class WindowTests(unittest.TestCase):
     def test_esc_closes_it(self) -> None:
         QTest.keyPress(self.page, Qt.Key.Key_Escape)
         self.assertFalse(self.window.isVisible())
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class TitledWindowTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from arcadeshell.qt.app import GameWindow
+
+        self.qt = QApplication.instance() or QApplication([])
+        self.window = GameWindow(TITLED_APP, Path("toy.json"), seed=1)
+        self.addCleanup(self.window.close)
+        self.window.show()
+        self.qt.processEvents()
+
+    def test_it_opens_on_the_title_and_play_puts_a_game_on(self) -> None:
+        window = self.window
+        menu = window.menu
+        self.assertIs(window.stack.currentWidget(), menu)
+        self.assertIsNone(window.page.view.play, "no game until Play")
+        self.assertFalse(TITLES.frames[-1].touch)
+        self.assertEqual(window.page.back.text(), "‹ Menu")
+        QTest.keyPress(menu, Qt.Key.Key_Return)
+        self.assertIs(window.stack.currentWidget(), window.inside)
+        play = window.page.view.play
+        assert play is not None
+        self.assertEqual(play.seed, 1, "the first game is from the seed")
+
+    def test_the_way_back_from_the_game_is_the_title_made_afresh(self) -> None:
+        window = self.window
+        first = window.menu
+        QTest.keyPress(first, Qt.Key.Key_Return)
+        QTest.keyPress(window.page, Qt.Key.Key_Escape)
+        self.assertTrue(window.isVisible())
+        self.assertIsNot(window.menu, first)
+        self.assertIs(window.stack.currentWidget(), window.menu)
+        self.assertEqual(window.stack.count(), 2, "the old menu is gone")
+        window.theme.click()
+        self.assertIs(window.menu.colours, LIGHT)
+        QTest.keyPress(window.menu, Qt.Key.Key_Return)
+        play = window.page.view.play
+        assert play is not None
+        self.assertNotEqual(play.seed, 1, "a new game, not the first again")
+
+    def test_quit_on_the_title_closes_it(self) -> None:
+        QTest.keyPress(self.window.menu, Qt.Key.Key_Escape)
+        self.assertFalse(self.window.isVisible())
+
+    def test_full_screen_and_back(self) -> None:
+        self.window.set_full_screen(True)
+        self.assertTrue(self.window.isFullScreen())
+        self.window.set_full_screen(False)
+        self.assertFalse(self.window.isFullScreen())
+        self.window.set_full_screen(False)
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
@@ -149,7 +201,9 @@ class PhoneTests(unittest.TestCase):
         from arcadeshell.flet import app as frame
 
         self.page.platform_brightness = ft.Brightness.DARK
-        screen = frame.build(self.page, TOY_APP, Path("toy.json"), seed=2)
+        phone = frame.build(self.page, TOY_APP, Path("toy.json"), seed=2)
+        screen = phone.screen
+        assert screen is not None
         self.assertEqual(self.page.title, "Toy Box")
         self.assertEqual(self.page.bgcolor, DARK.bg)
         self.page.add.assert_called_once()
@@ -159,6 +213,49 @@ class PhoneTests(unittest.TestCase):
             lifecycle(mock.Mock(state=ft.AppLifecycleState.RESUME))
         stop.assert_called_once()
         go.assert_called_once()
+
+    def test_a_titled_app_opens_on_its_title_and_goes_back_to_it(self) -> None:
+        from arcadeshell.flet import app as frame
+
+        phone = frame.build(self.page, TITLED_APP, Path("toy.json"), seed=2)
+        self.assertIsNone(phone.screen)
+        self.assertTrue(TITLES.frames[-1].touch)
+        menu = phone.menu
+        self.page.run_task.assert_called()
+        menu.canvas.update = mock.Mock()
+        self.page.on_keyboard_event(mock.Mock(key="Enter"))
+        screen = phone.screen
+        assert screen is not None
+        self.assertIsNone(phone.menu)
+        self.page.on_keyboard_event(mock.Mock(key="Enter"))  # (the game's: nothing here)
+        extras = screen.host.extras(TITLED_APP.spec)
+        button: Any = extras[-1]
+        to_title = button.on_click
+        with mock.patch.object(screen, "stop") as stop:
+            to_title(None)
+        stop.assert_called_once()
+        self.assertIsNone(phone.screen)
+        lifecycle = self.page.on_app_lifecycle_state_change
+        with (
+            mock.patch.object(phone.menu, "stop") as stop,
+            mock.patch.object(phone.menu, "start") as go,
+        ):
+            lifecycle(mock.Mock(state=ft.AppLifecycleState.HIDE))
+            lifecycle(mock.Mock(state=ft.AppLifecycleState.RESUME))
+        stop.assert_called_once()
+        go.assert_called_once()
+        phone.menu.canvas.update = mock.Mock()
+        phone.menu.key("Arrow Down")
+        phone.menu.key("Enter")
+        self.page.run_task.assert_called_with(self.page.window.close)
+
+    def test_an_app_without_a_title_has_no_way_to_it(self) -> None:
+        from arcadeshell.flet import app as frame
+
+        phone = frame.build(self.page, TOY_APP, Path("toy.json"))
+        phone.show_title()
+        self.assertIsNone(phone.menu)
+        self.page.on_keyboard_event(mock.Mock(key="Enter"))
 
     def test_entry_builds_with_the_save_where_the_app_keeps_it(self) -> None:
         from arcadeshell.flet import app as frame
