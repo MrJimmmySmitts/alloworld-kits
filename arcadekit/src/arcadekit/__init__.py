@@ -10,6 +10,10 @@
 * :mod:`arcadekit.collide` - a ball against walls, boxes and posts, moved in
   small enough steps that it can never pass through anything.
 * :mod:`arcadekit.flipper` - a pinball flipper that strikes the ball as it swings.
+* :mod:`arcadekit.combat` - fighters with health and a team, hits that knock back
+  and guard, healing, and a melee arc.
+* :mod:`arcadekit.projectiles` - shots for players and enemies: weapons with a wait
+  and a cost (ammo, health, or none), spreads, range, pierce, and landing them.
 * :mod:`arcadekit.effects` - timed effects (buffs, shields, stuns) counted in steps,
   some with charges to use.
 

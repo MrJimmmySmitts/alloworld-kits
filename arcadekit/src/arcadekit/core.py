@@ -32,6 +32,16 @@ MOST_STEPS = STEPS_A_SECOND // 4
 """The most steps one frame makes: after a long stall the game skips ahead, not races."""
 
 
+def steps(seconds: float) -> int:
+    """Return ``seconds`` as whole game steps."""
+    return round(seconds * STEPS_A_SECOND)
+
+
+def per_step(per_second: float) -> float:
+    """Return a rate a second (a speed, units a second) as a rate a step."""
+    return per_second / STEPS_A_SECOND
+
+
 class Control(Enum):
     """A button the player holds or taps; the UI maps keys onto these."""
 
