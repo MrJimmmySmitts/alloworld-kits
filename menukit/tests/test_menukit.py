@@ -11,7 +11,7 @@ from menukit.flow import Flow
 from menukit.loading import Line, Loading, fitful, steady
 from menukit.menu import Item, Menu
 from menukit.options import OptionsScreen
-from menukit.screen import Back, Box, Push, Quit, Screen, Stage, Swap
+from menukit.screen import Back, Box, Move, Push, Quit, Screen, Stage, Swap
 from settingskit.options import Choice, Steps, Toggle
 from settingskit.sheet import Sheet
 from sketchkit.sketch import XY
@@ -125,6 +125,33 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(Menu("T", (Item("A", lambda: None),)).key("Escape"), Back())
         with self.assertRaises(ValueError):
             Menu("T", (Item("A", lambda: None, False),))
+
+
+class StretchedOptionsTests(unittest.TestCase):
+    def test_a_game_can_stretch_a_setting(self) -> None:
+        reached = Screen()
+
+        class Stretched(OptionsScreen):
+            def step(self, key: str, by: int) -> Move | None:
+                if by > 0 and self.settings[key] == "y":
+                    return Push(reached)
+                return super().step(key, by)
+
+            def shown(self, key: str) -> str:
+                return super().shown(key).upper()
+
+        sheet = Sheet("s", (Choice("a", "A", ("x", "y")),))
+        screen = Stretched("S", sheet.defaults())
+        self.assertIsNone(screen.key("Right"))
+        self.assertEqual(screen.shown("a"), "Y")
+        self.assertEqual(screen.key("Enter"), Push(reached))
+        stage = Stage()
+        box = screen.boxes(stage)[0]
+        click = XY(box.x + box.width * 0.9, box.centre_y)
+        self.assertEqual(screen.press(click, stage), Push(reached))
+        notes = Notes()
+        screen.draw(notes, stage)
+        self.assertIn("‹  Y  ›", notes.words)
 
 
 class LookTests(unittest.TestCase):
