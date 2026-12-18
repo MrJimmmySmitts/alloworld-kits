@@ -14,6 +14,10 @@
   and guard, healing, and a melee arc.
 * :mod:`arcadekit.projectiles` - shots for players and enemies: weapons with a wait
   and a cost (ammo, health, or none), spreads, range, pierce, and landing them.
+* :mod:`arcadekit.paths` - shortest ways round a grid's walls, stepping away, and line
+  of sight.
+* :mod:`arcadekit.behaviours` - how enemies move: wander, pace, patrol, chase, flee,
+  and hunt by sight, searching where the target was last seen.
 * :mod:`arcadekit.effects` - timed effects (buffs, shields, stuns) counted in steps,
   some with charges to use.
 
