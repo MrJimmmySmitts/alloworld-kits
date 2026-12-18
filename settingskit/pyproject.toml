@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "settingskit"
+version = "0.1.0"
+description = "A game's settings: switches, choices and stepped numbers, each checked, kept in a save beside the game's."
+requires-python = ">=3.11"
+license = "LicenseRef-Proprietary"
+# The other kits, by name: an app pins them all to one release of alloworld-kits.
+dependencies = ["savekit>=0.1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
+
+# The dependency check (deptry .): the imports against the declared packages.
+[tool.deptry]
+known_first_party = ["settingskit"]

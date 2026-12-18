@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "menukit"
+version = "0.1.0"
+description = "A game's screens before and around play: title menus, timed loading screens and a settings screen, drawn through sketchkit, with a Qt (PySide6) back end."
+requires-python = ">=3.11"
+license = "LicenseRef-Proprietary"
+# The other kits, by name: an app pins them all to one release of alloworld-kits.
+dependencies = ["sketchkit>=0.4", "settingskit>=0.1"]
+
+[project.optional-dependencies]
+qt = ["PySide6-Essentials>=6.8", "sketchkit[qt]>=0.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
+
+# The dependency check (deptry .): the imports against the declared packages.
+[tool.deptry]
+known_first_party = ["menukit"]
+
+[tool.deptry.package_module_name_map]
+PySide6-Essentials = "PySide6"

@@ -49,7 +49,7 @@ def imported(path: Path) -> set[str]:
 class IndependenceTests(unittest.TestCase):
     def test_the_libraries_are_here(self) -> None:
         expected = {"arcadekit", "sketchkit", "sealbox", "arcadeshell", "savekit", "soundkit"}
-        expected |= {"recordkit"}
+        expected |= {"recordkit", "settingskit", "menukit"}
         self.assertTrue(expected <= set(LIBRARIES))
 
     def test_each_library_imports_only_what_it_declares(self) -> None:
@@ -59,6 +59,15 @@ class IndependenceTests(unittest.TestCase):
             for path in sorted((ROOT / library / "src").rglob("*.py")):
                 with self.subTest(path=path.relative_to(ROOT).as_posix()):
                     self.assertEqual(imported(path) - allowed, set())
+
+    def test_menukits_core_needs_no_toolkit(self) -> None:
+        """Only its back end (``menukit.qt``) imports Qt."""
+        source = ROOT / "menukit" / "src" / "menukit"
+        for path in sorted(source.rglob("*.py")):
+            if "qt" in path.relative_to(source).parts[:-1]:
+                continue
+            with self.subTest(path=path.name):
+                self.assertFalse(imported(path) & {"PySide6", "flet"})
 
     def test_sketchkits_core_needs_no_toolkit(self) -> None:
         """Only its back ends (``sketchkit.qt``, ``sketchkit.flet``) import Qt or Flet."""

@@ -1,0 +1,41 @@
+# menukit
+
+The screens around play: a title menu, a loading screen that takes as long as it's told,
+a settings screen. Drawn through `sketchkit` in a stage of the game's own units (1600 by
+900 by default), so they fit any window; no toolkit in the core. Needs `sketchkit` and
+`settingskit`; `menukit[qt]` for the window.
+
+- `screen`: a `Screen` draws on a `Stage` and answers the clock, keys (by their names:
+  `"Up"`, `"Enter"`, `"Escape"`, `"W"`) and the pointer with a move: `Push(screen)`,
+  `Swap(screen)`, `Back()` or `Quit(status)`.
+- `flow.Flow`: the screens, one over another, from the first; it makes their moves.
+  `Back` from the last one quits.
+- `menu.Menu`: a title over a column of `Item` buttons. Arrows or W and S move, Enter or
+  Space presses, the pointer focuses and clicks; Escape makes its `leave` move.
+- `loading.Loading`: words (`Line`) over a bar, black behind, for `seconds`; then the move
+  `then()` gives. Its `pace` is `steady` or `fitful(seed)`, which stalls and lurches.
+- `options.OptionsScreen`: a `settingskit` sheet's settings as rows (arrows or clicks
+  step them), then a game's `extra` buttons, then Back.
+- `look`: the headings and buttons they draw, in the theme's colours.
+- `qt.view.FlowView`, `qt.window.FlowWindow` and `qt.window.run`: a flow in a Qt widget,
+  ticked about 60 times a second, as a game's whole window.
+
+```python
+from menukit.flow import Flow
+from menukit.loading import Line, Loading, fitful
+from menukit.menu import Item, Menu
+from menukit.screen import Quit, Swap
+from menukit.qt.window import FlowWindow, run
+
+title = Menu("My Game", (Item("Play", start), Item("Quit", Quit)), leave=Quit())
+flow = Flow(
+    Loading((Line("Loading", 80, bold=True),), 3.0, lambda: Swap(title), pace=fitful(seed=1))
+)
+raise SystemExit(run("My Game", lambda: FlowWindow("My Game", flow, DARK)))
+```
+
+A Flet back end, for the phone, would sit beside `qt/` as `flet/`: the screens need no
+change.
+
+Install for development: `python -m pip install -e menukit[qt]`. Tests:
+`python -m pytest menukit/tests`.

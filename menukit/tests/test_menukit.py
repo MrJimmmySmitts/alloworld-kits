@@ -1,0 +1,249 @@
+"""Tests for menukit's screens and their flow, drawn on a sketch that takes notes."""
+
+from __future__ import annotations
+
+import itertools
+import sys
+import unittest
+from pathlib import Path
+
+from menukit.flow import Flow
+from menukit.loading import Line, Loading, fitful, steady
+from menukit.menu import Item, Menu
+from menukit.options import OptionsScreen
+from menukit.screen import Back, Box, Push, Quit, Screen, Stage, Swap
+from settingskit.options import Choice, Steps, Toggle
+from settingskit.sheet import Sheet
+from sketchkit.sketch import XY
+
+sys.path.insert(0, str(Path(__file__).parent))
+from menu_sketches import Notes
+
+STAGE = Stage()
+SHEET = Sheet("toy", (Choice("theme", "Theme", ("Dark", "Light")), Toggle("full", "Full"),
+                      Steps("music", "Music", 0, 100, 10, 50, "%")))  # fmt: skip
+
+
+def middle(box: Box, across: float = 0.5) -> XY:
+    return XY(box.x + box.width * across, box.centre_y)
+
+
+class FlowTests(unittest.TestCase):
+    def test_moves_push_swap_go_back_and_quit(self) -> None:
+        first, second, third = Screen(), Screen(), Screen()
+        flow = Flow(first)
+        flow.apply(Push(second))
+        flow.apply(Swap(third))
+        self.assertEqual(flow.stack, [first, third])
+        flow.apply(Back())
+        self.assertIs(flow.screen, first)
+        flow.apply(None)
+        flow.apply(Quit(3))
+        self.assertEqual((flow.finished, flow.status), (True, 3))
+        flow.apply(Push(second))  # nothing more, once quit
+        self.assertIs(flow.screen, first)
+
+    def test_back_from_the_last_screen_quits(self) -> None:
+        flow = Flow(Screen())
+        flow.apply(Back())
+        self.assertEqual(flow.status, 0)
+
+    def test_a_plain_screen_does_nothing(self) -> None:
+        flow = Flow(Screen())
+        flow.tick(1.0)
+        flow.key("Enter")
+        flow.point(XY(1, 1))
+        flow.press(XY(1, 1))
+        notes = Notes()
+        flow.draw(notes)
+        self.assertEqual((flow.finished, notes.marks), (False, []))
+
+    def test_a_finished_flow_answers_nothing(self) -> None:
+        pressed: list[str] = []
+
+        def go() -> None:
+            pressed.append("go")
+
+        menu = Menu("T", (Item("Go", go),))
+        flow = Flow(menu)
+        flow.apply(Quit())
+        flow.key("Enter")
+        flow.press(middle(menu.boxes(STAGE)[0]))
+        flow.tick(1.0)
+        flow.point(XY(0, 0))
+        self.assertEqual(pressed, [])
+
+
+class MenuTests(unittest.TestCase):
+    def make(self) -> tuple[Menu, list[str]]:
+        pressed: list[str] = []
+
+        def press(name: str) -> Quit:
+            pressed.append(name)
+            return Quit()
+
+        items = (Item("Play", lambda: press("play")), Item("Locked", lambda: None, False),
+                 Item("Quit", lambda: press("quit")))  # fmt: skip
+        return Menu("Title", items, subtitle="Sub", leave=Quit(2)), pressed
+
+    def test_it_draws_the_title_and_buttons(self) -> None:
+        menu, _ = self.make()
+        notes = Notes()
+        menu.draw(notes, STAGE)
+        self.assertEqual(notes.words, ["Title", "Sub", "Play", "Locked", "Quit"])
+
+    def test_keys_skip_what_cant_be_pressed(self) -> None:
+        menu, pressed = self.make()
+        self.assertIsNone(menu.key("Down"))
+        self.assertEqual(menu.focus, 2)
+        menu.key("Down")
+        self.assertEqual(menu.focus, 0)
+        menu.key("Up")
+        self.assertEqual(menu.key("Enter"), Quit())
+        self.assertEqual(pressed, ["quit"])
+        self.assertEqual(menu.key("Escape"), Quit(2))
+        self.assertIsNone(menu.key("Q"))
+
+    def test_the_pointer_focuses_and_clicks(self) -> None:
+        menu, pressed = self.make()
+        boxes = menu.boxes(STAGE)
+        menu.point(middle(boxes[2]), STAGE)
+        self.assertEqual(menu.focus, 2)
+        menu.point(middle(boxes[1]), STAGE)  # locked: the focus stays
+        self.assertEqual(menu.focus, 2)
+        self.assertIsNone(menu.press(XY(1, 1), STAGE))
+        self.assertIsNone(menu.press(middle(boxes[1]), STAGE))
+        self.assertEqual(menu.press(middle(boxes[0]), STAGE), Quit())
+        self.assertEqual(pressed, ["play"])
+
+    def test_the_buttons_sit_on_the_stage(self) -> None:
+        menu, _ = self.make()
+        for box in menu.boxes(STAGE):
+            self.assertTrue(box.y > 0 and box.y + box.height < STAGE.height)
+
+    def test_escape_goes_back_by_default_and_a_menu_needs_a_button(self) -> None:
+        self.assertEqual(Menu("T", (Item("A", lambda: None),)).key("Escape"), Back())
+        with self.assertRaises(ValueError):
+            Menu("T", (Item("A", lambda: None, False),))
+
+
+class LoadingTests(unittest.TestCase):
+    def test_it_takes_its_time_then_moves_on_once(self) -> None:
+        after = Screen()
+        loading = Loading((Line("Game Loading", 80, bold=True), Line("Go away")), 3.0,
+                          lambda: Swap(after))  # fmt: skip
+        flow = Flow(loading)
+        for _ in range(29):
+            flow.tick(0.1)
+        self.assertIs(flow.screen, loading)
+        self.assertAlmostEqual(loading.progress, 29 / 30)
+        flow.key("Enter")  # keys don't hurry it
+        flow.press(XY(800, 450))
+        self.assertIs(flow.screen, loading)
+        flow.tick(0.2)
+        self.assertIs(flow.screen, after)
+        self.assertIsNone(loading.tick(1.0))
+
+    def test_it_draws_its_words_and_the_bar_on_black(self) -> None:
+        loading = Loading((Line("Game Loading"), Line("Leave")), 2.0, Back)
+        loading.tick(1.0)
+        notes = Notes()
+        loading.draw(notes, STAGE)
+        self.assertEqual(notes.words, ["Game Loading", "Leave"])
+        boxes = [what for kind, what in notes.marks if kind == "box"]
+        self.assertEqual(boxes, [(900, notes.colours.track), (450, notes.colours.primary)])
+        self.assertEqual(loading.backdrop, "#000000")
+
+    def test_no_bar_and_no_time(self) -> None:
+        notes = Notes()
+        Loading((Line("Hi"),), 1.0, Back, bar=False).draw(notes, STAGE)
+        self.assertEqual(notes.marks, [("text", "Hi")])
+        with self.assertRaises(ValueError):
+            Loading((), 0, Back)
+
+    def test_a_steady_pace(self) -> None:
+        self.assertEqual([steady(n) for n in (-1, 0.25, 2)], [0.0, 0.25, 1.0])
+
+    def test_a_fitful_pace_lurches_only_forward_and_ends_full(self) -> None:
+        pace = fitful(7)
+        shares = [pace(n / 200) for n in range(201)]
+        self.assertEqual(shares, sorted(shares))
+        self.assertEqual((shares[0], shares[-1]), (0.0, 1.0))
+        self.assertLess(max(shares[:-1]), 1.0)
+        self.assertGreater(len(set(shares)), 10)
+        flats = sum(1 for a, b in itertools.pairwise(shares) if a == b)
+        self.assertGreater(flats, 50)  # it stalls
+        self.assertEqual(shares, [fitful(7)(n / 200) for n in range(201)])
+
+
+class OptionsTests(unittest.TestCase):
+    def make(self) -> tuple[OptionsScreen, list[str]]:
+        pressed: list[str] = []
+        settings = SHEET.defaults()
+
+        def reset() -> None:
+            pressed.append("reset")
+            settings.reset()
+
+        extra = (Item("Reset", reset),
+                 Item("Hidden", lambda: Quit(), False))  # fmt: skip
+        return OptionsScreen("Settings", settings, extra=extra), pressed
+
+    def test_it_draws_each_setting_and_the_buttons(self) -> None:
+        screen, _ = self.make()
+        notes = Notes()
+        screen.draw(notes, STAGE)
+        self.assertEqual(notes.words, ["Settings", "Theme", "‹  Dark  ›", "Full",
+                                       "‹  Off  ›", "Music", "‹  50%  ›", "Reset", "Hidden",
+                                       "Back"])  # fmt: skip
+
+    def test_arrows_change_the_focused_setting(self) -> None:
+        screen, _ = self.make()
+        settings = screen.settings
+        screen.key("Right")
+        self.assertEqual(settings["theme"], "Light")
+        screen.key("Down")
+        screen.key("Enter")
+        self.assertTrue(settings["full"])
+        screen.key("S")
+        screen.key("A")
+        self.assertEqual(settings["music"], 40)
+        self.assertIsNone(screen.key("Q"))
+
+    def test_buttons_press_and_escape_goes_back(self) -> None:
+        screen, pressed = self.make()
+        screen.key("Up")
+        self.assertEqual(screen.key("Enter"), Back())
+        screen.key("Up")
+        self.assertIsNone(screen.key("Enter"))  # Hidden can't be pressed
+        screen.key("Up")
+        screen.key("Space")
+        screen.key("Left")  # not a setting: nothing to step
+        self.assertEqual(pressed, ["reset"])
+        self.assertEqual(screen.settings.values, SHEET.defaults().values)
+        self.assertEqual(screen.key("Escape"), Back())
+
+    def test_clicks_step_a_value_back_or_on(self) -> None:
+        screen, _ = self.make()
+        music = screen.boxes(STAGE)[2]
+        screen.press(middle(music, 0.6), STAGE)
+        self.assertEqual(screen.settings["music"], 40)
+        screen.press(middle(music, 0.9), STAGE)
+        screen.press(middle(music, 0.9), STAGE)
+        self.assertEqual(screen.settings["music"], 60)
+        screen.press(middle(music, 0.2), STAGE)  # the label: focus only
+        self.assertEqual((screen.settings["music"], screen.focus), (60, 2))
+        self.assertIsNone(screen.press(XY(1, 1), STAGE))
+        back = screen.boxes(STAGE)[-1]
+        screen.point(middle(back), STAGE)
+        self.assertEqual(screen.focus, screen.count - 1)
+        screen.point(XY(1, 1), STAGE)
+        self.assertEqual(screen.press(middle(back), STAGE), Back())
+
+    def test_every_row_and_button_is_on_the_stage(self) -> None:
+        screen, _ = self.make()
+        self.assertLess(screen.boxes(STAGE)[-1].y + 84, STAGE.height)
+
+
+if __name__ == "__main__":
+    unittest.main()
