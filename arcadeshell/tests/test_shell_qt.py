@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import unittest
 from typing import Any
@@ -142,8 +143,21 @@ class QtTests(unittest.TestCase):
         self.key(Qt.Key.Key_Right)
         self.page.bar.pause.click()
         self.assertEqual(self.page.bar.pause.text(), "Carry on")
+        self.assertEqual(self.page.bar.again.text(), "New game")
+        self.page.play(dataclasses.replace(spec(), new_label="New run"), seed=3)
+        self.assertEqual(self.page.bar.again.text(), "New run", "the spec's own label")
         QTest.keyClick(self.page, Qt.Key.Key_Escape)
         self.assertEqual(self.left, [True])
+
+    def test_the_pause_button_pressed_with_the_mouse_stays_paused(self) -> None:
+        self.page.activateWindow()
+        self.view.setFocus()
+        self.key(Qt.Key.Key_Right)
+        QTest.mouseClick(self.page.bar.pause, Qt.MouseButton.LeftButton)
+        self.assertTrue(self.view.paused, "paused, not paused and carried on in one click")
+        self.assertTrue(self.view.hasFocus(), "the keys still reach the game: Space carries on")
+        QTest.mouseClick(self.page.bar.pause, Qt.MouseButton.LeftButton)
+        self.assertFalse(self.view.paused)
 
     def test_a_click_reaches_the_game_and_a_paused_one_carries_on(self) -> None:
         middle = self.view.rect().center()

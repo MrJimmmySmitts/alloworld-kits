@@ -98,6 +98,7 @@ class GamePage(QWidget):
         self.controls.setText(f"{spec.controls}  ·  Space pauses  ·  Esc goes back".lstrip(" ·"))
         status = spec.status_caption if spec.status is not None else None
         self.bar.set_captions(spec.counter, timed=spec.timed, status=status)
+        self.bar.again.setText(spec.new_label)
         variant = spec.variant_or_first(self.host.variant(spec))
         self.bar.set_variants(spec.variants, variant, self.pick, spec.modes)
         self.view.load(spec, seed, variant, self.host.player(spec))
