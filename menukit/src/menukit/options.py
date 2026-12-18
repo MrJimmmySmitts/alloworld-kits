@@ -4,6 +4,10 @@ Up and Down move between the rows; Left and Right (or A and D) step the focused 
 back and on, and Enter or Space steps it on. A click on a value's left half steps it back,
 on its right half on. Under the settings come the screen's own :class:`~menukit.menu.Item`
 buttons (a game's ``extra`` ones, then Back), which Enter presses. Escape goes back.
+
+A game can stretch a setting by overriding :meth:`OptionsScreen.step` (every change goes
+through it, and it may answer with a move) and :meth:`OptionsScreen.shown` (every value
+drawn comes from it).
 """
 
 from __future__ import annotations
@@ -76,7 +80,7 @@ class OptionsScreen(Screen):
             label = self.settings.sheet.option(key).label
             sketch.text(box.x + box.width * 0.28, box.centre_y, label,
                         colour=colours.text, points=points)  # fmt: skip
-            value = f"‹  {self.settings.shown(key)}  ›"
+            value = f"‹  {self.shown(key)}  ›"
             sketch.text(box.x + box.width * 0.74, box.centre_y, value,
                         colour=colours.primary if focused else colours.muted,
                         points=points, bold=focused)  # fmt: skip
@@ -84,6 +88,18 @@ class OptionsScreen(Screen):
             index = len(self.keys) + offset
             look.button(sketch, boxes[index], item.label, focused=index == self.focus,
                         enabled=item.enabled)  # fmt: skip
+
+    def step(self, key: str, by: int) -> Move | None:
+        """Step the setting ``key`` by ``by`` (-1 back, 1 on); every change comes here.
+
+        A game may override it to stretch a setting, and answer with a move.
+        """
+        self.settings.step(key, by)
+        return None
+
+    def shown(self, key: str) -> str:
+        """Return the setting ``key``'s value as drawn; a game may override it."""
+        return self.settings.shown(key)
 
     def key(self, name: str) -> Move | None:
         """Move between rows, step the focused setting, press a button, or go back."""
@@ -93,14 +109,13 @@ class OptionsScreen(Screen):
         elif name in DOWN:
             self.focus = (self.focus + 1) % self.count
         elif name in LEFT and on_row:
-            self.settings.step(self.keys[self.focus], -1)
+            return self.step(self.keys[self.focus], -1)
         elif name in RIGHT and on_row:
-            self.settings.step(self.keys[self.focus], 1)
+            return self.step(self.keys[self.focus], 1)
         elif name in CHOOSE:
             if on_row:
-                self.settings.step(self.keys[self.focus], 1)
-            else:
-                return self._press(self.focus)
+                return self.step(self.keys[self.focus], 1)
+            return self._press(self.focus)
         elif name in LEAVE:
             return Back()
         return None
@@ -133,5 +148,5 @@ class OptionsScreen(Screen):
         value_from = box.x + box.width * 0.5
         if at.x >= value_from:
             by = -1 if at.x < box.x + box.width * 0.74 else 1
-            self.settings.step(self.keys[index], by)
+            return self.step(self.keys[index], by)
         return None
