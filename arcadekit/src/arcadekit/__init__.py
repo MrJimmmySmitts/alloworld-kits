@@ -20,6 +20,8 @@
   and hunt by sight, searching where the target was last seen.
 * :mod:`arcadekit.floors` - a floor of rooms joined by doors (in a row, or grown at
   random), and a crawl through it, each room's doors shut until it's cleared.
+* :mod:`arcadekit.interactables` - chests, levers and pressure plates, locked or not,
+  linked to the targets they power.
 * :mod:`arcadekit.effects` - timed effects (buffs, shields, stuns) counted in steps,
   some with charges to use.
 
