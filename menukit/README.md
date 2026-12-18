@@ -47,8 +47,9 @@ flow = Flow(
 raise SystemExit(run("My Game", lambda: FlowWindow("My Game", flow, DARK)))
 ```
 
-A Flet back end, for the phone, would sit beside `qt/` as `flet/`: the screens need no
-change.
+- `flet.view.FlowView`: the same on a Flet canvas, for the phone. Its clock runs on the
+  page's event loop; taps, the hovering pointer and keys reach the flow, and only what
+  changed is sent (sketchkit's shape cache). The screens need no change.
 
-Install for development: `python -m pip install -e menukit[qt]`. Tests:
+Install for development: `python -m pip install -e menukit[qt,flet]`. Tests:
 `python -m pytest menukit/tests`.
