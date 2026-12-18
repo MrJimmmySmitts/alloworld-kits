@@ -9,6 +9,7 @@
 -e ./soundkit[flet]
 -e ./settingskit
 -e ./menukit[qt]
+-e ./glitchkit
 flet==1.1.4
 pytest==9.0.3
 ruff==0.17.6

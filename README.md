@@ -15,6 +15,7 @@ README and tests, and none imports any app.
 | [`recordkit`](recordkit) | A game's records: a top 10 for each board (a size, a mode), by fastest win or highest score, kept in a save and checked when read; notes toward leaderboards | `savekit` |
 | [`settingskit`](settingskit) | A game's settings: switches, choices and stepped numbers, each checked, kept in a file beside the save and written as they change | `savekit` |
 | [`menukit`](menukit) | The screens around play: title menus, loading screens that take as long as they're told, and a settings screen over `settingskit`, drawn through `sketchkit`; a window for them with Qt | `sketchkit`, `settingskit`; `[qt]` for the window |
+| [`glitchkit`](glitchkit) | Breaks a game stages on purpose: fixed-size numbers that wrap round and say they overflowed, a player's typed number read safely, and a meter for button spam | none |
 | [`soundkit`](soundkit) | Sound effects: notes made into WAV files, a volume for players without one, a player for the desktop and (`[flet]`) the phone | nothing; `[flet]` for the phone |
 
 They came from Number Go Up's `libs/` folder (2026-12-08), with their history.
