@@ -51,6 +51,7 @@ class Control(Enum):
     DOWN = "down"
     ACTION = "action"  # the main button: launch, flip, reveal
     ALT = "alt"  # the second button: flag, the other flipper
+    USE = "use"  # to use what's at hand: open a chest, pull a lever, talk
 
 
 class Stick(Enum):

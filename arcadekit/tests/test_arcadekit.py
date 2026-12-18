@@ -77,6 +77,16 @@ class CoreTests(unittest.TestCase):
              ("release", Control.RIGHT), ("release", Control.ACTION)],
         )  # fmt: skip
 
+    def test_use_is_held_let_go_and_replayed_like_the_others(self) -> None:
+        live = Drift(5)
+        live.press(Control.USE)
+        self.assertTrue(live.held(Control.USE))
+        live.step()
+        live.let_go()
+        self.assertFalse(live.held(Control.USE))
+        again = replay(Drift, 5, live.inputs, live.ticks)
+        self.assertEqual([i.control for i in again.inputs], [Control.USE, Control.USE])
+
     def test_a_game_over_takes_no_more_input(self) -> None:
         game = Drift(1)
         game.press(Control.ACTION)
