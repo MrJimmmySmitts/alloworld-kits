@@ -14,7 +14,7 @@ sketch only mirrors, so a map that does either is refused.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Container, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -156,13 +156,17 @@ def draw_layer(
     top: float = 0.0,
     unit: float = 1.0,
     smooth: bool = False,
+    skip: Container[tuple[int, int]] = (),
 ) -> None:
     """Draw ``layer``, ``seconds`` into its animations, with its top left at ``left``, ``top``.
 
     ``unit`` is the size of one tile in the game's units (1: the game's units are tiles).
-    The tiles are drawn crisp, or smoothed if ``smooth``.
+    The tiles are drawn crisp, or smoothed if ``smooth``. Cells in ``skip`` (column, row)
+    are left out: a wall's tiles where a door stands open, say.
     """
     for column, row, tile in layer.cells():
+        if (column, row) in skip:
+            continue
         x, y = left + column * unit, top + row * unit
         sketch.sprite(tile.frame_at(seconds), x, y, unit, unit, flip=tile.flip, smooth=smooth)
 
