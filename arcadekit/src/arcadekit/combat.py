@@ -1,0 +1,201 @@
+"""Fights: what can be hurt, hits that knock back, and a melee arc (no toolkit).
+
+Anything that can be hurt is a :class:`Fighter`: a ball to collide with, its health,
+its team (a hit never lands on its own side), its timed effects (:mod:`arcadekit.effects`)
+and a push that knocks it back and fades step by step.
+
+* :func:`hurt` lands a hit unless the fighter is guarded or already down; it can
+  then be guarded (nothing more lands for a moment) and stunned (it can't move of
+  its own accord).
+* :func:`heal` gives health back, up to the fighter's most.
+* :func:`moved` moves a fighter one step: its own way (unless stunned) plus its push,
+  through the walls (:func:`arcadekit.collide.move`).
+* :class:`Arc` is a melee swing: an arc ahead of the attacker that hits each fighter
+  in it once.
+
+Times are in seconds and speeds in units a second; they're counted in the game's
+fixed steps, so a fight replays exactly.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from enum import Enum
+
+from arcadekit.collide import Ball, Solid, move
+from arcadekit.core import per_step, steps
+from arcadekit.effects import Effects
+from arcadekit.vector import Vec
+
+PUSH_FADE = 0.93
+"""What's left of a push after each step: a push carries about 14 steps' worth of itself."""
+STILL = 1e-3
+"""A push slower than this (units a step) is over."""
+
+
+class Status(Enum):
+    """The timed effects a hit leaves."""
+
+    GUARD = "guarded"  # just hurt: nothing more lands for a moment
+    STUNNED = "stunned"  # knocked back: it can't move of its own accord
+
+
+@dataclass
+class Fighter:
+    """Something that can be hurt: where it is, its health and its side.
+
+    ``most`` is the health it can be healed to (0: as much as it starts with).
+    ``team`` says whose side it's on: hits from its own team never land.
+    """
+
+    body: Ball
+    health: int
+    team: str = ""
+    most: int = 0
+    effects: Effects[Status] = field(default_factory=Effects)
+    push: Vec = field(default_factory=Vec)  # units a step, fading
+
+    def __post_init__(self) -> None:
+        """Take the health it starts with as its most, unless a most was given."""
+        if self.most <= 0:
+            self.most = self.health
+
+    @property
+    def alive(self) -> bool:
+        """Return whether it has health left."""
+        return self.health > 0
+
+    @property
+    def stunned(self) -> bool:
+        """Return whether it's knocked back, out of its own control."""
+        return self.effects.on(Status.STUNNED)
+
+    @property
+    def guarded(self) -> bool:
+        """Return whether hits can't land on it for now."""
+        return self.effects.on(Status.GUARD)
+
+
+def hurt(
+    fighter: Fighter,
+    damage: int,
+    push: Vec | None = None,
+    *,
+    guard: float = 0.0,
+    stun: float = 0.0,
+) -> bool:
+    """Land a hit of ``damage`` on ``fighter``, knocking it by ``push``; return whether it did.
+
+    ``push`` is in units a step (:func:`~arcadekit.core.per_step` of a speed). A
+    guarded fighter, or one already down, takes nothing. After a hit it's guarded
+    for ``guard`` seconds and stunned for ``stun``.
+    """
+    if not fighter.alive or fighter.guarded:
+        return False
+    fighter.health = max(fighter.health - damage, 0)
+    fighter.push = push if push is not None else Vec()
+    if guard > 0:
+        fighter.effects.start(Status.GUARD, steps(guard))
+    if stun > 0:
+        fighter.effects.start(Status.STUNNED, steps(stun))
+    return True
+
+
+def heal(fighter: Fighter, amount: int) -> int:
+    """Give ``fighter`` up to ``amount`` health back, no more than its most; return what it got."""
+    if not fighter.alive:
+        return 0
+    gained = max(min(amount, fighter.most - fighter.health), 0)
+    fighter.health += gained
+    return gained
+
+
+def moved(fighter: Fighter, own: Vec, solids: Iterable[Solid]) -> None:
+    """Move ``fighter`` a step by ``own`` (units a step; ignored while stunned) plus its push."""
+    fighter.body.velocity = (Vec() if fighter.stunned else own) + fighter.push
+    move(fighter.body, solids)
+    fighter.body.velocity = Vec()
+    fighter.push = fighter.push * PUSH_FADE
+    if fighter.push.length < STILL:
+        fighter.push = Vec()
+
+
+@dataclass
+class Arc:
+    """A melee swing: an arc ``reach`` from the attacker, ``half_angle`` (radians) each side.
+
+    It lasts ``steps_left`` steps (count them down with :meth:`tick`) and hits each
+    fighter in it once (:meth:`strike`).
+    """
+
+    way: Vec  # length 1
+    reach: float
+    half_angle: float
+    steps_left: int
+    damage: int
+    push: float  # how hard it knocks, in units a step
+    struck: set[int] = field(default_factory=set)  # the fighters hit, by id()
+
+    @classmethod
+    def swung(
+        cls, way: Vec, *, reach: float, degrees: float, seconds: float, damage: int, push: float
+    ) -> Arc:
+        """Return an arc swung ``way`` (any length), ``degrees`` wide.
+
+        It lasts ``seconds`` and knocks what it hits ``push`` units a second.
+        """
+        return cls(
+            way.normalised(),
+            reach,
+            math.radians(degrees) / 2,
+            steps(seconds),
+            damage,
+            per_step(push),
+        )
+
+    @property
+    def over(self) -> bool:
+        """Return whether the swing has ended."""
+        return self.steps_left <= 0
+
+    def tick(self) -> None:
+        """Count the swing down a step."""
+        self.steps_left -= 1
+
+    def reaches(self, origin: Vec, spot: Vec, radius: float) -> bool:
+        """Return whether the arc from ``origin`` reaches something ``radius`` round ``spot``."""
+        offset = spot - origin
+        if offset.length > self.reach + radius:
+            return False
+        if offset.length <= radius:
+            return True
+        return offset.normalised().dot(self.way) >= math.cos(self.half_angle)
+
+    def strike(
+        self,
+        origin: Vec,
+        fighters: Iterable[Fighter],
+        *,
+        team: str = "",
+        guard: float = 0.0,
+        stun: float = 0.0,
+    ) -> list[Fighter]:
+        """Hit each fighter in the arc from ``origin`` not yet struck, but not ``team``'s.
+
+        Returns the fighters it landed on (a guarded one counts as struck, but not hit).
+        """
+        landed = []
+        for fighter in fighters:
+            body = fighter.body
+            if id(fighter) in self.struck or not fighter.alive:
+                continue
+            if team and fighter.team == team:
+                continue
+            if not self.reaches(origin, body.position, body.radius):
+                continue
+            self.struck.add(id(fighter))
+            if hurt(fighter, self.damage, self.way * self.push, guard=guard, stun=stun):
+                landed.append(fighter)
+        return landed
