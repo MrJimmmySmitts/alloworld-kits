@@ -103,6 +103,14 @@ class TiledTests(unittest.TestCase):
         draw_layer(sketch, self.map.layer("walls"), smooth=True)  # type: ignore[arg-type]
         self.assertEqual(sketch.smoothed[-3:], [True] * 3)
 
+    def test_cells_can_be_left_out(self) -> None:
+        from sketchkit.tiled import draw_layer
+
+        sketch = Recorder()
+        draw_layer(sketch, self.map.layer("floor"), skip={(1, 0), (2, 1)})  # type: ignore[arg-type]
+        places = [(x, y) for _frame, x, y, _w, _h, _flip in sketch.sprites]
+        self.assertEqual(places, [(0.0, 0.0), (2.0, 0.0), (0.0, 1.0)])
+
     def test_a_missing_or_broken_map_or_unknown_layer_is_refused(self) -> None:
         from sketchkit.tiled import read_map
 
