@@ -9,6 +9,8 @@ The core has no dependencies:
 * :mod:`sketchkit.camera` - a zoomable, movable view of a big game.
 * :mod:`sketchkit.sprites` - frames on a sprite sheet and animations, read from
   Aseprite's or TexturePacker's JSON, a grid of cells, or a tile list.
+* :mod:`sketchkit.hud` - a heads-up display: gauges, pips, tallies, key prompts and a
+  minimap of the rooms seen.
 
 Back ends, each needing its toolkit (``sketchkit[qt]``, ``sketchkit[flet]``):
 

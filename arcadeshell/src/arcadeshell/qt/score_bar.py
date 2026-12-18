@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
@@ -72,6 +73,10 @@ class ScoreBar(QFrame):
         set_kind(self.again, kind="primary", size="small")
         self.again.setToolTip("Start again (Enter, once a game is over)")
         row.addWidget(self.again)
+        for button in (self.map, self.pause, self.again):
+            # Clicked, they leave the keys with the game: taking them would pause it
+            # (it pauses when it loses them), and Pause would then carry it on at once.
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
     @staticmethod
     def _figure(row: QHBoxLayout, caption: str) -> tuple[QLabel, QLabel]:
