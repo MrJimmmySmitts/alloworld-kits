@@ -10,6 +10,16 @@ a settings screen. Drawn through `sketchkit` in a stage of the game's own units 
   `Swap(screen)`, `Back()` or `Quit(status)`.
 - `flow.Flow`: the screens, one over another, from the first; it makes their moves.
   `Back` from the last one quits.
+- **The safety net** (`flow`, `faults`, `recovery`): every call into a screen is guarded.
+  A failure nobody planned becomes a `Fault` (where, which screen, what, the traceback),
+  goes to the flow's `faulted` (a `FaultLog` appends it to `crashes.log`, kept short, and
+  never raises), and a recovery screen takes the failed one's place (`recovery()`, or the
+  game's own `recover`). Too many faults at once, or a recovery screen that fails too, and
+  the flow quits cleanly with status 70. `Flow.report` takes errors from outside any screen.
+- **Sane input**: ticks are 0 to 0.25 seconds (never negative or infinite); at most 24 keys
+  and clicks reach a screen between ticks (the rest counted in `Flow.dropped`); points off
+  in infinity and odd key names are ignored; at most 64 screens stack up. A `Reset(screen)`
+  move clears every screen away (a checkpoint).
 - `menu.Menu`: a title over a column of `Item` buttons. Arrows or W and S move, Enter or
   Space presses, the pointer focuses and clicks; Escape makes its `leave` move.
 - `loading.Loading`: words (`Line`) over a bar, black behind, for `seconds`; then the move
@@ -18,7 +28,8 @@ a settings screen. Drawn through `sketchkit` in a stage of the game's own units 
   step them), then a game's `extra` buttons, then Back.
 - `look`: the headings and buttons they draw, in the theme's colours.
 - `qt.view.FlowView`, `qt.window.FlowWindow` and `qt.window.run`: a flow in a Qt widget,
-  ticked about 60 times a second, as a game's whole window.
+  ticked about 60 times a second, as a game's whole window. `run` also sends errors Qt and
+  threads would only print to the flow (`qt.faults`).
 
 ```python
 from menukit.flow import Flow

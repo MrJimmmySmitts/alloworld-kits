@@ -15,16 +15,31 @@ SUBTITLE = 34.0
 LABEL = 34.0
 """A button's words."""
 CORNER = 18.0
+CHARACTER_WIDTH = 0.62
+"""A character's width, as a share of its height, allowed when fitting words (bold)."""
+
+
+def fitted(words: str, size: float, width: float) -> float:
+    """Return ``size``, or smaller, so ``words`` at that height fit across ``width`` units.
+
+    A sketch can't measure text, so this allows :data:`CHARACTER_WIDTH` of the height for
+    each character: a little more than a bold sans face takes, so it errs on the small side.
+    """
+    return min(size, width / max(len(words), 1) / CHARACTER_WIDTH)
 
 
 def heading(sketch: Sketch, stage: Stage, title: str, subtitle: str, top: float) -> None:
-    """Write ``title`` large across the stage at ``top``, and ``subtitle`` under it."""
+    """Write ``title`` large across the stage at ``top``, and ``subtitle`` under it.
+
+    Each shrinks, if it's long, to fit nine tenths of the stage's width.
+    """
     colours = sketch.colours
+    room = stage.width * 0.9
     sketch.text(stage.middle, top, title, colour=colours.primary,
-                points=sketch.points(TITLE), bold=True)  # fmt: skip
+                points=sketch.points(fitted(title, TITLE, room)), bold=True)  # fmt: skip
     if subtitle:
         sketch.text(stage.middle, top + TITLE * 0.75 + SUBTITLE, subtitle, colour=colours.muted,
-                    points=sketch.points(SUBTITLE))  # fmt: skip
+                    points=sketch.points(fitted(subtitle, SUBTITLE, room)))  # fmt: skip
 
 
 def button(

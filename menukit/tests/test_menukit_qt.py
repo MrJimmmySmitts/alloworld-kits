@@ -20,7 +20,7 @@ except ImportError:  # the Qt back end is optional
 from menukit.flow import Flow
 from menukit.loading import Line, Loading
 from menukit.menu import Item, Menu
-from menukit.screen import Quit, Swap
+from menukit.screen import Quit, Screen, Swap
 
 sys.path.insert(0, str(Path(__file__).parent))
 from menu_sketches import THEME
@@ -62,7 +62,8 @@ class ViewTests(unittest.TestCase):
         view.resize(1600, 900)
         view.start()
         view._tick()
-        view.step(2.0)
+        for _ in range(8):
+            view.step(0.25)
         self.assertIsInstance(view.flow.screen, Menu)
         press = QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Down, Qt.KeyboardModifier.NoModifier)
         view.keyPressEvent(press)
@@ -128,6 +129,78 @@ class WindowTests(unittest.TestCase):
         self.assertTrue(made[-1].isFullScreen())
         for window in made:
             window.close()
+
+
+class Breaks(Screen):
+    def draw(self, sketch: object, stage: object) -> None:  # type: ignore[override]
+        raise ValueError("won't draw")
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class FaultHookTests(unittest.TestCase):
+    def setUp(self) -> None:
+        QApplication.instance() or QApplication([])
+
+    def test_errors_outside_a_screen_reach_the_flow(self) -> None:
+        import threading
+
+        from menukit.qt import faults
+        from menukit.qt.window import FlowWindow
+
+        heard: list[str] = []
+        flow = Flow(menu(), faulted=lambda fault: heard.append(fault.where))
+        window = FlowWindow("Toy", flow, THEME)
+        before = faults.install(window)
+        try:
+            error = KeyError("in a slot")
+            sys.excepthook(type(error), error, None)
+            worker = threading.Thread(target=lambda: 1 / 0, name="worker")
+            worker.start()
+            worker.join()
+        finally:
+            faults.uninstall(before)
+        self.assertEqual(heard, ["event", "thread worker"])
+        self.assertIs(sys.excepthook, before[0])
+        window.close()
+
+    def test_if_the_flow_cant_take_it_the_error_is_printed_as_before(self) -> None:
+        from menukit.qt import faults
+        from menukit.qt.window import FlowWindow
+
+        window = FlowWindow("Toy", Flow(menu()), THEME)
+        printed: list[type] = []
+        with mock.patch.object(sys, "excepthook", lambda kind, *_: printed.append(kind)):
+            before = faults.install(window)
+            with mock.patch.object(window.view.flow, "report", side_effect=RuntimeError):
+                sys.excepthook(ValueError, ValueError("x"), None)
+            faults.uninstall(before)
+        self.assertEqual(printed, [ValueError])
+        window.close()
+
+    def test_ctrl_c_still_ends_the_game(self) -> None:
+        from menukit.qt import faults
+        from menukit.qt.window import FlowWindow
+
+        window = FlowWindow("Toy", Flow(menu()), THEME)
+        printed: list[type] = []
+        with mock.patch.object(sys, "excepthook", lambda kind, *_: printed.append(kind)):
+            before = faults.install(window)
+            sys.excepthook(KeyboardInterrupt, KeyboardInterrupt(), None)
+            faults.uninstall(before)
+        self.assertEqual(printed, [KeyboardInterrupt])
+        self.assertEqual(window.view.flow.faults, [])
+        window.close()
+
+    def test_a_flow_that_gives_up_while_drawing_closes_the_window(self) -> None:
+        from menukit.flow import FAULT_STATUS
+        from menukit.qt.window import FlowWindow
+
+        window = FlowWindow("Toy", Flow(Breaks(), recover=lambda fault: Breaks()), THEME)
+        window.show()
+        window.view.grab()
+        QApplication.processEvents()
+        self.assertEqual(window.status, FAULT_STATUS)
+        self.assertFalse(window.isVisible())
 
 
 if __name__ == "__main__":

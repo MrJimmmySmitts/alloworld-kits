@@ -100,6 +100,13 @@ class Swap:
 
 
 @dataclass(frozen=True)
+class Reset:
+    """Clear every screen away and start again from ``screen`` (a checkpoint, a recovery)."""
+
+    screen: Screen
+
+
+@dataclass(frozen=True)
 class Back:
     """Go back to the screen underneath (from the last screen, quit)."""
 
@@ -111,5 +118,5 @@ class Quit:
     status: int = 0
 
 
-Move = Push | Swap | Back | Quit
+Move = Push | Swap | Reset | Back | Quit
 """What a screen asks its flow to do."""

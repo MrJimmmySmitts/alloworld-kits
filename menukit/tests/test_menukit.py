@@ -127,6 +127,16 @@ class MenuTests(unittest.TestCase):
             Menu("T", (Item("A", lambda: None, False),))
 
 
+class LookTests(unittest.TestCase):
+    def test_long_words_shrink_to_fit(self) -> None:
+        from menukit.look import CHARACTER_WIDTH, fitted
+
+        self.assertEqual(fitted("Short", 96, 1440), 96)
+        long = "Even the Sorcerer didn't plan for that."
+        self.assertLessEqual(fitted(long, 96, 1440) * CHARACTER_WIDTH * len(long), 1440)
+        self.assertEqual(fitted("", 40, 100), 40)
+
+
 class LoadingTests(unittest.TestCase):
     def test_it_takes_its_time_then_moves_on_once(self) -> None:
         after = Screen()

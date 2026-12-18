@@ -60,6 +60,7 @@ class FlowView(QWidget):
         self.clock.setInterval(TICK_MS)
         self.clock.timeout.connect(self._tick)
         self.since = QElapsedTimer()
+        self.done = False
 
     def start(self) -> None:
         """Start the clock and take the keyboard."""
@@ -86,11 +87,19 @@ class FlowView(QWidget):
         self._after()
 
     def _after(self) -> None:
+        """Stop and say so once the flow has finished, or show what changed."""
         if self.flow.finished:
+            if self.done:  # (heard once)
+                return
+            self.done = True
             self.stop()
             self.finished(self.flow.status or 0)
         else:
             self.update()
+
+    def after_fault(self) -> None:
+        """Show the recovery screen (or finish) after a fault reported from outside."""
+        QTimer.singleShot(0, self._after)
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Paint the backdrop edge to edge, then the screen on top."""
@@ -100,6 +109,8 @@ class FlowView(QWidget):
         painter.fillRect(self.rect(), QColor(backdrop))
         self.flow.draw(QtSketch(painter, self.fit(), self.colours))
         painter.end()
+        if self.flow.finished:  # gave up while drawing: finish once the paint is over
+            QTimer.singleShot(0, self._after)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
         """Hand the key to the flow by its name."""

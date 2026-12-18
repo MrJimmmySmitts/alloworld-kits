@@ -2,7 +2,8 @@
 
 :class:`FlowWindow` holds a :class:`~menukit.qt.view.FlowView`; when a screen quits, the
 window closes and :attr:`FlowWindow.status` holds the status. :func:`run` makes the Qt
-application, opens the window a game makes, and returns that status once it's closed.
+application, opens the window a game makes, sends errors no screen raised to its flow
+(:mod:`menukit.qt.faults`), and returns the status once it's closed.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from PySide6.QtGui import QCloseEvent, QShowEvent
 from PySide6.QtWidgets import QApplication, QMainWindow
 
 from menukit.flow import Flow
+from menukit.qt import faults
 from menukit.qt.view import FlowView
 from sketchkit.palette import Palette
 
@@ -76,5 +78,9 @@ def run(name: str, make: Callable[[], FlowWindow], *, full_screen: bool = False)
         window.showFullScreen()
     else:
         window.show()
-    qt.exec()
+    before = faults.install(window)
+    try:
+        qt.exec()
+    finally:
+        faults.uninstall(before)
     return window.status

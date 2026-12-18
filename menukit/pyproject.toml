@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "menukit"
-version = "0.1.0"
+version = "0.2.0"
 description = "A game's screens before and around play: title menus, timed loading screens and a settings screen, drawn through sketchkit, with a Qt (PySide6) back end."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
