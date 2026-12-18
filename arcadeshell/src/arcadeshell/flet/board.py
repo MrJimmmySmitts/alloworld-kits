@@ -190,7 +190,7 @@ class Board:
         if play.hidden:
             sketch.frame(0, 0, game.width, game.height)
         else:
-            self.spec.draw(sketch, game)
+            self.spec.drawing(too_far=play.too_far)(sketch, game)
         note = play.note()
         if note and play.camera is None:
             sketch.banner(note, game.width, self.spec.banner_at)

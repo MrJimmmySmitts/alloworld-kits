@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from datetime import UTC, datetime
+from typing import Any
 
 from shell_toy import Toy, spec
 
@@ -231,6 +232,30 @@ class PlayTests(unittest.TestCase):
         play.zoom(2.0, 62, 62)
         play.pan(-10, 0)
         self.assertGreater(play.fit().scale, before.scale)
+
+    def test_a_game_too_far_out_to_touch_is_drawn_its_distant_way(self) -> None:
+        def near(_sketch: Any, _game: Any) -> None: ...
+        def far(_sketch: Any, _game: Any) -> None: ...
+
+        zoomed = spec(zooms=True, draw=near, distant=far, look=lambda game: game.score)
+        play = sized(Play(zoomed, seed=1, touch=True))
+        play.fit()  # (it opens as far in as a finger needs)
+        self.assertFalse(play.too_far)
+        self.assertIs(zoomed.drawing(too_far=play.too_far), near)
+        before = play.look()
+        play.zoom(0.01, 62, 62)  # (all the way out: too small to tap)
+        self.assertTrue(play.too_far)
+        self.assertIs(zoomed.drawing(too_far=play.too_far), far)
+        self.assertNotEqual(play.look(), before, "the screens redraw as it crosses over")
+        self.assertIs(spec(zooms=True, draw=near).drawing(too_far=True), near, "none: as ever")
+        finger, mouse = sized(Play(zoomed, seed=1, touch=True)), sized(Play(zoomed, seed=1))
+        finger.fit()  # (opening at a finger's size)
+        mouse.fit()  # (and the mouse's)
+        finger.zoom(20 / TAPPABLE, 62, 62)
+        mouse.zoom(20 / CLICKABLE, 62, 62)  # (both at 20 pixels a unit)
+        self.assertEqual((finger.fit().scale, mouse.fit().scale), (20, 20))
+        self.assertEqual((finger.too_far, mouse.too_far), (True, False), "a mouse is finer")
+        self.assertFalse(sized(Play(spec(), seed=1)).too_far, "one that doesn't zoom never is")
 
     def test_what_the_game_draws_past_its_edge_goes_to_its_camera(self) -> None:
         camera = Play(spec(zooms=True, edge=0.5), seed=1).camera

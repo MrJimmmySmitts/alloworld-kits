@@ -18,6 +18,10 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   keyboard): the whole game in place of the play, the part in view outlined. A tap
   or click there centres the view on it and goes back to play; Back (Esc) goes back
   without moving. The clock runs on.
+- **Far out.** A game that `zooms` may say how it's drawn while it's zoomed out too
+  far to touch (`distant`): plainer, without the numbers and details a player can't
+  point at yet. Below a finger's size on the phone, or the mouse's on the desktop, the
+  screens draw it that way, and redraw as it crosses back.
 - `arcadeshell.play`: `Play`, one game being played, with no toolkit: its clock
   (fixed steps from real time), pausing, notes, and the player's input in pixels.
 - `arcadeshell.records`: the record to beat (`record_text`: the best on a recordkit

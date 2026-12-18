@@ -362,7 +362,8 @@ class GameView(QWidget):
                     0, 0, play.game.width, play.game.height
                 )
             else:
-                play.spec.draw(QtSketch(painter, fit, self.host.colours), play.game)
+                draw = play.spec.drawing(too_far=play.too_far)
+                draw(QtSketch(painter, fit, self.host.colours), play.game)
             note = play.note()
             if note:
                 self._banner(painter, note)
