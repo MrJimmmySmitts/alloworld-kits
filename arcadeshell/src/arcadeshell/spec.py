@@ -151,6 +151,9 @@ class GameSpec(Generic[G]):
     # A map of the whole, the part in view outlined: shown in place of the game (the Map
     # button), where a touch moves the view there. Drawn only while it's open.
     overview: Callable[[Sketch, G, tuple[float, float, float, float]], None] | None = None
+    # How a zooming game is drawn while it's zoomed out too far to touch (None: as ``draw``):
+    # plainer, say, without the numbers and details a player can't yet point at.
+    distant: Callable[[Sketch, G], None] | None = None
     # What the drawing shows: the screens redraw only when this changes (None: every frame).
     # Worth it for a game that is still between moves, such as a puzzle.
     look: Callable[[G], Hashable] | None = None
@@ -159,6 +162,10 @@ class GameSpec(Generic[G]):
     def ranking(self) -> Ranking:
         """Return how the game's records rank: by the fastest win if it's timed, else by score."""
         return Ranking.FASTEST if self.timed else Ranking.HIGHEST
+
+    def drawing(self, *, too_far: bool = False) -> Callable[[Sketch, G], None]:
+        """Return how the game is drawn: its ``distant`` way if ``too_far`` out to touch."""
+        return self.distant if too_far and self.distant is not None else self.draw
 
     def first_variant(self) -> str:
         """Return the variant a game starts at before one is picked (``""`` if none).

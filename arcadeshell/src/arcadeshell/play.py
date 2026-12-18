@@ -159,6 +159,11 @@ class Play:
         """Return whether the play is hidden (paused against the clock: no free thinking time)."""
         return self.paused and self.spec.timed
 
+    @property
+    def too_far(self) -> bool:
+        """Return whether it's zoomed out too far to touch (drawn the spec's ``distant`` way)."""
+        return self.camera is not None and not self.camera.tappable
+
     def look(self) -> Hashable | None:
         """Return all that decides what's drawn but its place, or None if the spec doesn't say.
 
@@ -166,7 +171,8 @@ class Play:
         """
         if self.spec.look is None:
             return None
-        return id(self.game), self.spec.look(self.game), self.hidden, self.note(), self.mapping
+        game = self.spec.look(self.game)
+        return id(self.game), game, self.hidden, self.note(), self.mapping, self.too_far
 
     def note(self) -> str:
         """Return what's written over the game: how to start, paused, over, or its own words."""
@@ -180,7 +186,7 @@ class Play:
             return ""
         if self.spec.says is not None and (words := self.spec.says(self.game)):
             return words  # (a lock that won't open, say: on screen, whatever the zoom)
-        if self.camera is not None and not self.camera.tappable:
+        if self.too_far:
             return self.words.zoom_in
         if self.spec.waiting(self.game):
             ready = self.spec.touch_ready if self.touch else None
@@ -294,7 +300,7 @@ class Play:
     def _point(self, x: float, y: float, *, alt: bool) -> None:
         if self.paused or not self.spec.taps:
             return
-        if self.camera is not None and not self.camera.tappable:
+        if self.too_far:
             return  # (too small to tap the right square)
         at = self.fit().to_game(x, y)
         self.game.point(at.x, at.y, alt=alt)
