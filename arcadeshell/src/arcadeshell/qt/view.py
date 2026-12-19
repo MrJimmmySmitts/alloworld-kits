@@ -124,6 +124,10 @@ class GameView(QWidget):
         self._sized()
         self._keys = qt_keys(spec.keys)
         self.setMouseTracking(spec.follows_mouse)
+        if spec.hides_cursor:
+            self.setCursor(Qt.CursorShape.BlankCursor)
+        else:
+            self.unsetCursor()
         self._clock.restart()
         self._timer.start(FRAME_MS)
         self.update()
@@ -189,6 +193,7 @@ class GameView(QWidget):
             super().keyPressEvent(event)
             return
         key = Qt.Key(event.key())
+        self._keys = self._current_keys()
         if key == qt_key(PAUSE_KEY):
             self.set_paused(not play.paused)
         elif key == qt_key(MAP_KEY) and play.has_map:
@@ -206,12 +211,26 @@ class GameView(QWidget):
             return
         event.accept()
 
+    def _current_keys(self) -> dict[Qt.Key, Any]:
+        """Return the keys as the spec has them now: its live ones (names Qt lacks left out)."""
+        assert self.play is not None
+        live = self.play.spec.live_keys
+        if live is None:
+            return self._keys
+        keys: dict[Qt.Key, Any] = {}
+        for name, control in live().items():
+            try:
+                keys[qt_key(name)] = control
+            except KeyError:
+                continue
+        return keys
+
     def keyReleaseEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
         """Let a mapped key go."""
         if self.play is None or event.isAutoRepeat():
             return
         key = Qt.Key(event.key())
-        if key in self._keys:
+        if key in self._keys:  # (as they were when it was pressed)
             self.play.release(self._keys[key])
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name

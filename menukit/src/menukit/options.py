@@ -5,6 +5,11 @@ back and on, and Enter or Space steps it on. A click on a value's left half step
 on its right half on. Under the settings come the screen's own :class:`~menukit.menu.Item`
 buttons (a game's ``extra`` ones, then Back), which Enter presses. Escape goes back.
 
+A key binding (settingskit's :class:`~settingskit.options.KeyBind`) is set by pressing it:
+Enter or a click on its row listens, and the next key pressed is bound (Escape stops
+listening and leaves it; a key in ``reserved`` isn't taken). A key bound elsewhere on the
+screen swaps: the other binding takes the one this had, so no key does two things.
+
 A game can stretch a setting by overriding :meth:`OptionsScreen.step` (every change goes
 through it, and it may answer with a move) and :meth:`OptionsScreen.shown` (every value
 drawn comes from it).
@@ -15,6 +20,7 @@ from __future__ import annotations
 from menukit import look
 from menukit.menu import BUTTON_HEIGHT, BUTTON_WIDTH, Item
 from menukit.screen import CHOOSE, DOWN, LEAVE, LEFT, RIGHT, UP, Back, Box, Move, Screen, Stage
+from settingskit.options import KeyBind
 from settingskit.sheet import Settings
 from sketchkit.sketch import Point, Sketch
 
@@ -36,15 +42,21 @@ class OptionsScreen(Screen):
         back_label: str = "Back",
         subtitle: str = "",
         backdrop: str | None = None,
+        reserved: frozenset[str] = frozenset(),
     ) -> None:
-        """Make the screen; changes go straight to ``settings`` (which may keep them)."""
+        """Make the screen; changes go straight to ``settings`` (which may keep them).
+
+        ``reserved`` are keys a binding can't take (the game's own, such as pause).
+        """
         self.title = title
         self.subtitle = subtitle
         self.settings = settings
         self.keys = tuple(option.key for option in settings.sheet)
         self.buttons = (*extra, Item(back_label, Back))
         self.backdrop = backdrop
+        self.reserved = reserved
         self.focus = 0
+        self.listening: str | None = None  # the binding the next key sets, if one is
 
     @property
     def count(self) -> int:
@@ -80,7 +92,10 @@ class OptionsScreen(Screen):
             label = self.settings.sheet.option(key).label
             sketch.text(box.x + box.width * 0.28, box.centre_y, label,
                         colour=colours.text, points=points)  # fmt: skip
-            value = f"‹  {self.shown(key)}  ›"
+            if self._binds(key):
+                value = "Press a key…" if key == self.listening else f"[  {self.shown(key)}  ]"
+            else:
+                value = f"‹  {self.shown(key)}  ›"
             sketch.text(box.x + box.width * 0.74, box.centre_y, value,
                         colour=colours.primary if focused else colours.muted,
                         points=points, bold=focused)  # fmt: skip
@@ -101,8 +116,32 @@ class OptionsScreen(Screen):
         """Return the setting ``key``'s value as drawn; a game may override it."""
         return self.settings.shown(key)
 
+    def bind(self, key: str, name: str) -> Move | None:
+        """Bind the key ``name`` to the binding ``key``, swapping with any it was bound to."""
+        settings = self.settings
+        old = settings[key]
+        for other in self.keys:
+            if other != key and self._binds(other) and settings[other] == name:
+                settings.set(other, old)
+        settings.set(key, name)
+        return None
+
+    def _binds(self, key: str) -> bool:
+        return isinstance(self.settings.sheet.option(key), KeyBind)
+
     def key(self, name: str) -> Move | None:
-        """Move between rows, step the focused setting, press a button, or go back."""
+        """Move between rows, step the focused setting, press a button, or go back.
+
+        While a binding listens, the key goes to it instead.
+        """
+        if self.listening is not None:
+            listening = self.listening
+            if name == "Escape":
+                self.listening = None
+            elif name not in self.reserved:
+                self.listening = None
+                return self.bind(listening, name)
+            return None
         on_row = self.focus < len(self.keys)
         if name in UP:
             self.focus = (self.focus - 1) % self.count
@@ -113,6 +152,9 @@ class OptionsScreen(Screen):
         elif name in RIGHT and on_row:
             return self.step(self.keys[self.focus], 1)
         elif name in CHOOSE:
+            if on_row and self._binds(self.keys[self.focus]):
+                self.listening = self.keys[self.focus]
+                return None
             if on_row:
                 return self.step(self.keys[self.focus], 1)
             return self._press(self.focus)
@@ -143,8 +185,12 @@ class OptionsScreen(Screen):
             return None
         index, box = over
         self.focus = index
+        self.listening = None
         if index >= len(self.keys):
             return self._press(index)
+        if self._binds(self.keys[index]):
+            self.listening = self.keys[index]
+            return None
         value_from = box.x + box.width * 0.5
         if at.x >= value_from:
             by = -1 if at.x < box.x + box.width * 0.74 else 1

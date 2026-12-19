@@ -8,7 +8,8 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
 - `arcadeshell.spec`: `GameSpec`, one game as any screen shows it: `make(seed, variant,
   player)`, `draw(sketch, game)`, its keys (named as the keyboard labels them, such as
   `"Left"` or `"Slash"`), the mouse (`follows_mouse`, and `mouse_button`, a control
-  held with the main button: aim and fire), its touch controls (`taps`, `slides`,
+  held with the main button: aim and fire; `hides_cursor` for a game that draws its
+  own), `live_keys` (the player's bindings, asked at each key), its touch controls (`taps`, `slides`,
   `pad`, `sticks` for twin-stick play, `halves`, `buttons`, `zooms`...), its notes,
   variants and `modes` (the variant picked is the two joined, `"vault.zen"`, with
   `join_variant` and `split_variant`; a mode keyed `""` is the variant alone, so a

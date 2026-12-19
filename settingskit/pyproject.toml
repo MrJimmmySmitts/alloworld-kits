@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "settingskit"
-version = "0.1.0"
+version = "0.2.0"
 description = "A game's settings: switches, choices and stepped numbers, each checked, kept in a save beside the game's."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"

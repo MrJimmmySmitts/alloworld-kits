@@ -29,7 +29,9 @@ a settings screen. Drawn through `sketchkit` in a stage of the game's own units 
 - `options.OptionsScreen`: a `settingskit` sheet's settings as rows (arrows or clicks
   step them), then a game's `extra` buttons, then Back. A game can stretch a setting by
   overriding `step(key, by)` (every change goes through it, and it may answer with a
-  move) and `shown(key)` (every value drawn comes from it).
+  move) and `shown(key)` (every value drawn comes from it). A `KeyBind` row listens
+  on Enter or a click and takes the next key (Escape leaves it; `reserved` keys aren't
+  taken); a key bound elsewhere swaps, so no key does two things.
 - `look`: the headings and buttons they draw, in the theme's colours.
 - `qt.view.FlowView`, `qt.window.FlowWindow` and `qt.window.run`: a flow in a Qt widget,
   ticked about 60 times a second, as a game's whole window. `run` also sends errors Qt and

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from savekit.check import DamagedError
 from settingskit import store
-from settingskit.options import Choice, Steps, Toggle
+from settingskit.options import Choice, KeyBind, Steps, Toggle
 from settingskit.sheet import MOST_OPTIONS, Sheet
 
 SHEET = Sheet(
@@ -60,6 +60,15 @@ class OptionTests(unittest.TestCase):
         self.assertEqual(music.step(100, 1), 100)
         self.assertEqual(music.step(0, -3), 0)
         self.assertEqual(music.shown(80), "80%")
+
+    def test_a_key_binding_holds_a_key_s_name_and_isn_t_stepped(self) -> None:
+        use = KeyBind("use", "Use", "E")
+        self.assertEqual(
+            (use.check("Shift"), use.step("E", 1), use.shown("Q")), ("Shift", "E", "Q")
+        )
+        for bad in ("", " E", "x" * 25, 3, None, "\n"):
+            with self.assertRaises(DamagedError):
+                use.check(bad)
 
     def test_steps_refuse_what_isnt_a_number_in_range(self) -> None:
         music = Steps("music", "Music", 0, 100, 10, 70)

@@ -6,7 +6,8 @@ Needs `savekit`; no toolkit.
 - `options`: the kinds of setting. `Toggle` (on or off), `Choice` (one of a few names,
   going round) and `Steps` (a whole number in range, in steps, such as a volume). Each
   checks a value read from a file, steps it one way or the other (an arrow key), and
-  says it in words.
+  says it in words. `KeyBind` holds the key for something the game does (`"E"`), set
+  by pressing one rather than stepped.
 - `sheet.Sheet`: the game's settings, in order, fixed in its code. `Sheet.from_dict`
   checks a saved set against it: a setting gone is let go, a new one takes its default,
   a wrong value makes the file damaged.

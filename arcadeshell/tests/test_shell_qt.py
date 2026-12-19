@@ -55,6 +55,23 @@ class QtTests(unittest.TestCase):
         self.assertEqual(self.view.player, 1, "the app's player")
         self.assertEqual(self.page.bar.best.text(), "7", "the app's record")
 
+    def test_live_keys_are_asked_at_each_key_and_the_cursor_can_hide(self) -> None:
+        keys = {"D": Control.RIGHT}
+        self.page.play(spec(live_keys=lambda: keys, hides_cursor=True), seed=3)
+        self.app.processEvents()
+        self.assertEqual(self.view.cursor().shape(), Qt.CursorShape.BlankCursor)
+        self.key(Qt.Key.Key_Right)
+        self.assertEqual(self.view.game.score, 0, "not bound now")  # type: ignore[union-attr]
+        self.key(Qt.Key.Key_D)
+        self.assertEqual(self.view.game.score, 1)  # type: ignore[union-attr]
+        keys.clear()
+        keys.update({"L": Control.RIGHT, "Nonsense": Control.RIGHT})
+        self.key(Qt.Key.Key_D)
+        self.key(Qt.Key.Key_L)
+        self.assertEqual(self.view.game.score, 2, "rebound")  # type: ignore[union-attr]
+        self.page.play(spec(), seed=3)
+        self.assertNotEqual(self.view.cursor().shape(), Qt.CursorShape.BlankCursor)
+
     def test_keys_play_space_pauses_and_enter_plays_again_once_over(self) -> None:
         self.key(Qt.Key.Key_Right)
         self.assertEqual(self.view.game.score, 1)  # type: ignore[union-attr]
