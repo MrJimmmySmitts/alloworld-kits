@@ -17,7 +17,8 @@ from typing import cast
 import flet as ft
 import flet.canvas as cv
 
-from sketchkit.flet.marks import CIRCLE, LINE, RECT, SPRITE, TEXT, Mark
+from sketchkit.flet.marks import CIRCLE, LINE, RECT, SHAPE, SPRITE, TEXT, Mark
+from sketchkit.sketch import XY, curve
 
 
 def _paint(colour: str, stroke: float | None) -> ft.Paint:
@@ -30,6 +31,18 @@ def _paint(colour: str, stroke: float | None) -> ft.Paint:
         stroke_cap=ft.StrokeCap.ROUND,
         anti_alias=True,
     )
+
+
+def _path(points: list[XY], *, smooth: bool) -> list[cv.Path.PathElement]:
+    """Return the elements of a closed path through ``points``, smooth or straight."""
+    elements: list[cv.Path.PathElement] = [cv.Path.MoveTo(points[0].x, points[0].y)]
+    if smooth:
+        for first, second, end in curve(points):
+            elements.append(cv.Path.CubicTo(first.x, first.y, second.x, second.y, end.x, end.y))
+    else:
+        elements.extend(cv.Path.LineTo(point.x, point.y) for point in points[1:])
+    elements.append(cv.Path.Close())
+    return elements
 
 
 def make(mark: Mark) -> cv.Shape:
@@ -56,6 +69,12 @@ def make(mark: Mark) -> cv.Shape:
         x1, y1, x2, y2, colour, width = rest
         paint = _paint(str(colour), _n(width))
         return cv.Line(_n(x1), _n(y1), _n(x2), _n(y2), paint=paint)
+    if kind == SHAPE:
+        smooth, colour, stroke, *flat = rest
+        points = [XY(_n(flat[i]), _n(flat[i + 1])) for i in range(0, len(flat), 2)]
+        return cv.Path(
+            _path(points, smooth=bool(smooth)), paint=_paint(str(colour), _stroke(stroke))
+        )
     if kind == TEXT:
         x, y, words, size, colour, bold = rest
         weight = ft.FontWeight.BOLD if bold else ft.FontWeight.NORMAL
