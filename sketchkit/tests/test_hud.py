@@ -5,7 +5,20 @@ from __future__ import annotations
 import unittest
 from typing import Any
 
-from sketchkit.hud import LETTER, card, gauge, hit, minimap, pips, prompt, row, shade, tally, wrap
+from sketchkit.hud import (
+    LETTER,
+    card,
+    gauge,
+    hit,
+    minimap,
+    pips,
+    pop,
+    prompt,
+    row,
+    shade,
+    tally,
+    wrap,
+)
 from sketchkit.palette import Palette
 
 COLOURS = Palette(
@@ -36,6 +49,19 @@ class Recorder:
 
     def words(self) -> list[str]:
         return [str(args[2]) for name, args, _kwargs in self.calls if name == "text"]
+
+
+class PopTests(unittest.TestCase):
+    def test_it_rises_and_shrinks_with_its_age_in_amber_unless_told(self) -> None:
+        young, old = Recorder(), Recorder()
+        pop(young, 2, 3, "Crit!", 0.0)  # type: ignore[arg-type]
+        pop(old, 2, 3, "Crit!", 1.0, colour="red")  # type: ignore[arg-type]
+        ((_n, (x, y, words), kw),) = young.calls
+        self.assertEqual((x, y, words, kw["colour"], kw["bold"]), (2, 3, "Crit!", "amber", True))
+        ((_n, (_x, risen, _w), old_kw),) = old.calls
+        self.assertAlmostEqual(risen, 3 - 0.8)
+        self.assertEqual(old_kw["colour"], "red")
+        self.assertAlmostEqual(old_kw["points"], kw["points"] * 2 / 3)
 
 
 class GaugeTests(unittest.TestCase):
