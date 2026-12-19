@@ -1,7 +1,9 @@
-"""How menukit's screens look: headings and buttons, in the theme's colours (no toolkit).
+"""How menukit's screens look: headings, buttons and setting rows, in the theme's colours.
 
 Sizes are in the stage's units (a 1600 by 900 stage by default), so they grow and shrink
-with the window.
+with the window. The functions here are the plain look; a game wanting its own gives a
+:class:`Look` of its own (a subclass) to its :class:`~menukit.flow.Flow`, or to a screen.
+No toolkit.
 """
 
 from __future__ import annotations
@@ -57,3 +59,51 @@ def button(
         words = colours.text if enabled else colours.faint
     sketch.text(box.x + box.width / 2, box.centre_y, label, colour=words,
                 points=sketch.points(LABEL), bold=focused)  # fmt: skip
+
+
+def row(sketch: Sketch, box: Box, label: str, value: str, *, focused: bool = False) -> None:
+    """Draw a setting's row in ``box``: its ``label`` on the left, its ``value`` on the right."""
+    colours = sketch.colours
+    sketch.box(box.x, box.y, box.width, box.height,
+               line=colours.primary if focused else colours.border,
+               fill=colours.primary_soft if focused else colours.surface,
+               radius=CORNER)  # fmt: skip
+    points = sketch.points(LABEL * 0.9)
+    sketch.text(box.x + box.width * 0.28, box.centre_y, label, colour=colours.text, points=points)
+    sketch.text(box.x + box.width * 0.74, box.centre_y, value,
+                colour=colours.primary if focused else colours.muted,
+                points=points, bold=focused)  # fmt: skip
+
+
+class Look:
+    """How a flow's screens draw: the plain look, unless a game's subclass says otherwise.
+
+    :attr:`clock` is the flow's time, in seconds, set before each drawing, for a look
+    that moves.
+    """
+
+    clock: float = 0.0
+
+    def behind(self, sketch: Sketch, stage: Stage) -> None:
+        """Draw anything behind the screen, over its backdrop (the plain look: nothing)."""
+        del sketch, stage
+
+    def heading(self, sketch: Sketch, stage: Stage, title: str, subtitle: str, top: float) -> None:
+        """Write ``title`` across the stage at ``top``, and ``subtitle`` under it."""
+        heading(sketch, stage, title, subtitle, top)
+
+    def button(
+        self, sketch: Sketch, box: Box, label: str, *, focused: bool = False, enabled: bool = True
+    ) -> None:
+        """Draw a button in ``box``."""
+        button(sketch, box, label, focused=focused, enabled=enabled)
+
+    def row(
+        self, sketch: Sketch, box: Box, label: str, value: str, *, focused: bool = False
+    ) -> None:
+        """Draw a setting's row in ``box``."""
+        row(sketch, box, label, value, focused=focused)
+
+
+PLAIN = Look()
+"""The plain look, for a screen given none."""
