@@ -19,18 +19,9 @@ import math
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 
-from arcadekit.combat import Fighter, hurt
+from arcadekit.combat import Fighter, Pay, free, hurt
 from arcadekit.core import per_step, steps
 from arcadekit.vector import Vec
-
-Pay = Callable[[int], bool]
-"""Pays a shot's cost; returns whether it could (and so whether the shot is fired)."""
-
-
-def free(cost: int) -> bool:
-    """Pay nothing, always: for a weapon that costs nothing (or a game with no ammo)."""
-    del cost
-    return True
 
 
 @dataclass

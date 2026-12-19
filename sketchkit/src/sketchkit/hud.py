@@ -41,17 +41,29 @@ def gauge(
     fill: str | None = None,
     back: str | None = None,
     words: str | None = None,
+    segments: int = 1,
+    part: str | None = None,
 ) -> None:
     """Draw a bar from (``x``, ``y``), filled as far as ``value`` goes towards ``most``.
 
-    It says ``value/most`` on it, or ``words`` (``""``: nothing).
+    It says ``value/most`` on it, or ``words`` (``""``: nothing). Split into
+    ``segments`` (cores, hearts' worth), each holds an equal share of ``most``, a
+    small gap apart; one only partly filled is drawn ``part`` (default: ``fill``).
     """
     colours = sketch.colours
     radius = height / 4
-    sketch.box(x, y, width, height, fill=back or colours.faint, radius=radius)
+    full_fill = fill or colours.green
+    count = max(segments, 1)
+    gap = radius if count > 1 else 0.0
+    each = (width - gap * (count - 1)) / count
     share = max(0.0, min(1.0, value / most)) if most > 0 else 0.0
-    if share > 0:
-        sketch.box(x, y, width * share, height, fill=fill or colours.green, radius=radius)
+    for n in range(count):
+        left = x + n * (each + gap)
+        sketch.box(left, y, each, height, fill=back or colours.faint, radius=radius)
+        filled = max(0.0, min(1.0, share * count - n))
+        if filled > 0:
+            colour = full_fill if filled >= 1 else (part or full_fill)
+            sketch.box(left, y, each * filled, height, fill=colour, radius=radius)
     said = f"{value:g}/{most:g}" if words is None else words
     if said:
         points = sketch.points(height * TEXT)

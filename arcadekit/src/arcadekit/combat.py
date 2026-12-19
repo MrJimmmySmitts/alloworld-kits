@@ -14,6 +14,8 @@ and a push that knocks it back and fades step by step.
   in it once.
 * :class:`Dash` is a dash or a dodge: a burst of distance as a push (so it fades and
   stops at walls), guarded for a moment, then a wait before the next.
+* :class:`Boost` is a power for a while (more damage, say): paid for, on for a
+  time, then a wait before the next. A cost is paid by a :data:`Pay`.
 
 Times are in seconds and speeds in units a second; they're counted in the game's
 fixed steps, so a fight replays exactly.
@@ -22,7 +24,7 @@ fixed steps, so a fight replays exactly.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -35,6 +37,16 @@ PUSH_FADE = 0.93
 """What's left of a push after each step: a push carries about 14 steps' worth of itself."""
 STILL = 1e-3
 """A push slower than this (units a step) is over."""
+
+
+Pay = Callable[[int], bool]
+"""Pays a cost (a shot's, a boost's); returns whether it could (and so whether it happens)."""
+
+
+def free(cost: int) -> bool:
+    """Pay nothing, always: for something that costs nothing (or a game with no ammo)."""
+    del cost
+    return True
 
 
 class Status(Enum):
@@ -238,4 +250,41 @@ class Dash:
         if self.guard > 0:
             fighter.effects.start(Status.GUARD, steps(self.guard))
         self.waiting = steps(self.wait)
+        return True
+
+
+@dataclass
+class Boost:
+    """A power for a while: on for ``seconds`` once paid ``cost``, then ``wait`` from its start.
+
+    Count it down each step with :meth:`tick`; :attr:`on` says whether it's on now.
+    """
+
+    seconds: float
+    wait: float
+    cost: int = 0
+    steps_left: int = 0
+    waiting: int = 0
+
+    @property
+    def on(self) -> bool:
+        """Return whether it's on now."""
+        return self.steps_left > 0
+
+    @property
+    def ready(self) -> bool:
+        """Return whether it can start now (cost aside)."""
+        return self.waiting == 0
+
+    def tick(self) -> None:
+        """Count it, and its wait, down a step."""
+        self.steps_left = max(self.steps_left - 1, 0)
+        self.waiting = max(self.waiting - 1, 0)
+
+    def go(self, pay: Pay = free) -> bool:
+        """Start it if it's ready and ``pay`` pays its cost; return whether it started."""
+        if not self.ready or not pay(self.cost):
+            return False
+        self.steps_left = steps(self.seconds)
+        self.waiting = max(steps(self.wait), self.steps_left)
         return True

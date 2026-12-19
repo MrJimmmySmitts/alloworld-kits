@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 
 from arcadekit.collide import Ball, Box
-from arcadekit.combat import Arc, Dash, Fighter, Status, heal, hurt, moved
+from arcadekit.combat import Arc, Boost, Dash, Fighter, Status, free, heal, hurt, moved
 from arcadekit.core import STEPS_A_SECOND, per_step, steps
 from arcadekit.vector import Vec
 
@@ -159,3 +159,40 @@ class DashTests(unittest.TestCase):
         runner = fighter()
         Dash(distance=2.0, wait=0.5).go(runner, Vec(1, 0))
         self.assertTrue(hurt(runner, 1))
+
+
+class BoostTests(unittest.TestCase):
+    def test_paid_on_for_its_time_then_waits_from_its_start(self) -> None:
+        paid: list[int] = []
+
+        def pay(cost: int) -> bool:
+            paid.append(cost)
+            return True
+
+        boost = Boost(seconds=1.0, wait=3.0, cost=3)
+        self.assertFalse(boost.on)
+        self.assertTrue(boost.go(pay))
+        self.assertEqual(paid, [3])
+        self.assertTrue(boost.on and not boost.ready)
+        for _ in range(steps(1.0)):
+            boost.tick()
+        self.assertFalse(boost.on)
+        self.assertFalse(boost.go(), "waiting")
+        for _ in range(steps(2.0)):
+            boost.tick()
+        self.assertTrue(boost.ready)
+        self.assertTrue(boost.go())
+
+    def test_not_if_the_cost_cant_be_paid(self) -> None:
+        boost = Boost(seconds=1.0, wait=2.0, cost=5)
+        self.assertFalse(boost.go(lambda cost: False))
+        self.assertFalse(boost.on)
+        self.assertTrue(boost.ready, "a boost that didn't start doesn't wait")
+
+    def test_free_by_default_and_never_waits_less_than_it_lasts(self) -> None:
+        boost = Boost(seconds=2.0, wait=0.5)
+        self.assertTrue(free(99))
+        self.assertTrue(boost.go())
+        for _ in range(steps(1.0)):
+            boost.tick()
+        self.assertFalse(boost.go(), "still on")

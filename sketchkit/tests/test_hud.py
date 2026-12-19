@@ -39,6 +39,25 @@ class Recorder:
 
 
 class GaugeTests(unittest.TestCase):
+    def test_in_segments_each_holds_its_share_and_a_part_filled_one_its_own_colour(self) -> None:
+        sketch = Recorder()
+        gauge(  # type: ignore[arg-type]
+            sketch, 0, 0, 4.3, 0.4, value=12, most=20, segments=4, part="amber", words=""
+        )
+        backs = [(args, kw) for args, kw in sketch.boxes() if kw["fill"] == "faint"]
+        fills = [(args, kw) for args, kw in sketch.boxes() if kw["fill"] != "faint"]
+        self.assertEqual(len(backs), 4)
+        self.assertEqual([round(args[0], 6) for args, _ in backs], [0, 1.1, 2.2, 3.3])
+        self.assertTrue(all(round(args[2], 6) == 1.0 for args, _ in backs), "a 0.1 gap apart")
+        self.assertEqual([kw["fill"] for _, kw in fills], ["green", "green", "amber"])
+        self.assertAlmostEqual(fills[2][0][2], 0.4, msg="the third, two-fifths full")
+
+    def test_in_segments_full_and_empty(self) -> None:
+        for value, filled in ((20, 4), (0, 0), (25, 4)):
+            sketch = Recorder()
+            gauge(sketch, 0, 0, 4, 0.4, value=value, most=20, segments=4)  # type: ignore[arg-type]
+            self.assertEqual(len(sketch.boxes()), 4 + filled, value)
+
     def test_filled_as_far_as_the_value_goes_with_the_count(self) -> None:
         sketch = Recorder()
         gauge(sketch, 1, 0.3, 6, 0.4, value=15, most=20)  # type: ignore[arg-type]
