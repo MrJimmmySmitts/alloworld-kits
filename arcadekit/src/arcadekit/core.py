@@ -53,6 +53,7 @@ class Control(Enum):
     ALT = "alt"  # the second button: flag, the other flipper
     USE = "use"  # to use what's at hand: open a chest, pull a lever, talk
     DASH = "dash"  # a burst of movement: a dodge or a dash
+    BOOST = "boost"  # a power for a while: a rage, a shield, a slow-down
 
 
 class Stick(Enum):
