@@ -28,6 +28,8 @@ ROW_WIDTH = 1040.0
 ROW_HEIGHT = 72.0
 ROW_GAP = 14.0
 BUTTON_GAP = 18.0
+ROWS_FROM = 0.32  # of the stage's height down: where the rows start
+BOTTOM = 0.03  # of the stage's height, kept clear under the last button
 
 
 class OptionsScreen(Screen):
@@ -64,12 +66,20 @@ class OptionsScreen(Screen):
         return len(self.keys) + len(self.buttons)
 
     def boxes(self, stage: Stage) -> list[Box]:
-        """Return where each row and then each button is, in a column."""
+        """Return where each row and then each button is, in a column.
+
+        Rows too many to fit are each made less tall (and closer), so all of it fits.
+        """
         boxes = []
-        y = stage.height * 0.32
+        y = stage.height * ROWS_FROM
+        buttons = len(self.buttons) * (BUTTON_HEIGHT + BUTTON_GAP) + BUTTON_GAP
+        room = stage.height * (1 - BOTTOM) - y - buttons  # (what the rows may take)
+        rows = len(self.keys) * (ROW_HEIGHT + ROW_GAP)
+        squeeze = min(1.0, room / rows) if rows else 1.0  # many rows: each a little less tall
+        height, gap = ROW_HEIGHT * squeeze, ROW_GAP * squeeze
         for _ in self.keys:
-            boxes.append(Box(stage.middle - ROW_WIDTH / 2, y, ROW_WIDTH, ROW_HEIGHT))
-            y += ROW_HEIGHT + ROW_GAP
+            boxes.append(Box(stage.middle - ROW_WIDTH / 2, y, ROW_WIDTH, height))
+            y += height + gap
         y += BUTTON_GAP
         for _ in self.buttons:
             boxes.append(Box(stage.middle - BUTTON_WIDTH / 2, y, BUTTON_WIDTH, BUTTON_HEIGHT))

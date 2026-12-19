@@ -358,6 +358,16 @@ class OptionsTests(unittest.TestCase):
         screen, _ = self.make()
         self.assertLess(screen.boxes(STAGE)[-1].y + 84, STAGE.height)
 
+    def test_many_rows_are_squeezed_to_fit(self) -> None:
+        sheet = Sheet("many", tuple(KeyBind(f"k{n}", f"Key {n}", str(n)) for n in range(9)))
+        screen = OptionsScreen("Controls", sheet.defaults())
+        boxes = screen.boxes(STAGE)
+        self.assertLess(boxes[-1].y + boxes[-1].height, STAGE.height)
+        self.assertLess(boxes[0].height, 72)
+        self.assertTrue(all(a.y + a.height < b.y for a, b in itertools.pairwise(boxes)))
+        few, _ = self.make()
+        self.assertEqual(few.boxes(STAGE)[0].height, 72, "a few: as tall as ever")
+
 
 if __name__ == "__main__":
     unittest.main()
