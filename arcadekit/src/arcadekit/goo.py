@@ -33,6 +33,9 @@ CONTACT = 0.34
 PER_UNIT = 36
 """Particles in a unit of goo."""
 WALL_GAP = 0.05
+RESTING = 0.06
+"""Units a step: a particle meeting the wall or another blob slower than this doesn't bounce,
+so goo lying still stays still."""
 """How close to the wall a particle's middle comes."""
 GRAB_REACH = 1.2
 """How near the pointer the particles it drags are."""
@@ -78,6 +81,8 @@ class World:
     """Down, a step."""
     slosh: float = 1.0
     """How much of the jar's speeding up the goo feels."""
+    drag: float = 0.0
+    """The share of each particle's speed lost a step, as if through air: more settles sooner."""
 
 
 def disc(count: int) -> list[tuple[float, float]]:
@@ -266,6 +271,11 @@ class Jar:
             y[i] += vy[i]
         self._collide()
         self._wall()
+        if world.drag > 0:
+            keep = 1 - world.drag
+            for i in range(self.count):
+                vx[i] *= keep
+                vy[i] *= keep
         self.shove = (0.0, 0.0)
 
     def _hold(self, blob: Blob) -> None:
@@ -348,7 +358,8 @@ class Jar:
         rvx, rvy = vx[j] - vx[i], vy[j] - vy[i]
         closing = rvx * nx + rvy * ny
         if closing < 0:
-            push = -(1 + (gi.bounce + gj.bounce) / 2) * closing / 2
+            bounce = (gi.bounce + gj.bounce) / 2 if closing < -RESTING else 0.0
+            push = -(1 + bounce) * closing / 2
             vx[i] -= push * nx
             vy[i] -= push * ny
             vx[j] += push * nx
@@ -377,8 +388,9 @@ class Jar:
                 y[i] = r + ny * most
                 out = vx[i] * nx + vy[i] * ny
                 if out > 0:
-                    vx[i] -= (1 + bounce) * out * nx
-                    vy[i] -= (1 + bounce) * out * ny
+                    back = 1 + (bounce if out > RESTING else 0.0)
+                    vx[i] -= back * out * nx
+                    vy[i] -= back * out * ny
                     along = vx[i] * -ny + vy[i] * nx
                     vx[i] -= along * -ny * grip
                     vy[i] -= along * nx * grip

@@ -40,6 +40,39 @@ class GooTests(unittest.TestCase):
         self.assertLess(max(math.hypot(a, b) for a, b in zip(jar.vx, jar.vy, strict=True)), 0.05)
         self.assertGreater(min(jar.y), R, "resting in the bottom half")
 
+    def test_goo_lying_still_stays_still(self) -> None:
+        jar = Jar(3.2, World(drag=0.02), per_unit=24)
+        calm = Goo(firmness=0.12, gloop=0.2, bounce=0.45)
+        firm = Goo(weight=1.2, firmness=0.2, gloop=0.3, bounce=0.25, grip=0.2)
+        jar.pour("a", 2.0, 1.0, calm)
+        jar.pour("b", 4.4, 1.0, firm)
+        for _ in range(5 * 120):
+            jar.step()
+        before = list(zip(jar.x, jar.y, strict=True))
+        for _ in range(120):
+            jar.step()
+        moved = max(
+            math.dist(p, q) for p, q in zip(before, zip(jar.x, jar.y, strict=True), strict=True)
+        )
+        self.assertLess(
+            moved, 0.02, "resting on the wall and each other, they don't buzz or creep"
+        )
+
+    def test_drag_settles_a_shove_sooner(self) -> None:
+        def still_after(world: World) -> int:
+            jar = Jar(3.2, world, per_unit=24)
+            blob = jar.pour("a", 3.2, 2.0, Goo(firmness=0.12, gloop=0.2, bounce=0.45))
+            for step in range(8 * 120):
+                if step < 6:
+                    jar.shove = (0.15, 0.0)
+                jar.step()
+                speed = max(math.hypot(jar.vx[i], jar.vy[i]) for i in blob.members)
+                if step > 6 and speed < 0.01:
+                    return step
+            return 8 * 120
+
+        self.assertLess(still_after(World(drag=0.02)), still_after(World()))
+
     def test_a_blob_never_splits_however_hard_it_is_dragged(self) -> None:
         jar = four()
         run(jar, 120)
