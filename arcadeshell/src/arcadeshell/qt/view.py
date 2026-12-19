@@ -49,7 +49,7 @@ if TYPE_CHECKING:
 
 FRAME_MS = 16
 HOLD_MS = 500  # a click held this long is a press and hold (as Flutter's long press)
-DRAG = 6.0  # pixels a pressed mouse moves before it's a drag, not a click
+DRAG = 12.0  # pixels a pressed mouse moves before it's a drag, not a click (6 caught clicks)
 WHEEL_ZOOM = 1.0015  # the zoom for each eighth of a degree the wheel turns (a notch: 1.2)
 BANNER_ALPHA = 0.94
 BANNER_DROP = 16  # pixels below the top of the play area
@@ -370,6 +370,16 @@ class GameView(QWidget):
         finally:
             painter.end()
 
+    def banner_top(self, height: float) -> float:
+        """Return where a note's band ``height`` pixels tall starts, from the view's top."""
+        spec = self.spec
+        if spec is not None and spec.centred_notes:
+            return (self.height() - height) / 2  # (the view's middle, wherever the game is)
+        fit = self.fit()
+        if spec is not None and spec.banner_at is not None:
+            return fit.to_screen(0, spec.banner_at)[1] - height / 2
+        return fit.top + BANNER_DROP  # near the top, leaving the play in sight
+
     def _banner(self, painter: QPainter, words: str) -> None:
         colours = self.host.colours
         font = QFont(painter.font())
@@ -378,13 +388,7 @@ class GameView(QWidget):
         painter.setFont(font)
         width = painter.fontMetrics().horizontalAdvance(words) + 48
         height = painter.fontMetrics().height() + 28
-        fit = self.fit()
-        spec = self.spec
-        if spec is not None and spec.banner_at is not None:
-            top = fit.to_screen(0, spec.banner_at)[1] - height / 2
-        else:
-            top = fit.top + BANNER_DROP  # near the top, leaving the play in sight
-        area = QRectF((self.width() - width) / 2, top, width, height)
+        area = QRectF((self.width() - width) / 2, self.banner_top(height), width, height)
         backing = QColor(colours.raised)
         backing.setAlphaF(BANNER_ALPHA)
         painter.setBrush(backing)

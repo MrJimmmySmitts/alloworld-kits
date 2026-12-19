@@ -144,6 +144,27 @@ class GameScreenTests(unittest.TestCase):
         self.assertIsNot(screen.play.game, first)
         self.assertEqual(screen.play.game.score, 2, "and the tap played on")
 
+    def test_centred_notes_sit_in_the_middle_of_the_screen_zoomed_or_not(self) -> None:
+        import flet.canvas as cv
+        from shell_toy import BigToy
+
+        def written_at(screen: Any) -> list[float]:
+            screen.frame(1 / 60)
+            board = screen.board
+            return [shape.y for canvas in [*board.tiles.canvases(), board.overlay]
+                    for shape in canvas.shapes
+                    if isinstance(shape, cv.Text) and shape.value == "News"]  # fmt: skip
+
+        plain = self.screen(says=lambda _game: "News", centred_notes=True)
+        self.assertEqual(written_at(plain), [180.0], "not zoomed: the middle of the screen")
+        zoomed = self.screen(says=lambda _game: "News", centred_notes=True, zooms=True,
+                             make=BigToy)  # fmt: skip
+        zoomed.play.camera.zoom(4.0, 0.0, 0.0)
+        self.assertEqual(written_at(zoomed), [180.0], "zoomed: the middle of the screen")
+        below = self.screen(says=lambda _game: "News", zooms=True, make=BigToy)
+        below.play.camera.zoom(4.0, 0.0, 0.0)
+        self.assertNotEqual(written_at(below), [180.0], "otherwise, as ever")
+
     def test_variants_pause_and_new_game(self) -> None:
         screen = self.screen()
         screen.pick("easy")

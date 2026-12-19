@@ -59,7 +59,8 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   out to `BLEED` pixels (a tile can't hold it, so it goes under or over them, and is sent
   again after a pinch), and stays on screen when the game fits whole. A spec's
   `says(game)` puts the game's own words in the banner (a lock that won't open, say),
-  the same size on screen whatever the zoom, and `shut(game)` says a game won't open
+  the same size on screen whatever the zoom (with `centred_notes`, in the middle of the
+  play area, for news the player should see wherever they're looking), and `shut(game)` says a game won't open
   yet: the variants' list puts a lock by its name (`shut_variants`). A mark drawn after
   one over the tiles stays over it (a card's words over the card). While a game's
   clock runs, what the app made before is frozen out of Python's garbage collector,

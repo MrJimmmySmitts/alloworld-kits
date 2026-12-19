@@ -123,6 +123,9 @@ class GameSpec(Generic[G]):
     status: Callable[[G], str] | None = None  # what it shows (None: no such figure)
     over_banner: bool = True  # say "Game over" over the play (False: leave the field in sight)
     banner_at: float | None = None  # how far down the play its notes sit (None: near the top)
+    # Its notes sit in the middle of the play area, zoomed or not (over ``banner_at``): for
+    # news the player should see wherever they're looking, such as a big puzzle's.
+    centred_notes: bool = False
     says: Callable[[G], str] | None = None  # the game's own words in the banner ("": none)
     shut: Callable[[G], bool] | None = None  # a game that won't open (a lock by its variant)
     prizes: Callable[[G], int] = no_prizes  # the prizes the game has earned so far
