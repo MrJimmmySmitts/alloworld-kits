@@ -9,6 +9,7 @@ from pathlib import Path
 
 from menukit.flow import Flow
 from menukit.loading import Line, Loading, fitful, steady
+from menukit.look import Look
 from menukit.menu import Item, Menu
 from menukit.options import OptionsScreen
 from menukit.reading import LINE, Reading
@@ -367,6 +368,61 @@ class OptionsTests(unittest.TestCase):
         self.assertTrue(all(a.y + a.height < b.y for a, b in itertools.pairwise(boxes)))
         few, _ = self.make()
         self.assertEqual(few.boxes(STAGE)[0].height, 72, "a few: as tall as ever")
+
+
+class Telling(Look):
+    """A look that notes what it's asked to draw, and when."""
+
+    def __init__(self) -> None:
+        self.drawn: list[tuple[str, str, float]] = []
+
+    def behind(self, sketch: object, stage: Stage) -> None:
+        self.drawn.append(("behind", "", self.clock))
+
+    def heading(self, sketch: object, stage: Stage, title: str, subtitle: str, top: float) -> None:
+        self.drawn.append(("heading", title, self.clock))
+
+    def button(self, sketch: object, box: Box, label: str, *, focused: bool = False,
+               enabled: bool = True) -> None:  # fmt: skip
+        self.drawn.append(("button", label, self.clock))
+
+    def row(self, sketch: object, box: Box, label: str, value: str, *,
+            focused: bool = False) -> None:  # fmt: skip
+        self.drawn.append(("row", label, self.clock))
+
+
+class GameLookTests(unittest.TestCase):
+    def test_a_flow_s_look_draws_its_screens_with_the_time(self) -> None:
+        told = Telling()
+        flow = Flow(Menu("Title", (Item("Play", Quit), Item("Settings", Back))), look=told)
+        flow.tick(0.25)
+        flow.draw(Notes())  # type: ignore[arg-type]
+        self.assertEqual(
+            told.drawn,
+            [("behind", "", 0.25), ("heading", "Title", 0.25), ("button", "Play", 0.25),
+             ("button", "Settings", 0.25)],
+        )  # fmt: skip
+
+    def test_screens_pushed_take_the_flow_s_look_and_rows_are_its_too(self) -> None:
+        told = Telling()
+        settings = OptionsScreen("Settings", SHEET.defaults())
+        flow = Flow(Menu("Title", (Item("Settings", lambda: Push(settings)),)), look=told)
+        flow.key("Enter")
+        flow.draw(Notes())  # type: ignore[arg-type]
+        kinds = {kind for kind, _words, _when in told.drawn}
+        self.assertEqual(kinds, {"behind", "heading", "row", "button"})
+        self.assertIs(settings.look, told)
+
+    def test_a_screen_s_own_look_stays_and_none_is_the_plain_look(self) -> None:
+        own, flows = Telling(), Telling()
+        menu = Menu("Title", (Item("Play", Quit),))
+        menu.look = own
+        Flow(menu, look=flows).draw(Notes())  # type: ignore[arg-type]
+        self.assertTrue(own.drawn)
+        self.assertFalse(flows.drawn)
+        plain = Notes()
+        Flow(Menu("Title", (Item("Play", Quit),))).draw(plain)  # type: ignore[arg-type]
+        self.assertIn("Title", plain.words, "the plain look as ever")
 
 
 if __name__ == "__main__":

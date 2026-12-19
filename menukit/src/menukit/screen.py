@@ -10,8 +10,12 @@ names on them: ``"Up"``, ``"Down"``, ``"Left"``, ``"Right"``, ``"Enter"``, ``"Sp
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from sketchkit.sketch import Point, Sketch
+
+if TYPE_CHECKING:
+    from menukit.look import Look
 
 UP = frozenset({"Up", "W"})
 DOWN = frozenset({"Down", "S", "Tab"})
@@ -57,10 +61,19 @@ class Screen:
     """A screen that does nothing until a kind of screen says otherwise.
 
     ``backdrop`` is the colour behind it, edge to edge of the window (``None``: the
-    theme's background).
+    theme's background). ``look`` is how it draws its headings and buttons (``None``: its
+    flow's, or the plain look).
     """
 
     backdrop: str | None = None
+    look: Look | None = None
+
+    @property
+    def styled(self) -> Look:
+        """Return the look it draws in: its own, or the plain look."""
+        from menukit.look import PLAIN  # noqa: PLC0415 - the look module needs this one
+
+        return self.look or PLAIN
 
     def draw(self, sketch: Sketch, stage: Stage) -> None:
         """Draw the screen on ``stage``."""

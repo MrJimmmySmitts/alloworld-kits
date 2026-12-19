@@ -17,7 +17,6 @@ drawn comes from it).
 
 from __future__ import annotations
 
-from menukit import look
 from menukit.menu import BUTTON_HEIGHT, BUTTON_WIDTH, Item
 from menukit.screen import CHOOSE, DOWN, LEAVE, LEFT, RIGHT, UP, Back, Box, Move, Screen, Stage
 from settingskit.options import KeyBind
@@ -88,31 +87,20 @@ class OptionsScreen(Screen):
 
     def draw(self, sketch: Sketch, stage: Stage) -> None:
         """Draw the title, each setting's row and the buttons."""
-        colours = sketch.colours
-        look.heading(sketch, stage, self.title, self.subtitle, stage.height * 0.14)
+        styled = self.styled
+        styled.heading(sketch, stage, self.title, self.subtitle, stage.height * 0.14)
         boxes = self.boxes(stage)
         for index, key in enumerate(self.keys):
-            box = boxes[index]
-            focused = index == self.focus
-            sketch.box(box.x, box.y, box.width, box.height,
-                       line=colours.primary if focused else colours.border,
-                       fill=colours.primary_soft if focused else colours.surface,
-                       radius=look.CORNER)  # fmt: skip
-            points = sketch.points(look.LABEL * 0.9)
             label = self.settings.sheet.option(key).label
-            sketch.text(box.x + box.width * 0.28, box.centre_y, label,
-                        colour=colours.text, points=points)  # fmt: skip
             if self._binds(key):
                 value = "Press a key…" if key == self.listening else f"[  {self.shown(key)}  ]"
             else:
                 value = f"‹  {self.shown(key)}  ›"
-            sketch.text(box.x + box.width * 0.74, box.centre_y, value,
-                        colour=colours.primary if focused else colours.muted,
-                        points=points, bold=focused)  # fmt: skip
+            styled.row(sketch, boxes[index], label, value, focused=index == self.focus)
         for offset, item in enumerate(self.buttons):
             index = len(self.keys) + offset
-            look.button(sketch, boxes[index], item.label, focused=index == self.focus,
-                        enabled=item.enabled)  # fmt: skip
+            styled.button(sketch, boxes[index], item.label, focused=index == self.focus,
+                          enabled=item.enabled)  # fmt: skip
 
     def step(self, key: str, by: int) -> Move | None:
         """Step the setting ``key`` by ``by`` (-1 back, 1 on); every change comes here.

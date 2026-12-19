@@ -23,6 +23,7 @@ from collections.abc import Callable
 from typing import TypeVar
 
 from menukit.faults import Fault
+from menukit.look import Look
 from menukit.recovery import recovery
 from menukit.screen import Back, Move, Push, Quit, Reset, Screen, Stage, Swap
 from sketchkit.sketch import Point, Sketch
@@ -63,9 +64,14 @@ class Flow:
         *,
         faulted: Callable[[Fault], None] = lambda _fault: None,
         recover: Callable[[Fault], Screen] = recovery,
+        look: Look | None = None,
     ) -> None:
-        """Start on ``first``, on ``stage`` (a 1600 by 900 one if not given)."""
+        """Start on ``first``, on ``stage`` (a 1600 by 900 one if not given).
+
+        ``look`` is how its screens draw (one given its own keeps it); none, the plain look.
+        """
         self.stage = stage or Stage()
+        self.look = look
         self.stack: list[Screen] = [first]
         self.status: int | None = None
         self.faulted = faulted
@@ -171,7 +177,12 @@ class Flow:
             self._fault(Fault.of(error, where, "outside", self.clock), self.screen)
 
     def draw(self, sketch: Sketch) -> None:
-        """Draw the screen on top (if it fails, the recovery screen in its place)."""
+        """Draw the screen on top, in its look (if it fails, the recovery screen in its place)."""
+        if self.look is not None and self.screen.look is None:
+            self.screen.look = self.look
+        styled = self.screen.styled
+        styled.clock = self.clock
+        self._guard("draw", lambda: styled.behind(sketch, self.stage))
         before = self.fault_count
         self._guard("draw", lambda: self.screen.draw(sketch, self.stage))
         if self.fault_count != before and not self.finished:

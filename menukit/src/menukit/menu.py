@@ -10,7 +10,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from menukit import look
 from menukit.screen import CHOOSE, DOWN, LEAVE, UP, Back, Box, Move, Screen, Stage
 from sketchkit.sketch import Point, Sketch
 
@@ -75,9 +74,9 @@ class Menu(Screen):
 
     def draw(self, sketch: Sketch, stage: Stage) -> None:
         """Draw the title and the buttons."""
-        look.heading(sketch, stage, self.title, self.subtitle, stage.height * 0.2)
+        self.styled.heading(sketch, stage, self.title, self.subtitle, stage.height * 0.2)
         for index, (item, box) in enumerate(zip(self.items, self.boxes(stage), strict=True)):
-            look.button(sketch, box, item.label, focused=index == self.focus,
+            self.styled.button(sketch, box, item.label, focused=index == self.focus,
                         enabled=item.enabled)  # fmt: skip
 
     def move_focus(self, by: int) -> None:

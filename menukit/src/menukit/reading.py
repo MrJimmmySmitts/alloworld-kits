@@ -62,14 +62,14 @@ class Reading(Screen):
 
     def draw(self, sketch: Sketch, stage: Stage) -> None:
         """Draw the heading, the lines and Back."""
-        look.heading(sketch, stage, self.title, self.subtitle, stage.height * HEADING)
+        self.styled.heading(sketch, stage, self.title, self.subtitle, stage.height * HEADING)
         size = self.line_size(stage)
         points = sketch.points(size)
         top = self.top(stage)
         for index, line in enumerate(self.lines):
             y = top + index * size * LEADING
             sketch.text(stage.middle, y, line, colour=sketch.colours.text, points=points)
-        look.button(sketch, self.button(stage), self.back_label, focused=True)
+        self.styled.button(sketch, self.button(stage), self.back_label, focused=True)
 
     def key(self, name: str) -> Move | None:
         """Go back on Enter, Space or Escape."""
