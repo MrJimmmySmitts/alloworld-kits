@@ -54,6 +54,7 @@ class Control(Enum):
     USE = "use"  # to use what's at hand: open a chest, pull a lever, talk
     DASH = "dash"  # a burst of movement: a dodge or a dash
     BOOST = "boost"  # a power for a while: a rage, a shield, a slow-down
+    ITEMS = "items"  # to look at what's carried: a bag, a jar
 
 
 class Stick(Enum):

@@ -2,7 +2,7 @@
 
 A small core for 2D arcade games: no toolkit, no dependencies.
 
-- `arcadekit.core`: `ArcadeGame` (subclass it: `update()` each fixed step, `pressed()` / `pointed()` for input), `Phase`, `Control` (the arrows, `ACTION`, `ALT`, `USE` for what's at hand: a chest, a lever, `DASH` and `BOOST`), `Stick` (twin-stick play: `tilt()` a stick, read `steering()` and `aiming()`, which fall back on the arrows and the mouse), the `Stepper` that turns real time into steps, and `replay()` to play a recorded game again exactly.
+- `arcadekit.core`: `ArcadeGame` (subclass it: `update()` each fixed step, `pressed()` / `pointed()` for input), `Phase`, `Control` (the arrows, `ACTION`, `ALT`, `USE` for what's at hand: a chest, a lever, `DASH`, `BOOST`, and `ITEMS` to look at what's carried: a bag, a jar), `Stick` (twin-stick play: `tilt()` a stick, read `steering()` and `aiming()`, which fall back on the arrows and the mouse), the `Stepper` that turns real time into steps, and `replay()` to play a recorded game again exactly.
 - `arcadekit.vector`: `Vec`.
 - `arcadekit.collide`: `Ball`, `Wall`, `Box`, `Post` and `move()`, which never lets a fast ball pass through a thin wall; `boxes_of()` joins a tiled room's wall cells into a few boxes.
 - `arcadekit.flipper`: a pinball `Flipper`.
