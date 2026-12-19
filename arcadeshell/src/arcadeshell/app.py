@@ -68,6 +68,8 @@ class Frame:
     touch: bool = False
     full_screen: Callable[[bool], None] = _stay_as_is
     """Fills the screen, or goes back to a window (on the phone, does nothing)."""
+    light: Callable[[bool], None] = _stay_as_is
+    """Uses the light theme, or the dark (on the phone, does nothing: it follows the phone)."""
 
 
 @dataclass(frozen=True)

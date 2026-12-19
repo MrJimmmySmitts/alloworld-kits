@@ -24,6 +24,8 @@ a settings screen. Drawn through `sketchkit` in a stage of the game's own units 
   Space presses, the pointer focuses and clicks; Escape makes its `leave` move.
 - `loading.Loading`: words (`Line`) over a bar, black behind, for `seconds`; then the move
   `then()` gives. Its `pace` is `steady` or `fitful(seed)`, which stalls and lurches.
+- `reading.Reading`: a title over lines of words (records, things collected) and Back;
+  the lines shrink together to fit.
 - `options.OptionsScreen`: a `settingskit` sheet's settings as rows (arrows or clicks
   step them), then a game's `extra` buttons, then Back. A game can stretch a setting by
   overriding `step(key, by)` (every change goes through it, and it may answer with a

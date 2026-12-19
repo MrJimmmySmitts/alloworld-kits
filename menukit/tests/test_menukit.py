@@ -11,6 +11,7 @@ from menukit.flow import Flow
 from menukit.loading import Line, Loading, fitful, steady
 from menukit.menu import Item, Menu
 from menukit.options import OptionsScreen
+from menukit.reading import LINE, Reading
 from menukit.screen import Back, Box, Move, Push, Quit, Screen, Stage, Swap
 from settingskit.options import Choice, Steps, Toggle
 from settingskit.sheet import Sheet
@@ -121,10 +122,54 @@ class MenuTests(unittest.TestCase):
         for box in menu.boxes(STAGE):
             self.assertTrue(box.y > 0 and box.y + box.height < STAGE.height)
 
+    def test_many_buttons_shrink_to_fit_on_the_stage(self) -> None:
+        from menukit.menu import BUTTON_HEIGHT, LEAST_HEIGHT
+
+        seven = Menu("T", tuple(Item(str(n), lambda: None) for n in range(7)))
+        boxes = seven.boxes(STAGE)
+        self.assertLess(boxes[0].height, BUTTON_HEIGHT)
+        self.assertLessEqual(boxes[-1].y + boxes[-1].height, STAGE.height * 0.92 + 1e-6)
+        self.assertGreaterEqual(boxes[0].y, STAGE.height * 0.42 - 1e-6)
+        many = Menu("T", tuple(Item(str(n), lambda: None) for n in range(30)))
+        self.assertEqual(many.boxes(STAGE)[0].height, LEAST_HEIGHT, "never smaller")
+        three = Menu("T", tuple(Item(str(n), lambda: None) for n in range(3)))
+        self.assertEqual(three.boxes(STAGE)[0].height, BUTTON_HEIGHT, "as they were")
+
     def test_escape_goes_back_by_default_and_a_menu_needs_a_button(self) -> None:
         self.assertEqual(Menu("T", (Item("A", lambda: None),)).key("Escape"), Back())
         with self.assertRaises(ValueError):
             Menu("T", (Item("A", lambda: None, False),))
+
+
+class ReadingTests(unittest.TestCase):
+    def test_it_draws_the_title_the_lines_and_back(self) -> None:
+        notes = Notes()
+        Reading("Records", ("One", "Two"), subtitle="Sub").draw(notes, STAGE)
+        self.assertEqual(notes.words, ["Records", "Sub", "One", "Two", "Back"])
+
+    def test_keys_and_back_go_back_and_nothing_else_does(self) -> None:
+        page = Reading("Records", ("One",), back_label="Done")
+        for key in ("Enter", "Space", "Escape"):
+            self.assertEqual(page.key(key), Back())
+        self.assertIsNone(page.key("Down"))
+        self.assertEqual(page.press(middle(page.button(STAGE)), STAGE), Back())
+        self.assertIsNone(page.press(XY(1, 1), STAGE))
+        notes = Notes()
+        page.draw(notes, STAGE)
+        self.assertEqual(notes.words[-1], "Done")
+
+    def test_many_lines_or_a_long_one_shrink_to_fit_above_back(self) -> None:
+        self.assertEqual(Reading("R", ("Short",)).line_size(STAGE), LINE)
+        self.assertEqual(Reading("R", ()).line_size(STAGE), LINE)
+        many = Reading("R", tuple(f"Line {n}" for n in range(40)))
+        size = many.line_size(STAGE)
+        self.assertLess(size, LINE)
+        last = many.top(STAGE) + 40 * size * 1.5
+        self.assertLessEqual(last, many.button(STAGE).y)
+        titled = Reading("R", ("Short",), subtitle="Sub")
+        self.assertGreater(titled.top(STAGE), many.top(STAGE), "room for the subtitle")
+        long = Reading("R", ("x" * 400,))
+        self.assertLessEqual(long.line_size(STAGE) * 0.62 * 400, STAGE.width * 0.9 + 1e-6)
 
 
 class StretchedOptionsTests(unittest.TestCase):

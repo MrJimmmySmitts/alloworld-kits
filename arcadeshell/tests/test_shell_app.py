@@ -155,6 +155,15 @@ class TitledWindowTests(unittest.TestCase):
         self.assertFalse(self.window.isFullScreen())
         self.window.set_full_screen(False)
 
+    def test_the_title_can_set_the_theme(self) -> None:
+        frame = TITLES.frames[-1]
+        frame.light(True)
+        self.assertIs(self.window.host.colours, LIGHT)
+        self.assertIs(self.window.menu.colours, LIGHT)
+        self.assertEqual(self.window.theme.text(), "Dark")
+        frame.light(False)
+        self.assertIs(self.window.host.colours, DARK)
+
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class MainTests(unittest.TestCase):

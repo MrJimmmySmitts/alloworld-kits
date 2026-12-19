@@ -80,9 +80,9 @@ phone code of its own: describe it with an `App` and the frames build the rest.
   kept, the level shown beside the title and the records' lines. `AppHost` is a
   `GameHost` whose colours the frame can set. An `App` with a `menu` opens on that
   title menu (a menukit `Flow`, made afresh each time from the host and a `Frame`
-  that says whether it's on a touch screen and how to fill the screen); quitting it
-  with `PLAY` starts a game, and the back button (Esc, or Menu on the phone) goes back
-  to it. A game's own buttons beside the title, after the level, come from
+  that says whether it's on a touch screen, how to fill the screen and which theme to
+  use); quitting it with `PLAY` starts a game, and the back button (Esc, or Menu on
+  the phone) goes back to it. A game's own buttons beside the title, after the level, come from
   `desktop_extras(host, window)` (adds its widgets to `window.page.extras`) and
   `phone_extras(host, phone_host)` (returns its controls; `phone_host.screen` is the
   game screen while one's up).
