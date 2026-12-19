@@ -40,7 +40,11 @@ class QtSketchTests(unittest.TestCase):
         sketch.circle(XY(8, 2), 1, line="#0000FF")
         sketch.line(XY(0, 9), XY(9, 9), colour="#0000FF")
         sketch.text(5, 1, "hi", points=sketch.points(1))
+        sketch.shape([XY(5, 7), XY(7, 7), XY(7, 9), XY(5, 9)], fill="#FF0000", smooth=True)
+        sketch.shape([XY(0, 5), XY(1, 5), XY(1, 6)], line="#FF0000")
+        sketch.shape([XY(0, 0), XY(1, 1)], fill="#FF0000")  # (too few points: nothing)
         painter.end()
+        self.assertEqual(image.pixelColor(60, 80).name(), "#ff0000", "the smooth shape's middle")
         self.assertEqual(image.pixelColor(30, 30).name(), "#00ff00", "the box, 10 pixels a unit")
         self.assertEqual(sketch.pixels(3), 30.0)
 

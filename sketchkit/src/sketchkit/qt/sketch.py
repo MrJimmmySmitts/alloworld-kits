@@ -9,14 +9,15 @@ kept (:func:`sheet`).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from functools import cache
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
 
 from sketchkit.fit import Fit
 from sketchkit.palette import Palette
-from sketchkit.sketch import Area, Point
+from sketchkit.sketch import Area, Point, curve
 from sketchkit.sprites import Frame
 
 MARGIN = 12  # pixels round the play area
@@ -116,6 +117,30 @@ class QtSketch:
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         self.painter.setPen(pen)
         self.painter.drawLine(self._at(a.x, a.y), self._at(b.x, b.y))
+
+    def shape(
+        self,
+        points: Sequence[Point],
+        *,
+        line: str | None = None,
+        fill: str | None = None,
+        width: float = 1.5,
+        smooth: bool = False,
+    ) -> None:
+        """Draw a closed shape through ``points``, smooth or with straight sides."""
+        if len(points) < 3:
+            return
+        path = QPainterPath(self._at(points[0].x, points[0].y))
+        if smooth:
+            for first, second, end in curve(points):
+                path.cubicTo(self._at(*first), self._at(*second), self._at(*end))
+        else:
+            for point in points[1:]:
+                path.lineTo(self._at(point.x, point.y))
+        path.closeSubpath()
+        self.painter.setPen(self._pen(line, width))
+        self.painter.setBrush(QColor(fill) if fill else Qt.BrushStyle.NoBrush)
+        self.painter.drawPath(path)
 
     def pixels(self, units: float) -> float:
         """Return how many pixels ``units`` of the game take on screen."""

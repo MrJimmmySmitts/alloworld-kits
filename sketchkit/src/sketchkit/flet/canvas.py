@@ -11,11 +11,12 @@ of sight (most of a zoomed Minesweeper field), so there's less to send.
 from __future__ import annotations
 
 import textwrap
+from collections.abc import Sequence
 
 import flet as ft
 
 from sketchkit.fit import Fit
-from sketchkit.flet.marks import CIRCLE, LINE, RECT, SPRITE, TEXT, Mark, px
+from sketchkit.flet.marks import CIRCLE, LINE, RECT, SHAPE, SPRITE, TEXT, Mark, px
 from sketchkit.palette import Palette
 from sketchkit.sketch import XY, Area, Point
 from sketchkit.sprites import Frame
@@ -112,6 +113,28 @@ class CanvasSketch:
             self.marks.append((CIRCLE, *place, fill, None))
         if line:
             self.marks.append((CIRCLE, *place, line, LINE_WIDTH))
+
+    def shape(
+        self,
+        points: Sequence[Point],
+        *,
+        line: str | None = None,
+        fill: str | None = None,
+        width: float = LINE_WIDTH,
+        smooth: bool = False,
+    ) -> None:
+        """Draw a closed shape through ``points``, smooth or with straight sides."""
+        if len(points) < 3:
+            return
+        screen = [self.fit.to_screen(point.x, point.y) for point in points]
+        xs, ys = [x for x, _y in screen], [y for _x, y in screen]
+        if not self._shows(min(xs), min(ys), max(xs), max(ys)):
+            return
+        flat = tuple(px(value) for xy in screen for value in xy)
+        if fill:
+            self.marks.append((SHAPE, smooth, fill, None, *flat))
+        if line:
+            self.marks.append((SHAPE, smooth, line, width, *flat))
 
     def line(self, a: Point, b: Point, *, colour: str | None = None, width: float = 2.0) -> None:
         """Draw a line ``width`` pixels thick, with rounded ends."""

@@ -11,6 +11,7 @@ from __future__ import annotations
 RECT = "rect"  # (RECT, left, top, width, height, radius, colour, stroke)
 CIRCLE = "circle"  # (CIRCLE, x, y, radius, colour, stroke)
 LINE = "line"  # (LINE, x1, y1, x2, y2, colour, width)
+SHAPE = "shape"  # (SHAPE, smooth, colour, stroke, x0, y0, x1, y1, ...), closed
 TEXT = "text"  # (TEXT, x, y, words, size in pixels, colour, bold)
 SPRITE = "sprite"  # (SPRITE, left, top, width, height, sheet, x, y, w, h, flip, smooth)
 

@@ -32,7 +32,14 @@ class CanvasSketchTests(unittest.TestCase):
         sketch.frame(0, 0, 10, 10)
         sketch.placeholder(1, 1, 2, 2, "stand-in")
         sketch.circle(XY(5, 5), 1, line=THEME.red, fill=THEME.green)
+        triangle = [XY(1, 1), XY(3, 1), XY(2, 3)]
+        sketch.shape(triangle, line=THEME.red, fill=THEME.green, smooth=True)
+        sketch.shape(triangle, fill=THEME.green)
+        sketch.shape(triangle[:2], fill=THEME.green)  # (two points: no shape, nothing drawn)
         sketch.banner("Tap to start", 10, None)
+        shapes = [mark for mark in sketch.marks if mark[0] == "shape"]
+        self.assertEqual(len(shapes), 3, "a smooth one filled and outlined; a straight one")
+        self.assertEqual(shapes[0][4:], (10.0, 10.0, 30.0, 10.0, 20.0, 30.0), "in pixels")
         self.assertEqual(len(make_all(sketch.marks)), len(sketch.marks))
         self.assertEqual(sketch.pixels(2), 20.0)
         self.assertGreaterEqual(sketch.points(0.01), 1.0, "never smaller than a point")

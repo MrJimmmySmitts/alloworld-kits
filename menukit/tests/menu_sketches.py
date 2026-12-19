@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from sketchkit.palette import Palette
 from sketchkit.sketch import Area, Point
 from sketchkit.sprites import Frame
@@ -41,6 +43,11 @@ class Notes:
 
     def line(self, a: Point, b: Point, *, colour: str | None = None, width: float = 2.0) -> None:
         self.marks.append(("line", colour))
+
+    def shape(self, points: Sequence[Point], *, line: str | None = None,
+              fill: str | None = None, width: float = 1.5,
+              smooth: bool = False) -> None:  # fmt: skip
+        self.marks.append(("shape", fill))
 
     def pixels(self, units: float) -> float:
         return units
