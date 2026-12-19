@@ -17,6 +17,12 @@ from sketchkit.sketch import Point, Sketch
 BUTTON_WIDTH = 520.0
 BUTTON_HEIGHT = 84.0
 GAP = 24.0
+LEAST_HEIGHT = 48.0
+"""The least a button shrinks to, when there are many (its words are :data:`look.LABEL`)."""
+TOP = 0.42
+"""How far down the column may start, as a share of the stage's height."""
+BOTTOM = 0.92
+"""Where it ends, at the most."""
 
 
 @dataclass(frozen=True)
@@ -51,13 +57,20 @@ class Menu(Screen):
         self.focus = next(index for index, item in enumerate(items) if item.enabled)
 
     def boxes(self, stage: Stage) -> list[Box]:
-        """Return where each button is: a column under the title, in the lower half."""
-        tall = len(self.items) * BUTTON_HEIGHT + (len(self.items) - 1) * GAP
-        top = max(stage.height * 0.42, stage.height * 0.92 - tall)
+        """Return where each button is: a column under the title, in the lower half.
+
+        Too many to fit there at full height, and the buttons and gaps shrink together
+        (never below :data:`LEAST_HEIGHT`) so the last still ends on the stage.
+        """
+        count = len(self.items)
+        tall = count * BUTTON_HEIGHT + (count - 1) * GAP
+        room = stage.height * (BOTTOM - TOP)
+        scale = max(min(1.0, room / tall), LEAST_HEIGHT / BUTTON_HEIGHT)
+        height, gap = BUTTON_HEIGHT * scale, GAP * scale
+        top = max(stage.height * TOP, stage.height * BOTTOM - tall * scale)
         left = stage.middle - BUTTON_WIDTH / 2
         return [
-            Box(left, top + index * (BUTTON_HEIGHT + GAP), BUTTON_WIDTH, BUTTON_HEIGHT)
-            for index in range(len(self.items))
+            Box(left, top + index * (height + gap), BUTTON_WIDTH, height) for index in range(count)
         ]
 
     def draw(self, sketch: Sketch, stage: Stage) -> None:

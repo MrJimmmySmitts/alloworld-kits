@@ -17,6 +17,10 @@ time from the host and the :class:`Frame` it's in. Quitting it with
 :data:`PLAY` puts a new game on the page; quitting it with any other status
 closes the app. From the game, the back button and Esc go back to the title.
 
+A game may put buttons of its own beside the title, after the level
+(:attr:`App.desktop_extras`, :attr:`App.phone_extras`): Magical Locks' Charms and
+Abandon vault, say. They're toolkit-specific, so each is given the frame it's in.
+
 It came from the copies of this frame in Expeditions, Dungeon Delve, The Forge,
 Magical Locks and Arcane Supplies (2026-12-09).
 """
@@ -64,6 +68,8 @@ class Frame:
     touch: bool = False
     full_screen: Callable[[bool], None] = _stay_as_is
     """Fills the screen, or goes back to a window (on the phone, does nothing)."""
+    light: Callable[[bool], None] = _stay_as_is
+    """Uses the light theme, or the dark (on the phone, does nothing: it follows the phone)."""
 
 
 @dataclass(frozen=True)
@@ -92,3 +98,10 @@ class App(Generic[H]):
     back_tip: str = "Close the game (Esc)"
     menu: Callable[[H, Frame], Flow] | None = None
     """Makes the title menu shown before the game (``None``: straight into the game)."""
+    desktop_extras: Callable[[H, Any], None] | None = None
+    """Adds the game's own widgets beside the title, after the level: given its host and the
+    Qt :class:`~arcadeshell.qt.app.GameWindow` (its ``page.extras``, ``say``), once."""
+    phone_extras: Callable[[H, Any], Sequence[Any]] | None = None
+    """Returns the game's own controls for beside the title, after the level: given its host
+    and the phone's :class:`~arcadeshell.flet.app.PhoneHost` (its ``page``, ``say``, and
+    ``screen``, the game screen while one's up), each time a game screen is made."""

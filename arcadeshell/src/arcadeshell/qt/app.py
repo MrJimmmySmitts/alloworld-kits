@@ -113,7 +113,10 @@ class GameWindow(QMainWindow):
         self.theme = QPushButton("")
         set_kind(self.theme, kind="secondary", size="small")
         self.theme.clicked.connect(lambda _checked=False: self.toggle_theme())
-        for widget in (self.level, self.records, self.theme):
+        self.page.extras.addWidget(self.level)
+        if app.desktop_extras is not None:  # (the game's own, after the level)
+            app.desktop_extras(self.host, self)
+        for widget in (self.records, self.theme):
             self.page.extras.addWidget(widget)
         self._restyle()
         if titled:
@@ -138,7 +141,8 @@ class GameWindow(QMainWindow):
         make = self.app.menu
         if make is None:
             return
-        flow = make(self.host, Frame(touch=False, full_screen=self.set_full_screen))
+        frame = Frame(touch=False, full_screen=self.set_full_screen, light=self.set_light)
+        flow = make(self.host, frame)
         old, self.menu = self.menu, FlowView(flow, self.host.colours, self._from_title)
         self.stack.addWidget(self.menu)
         self.stack.setCurrentWidget(self.menu)
@@ -161,6 +165,13 @@ class GameWindow(QMainWindow):
             self.showFullScreen()
         elif self.isFullScreen():
             self.showNormal()
+
+    def set_light(self, light: bool) -> None:
+        """Use the light theme, or the dark one."""
+        self.host.colours = self.app.light if light else self.app.dark
+        self._restyle()
+        if self.menu is not None:
+            self.menu.update()
 
     def quit(self) -> None:
         """Leave the game (the back button, or Esc): to the title menu, or close the window."""
