@@ -8,7 +8,10 @@
   into dead ends, the farthest of them the boss's and another the treasure's.
 * A :class:`Crawl` is a player's way through it: the room they're in, the rooms seen
   and cleared, and which doors are open. A room's doors are shut until it's cleared;
-  then :meth:`Crawl.go` through one moves to the room beyond.
+  then :meth:`Crawl.go` through one moves to the room beyond. A room's kind can be
+  chosen as the crawl goes (:meth:`Crawl.choose`), the way some roguelites let the
+  player pick what's behind the next door; :func:`offer` picks a few different kinds
+  to offer, by weight.
 * :func:`doorways` places a room's doors in the middle of its walls, a cell or two
   wide, and :func:`arrival` is where someone coming through one stands.
 
@@ -21,7 +24,7 @@ from __future__ import annotations
 
 import random
 from collections import deque
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -151,6 +154,7 @@ class Crawl:
     here: Cell = (0, 0)
     seen: set[Cell] = field(default_factory=set)
     cleared: set[Cell] = field(default_factory=set)
+    chosen: dict[Cell, str] = field(default_factory=dict)  # kinds chosen as it went
 
     def __post_init__(self) -> None:
         """Start in the floor's start room (unless told otherwise), seeing it."""
@@ -166,7 +170,23 @@ class Crawl:
     @property
     def kind(self) -> str:
         """Return the kind of room it's in."""
-        return self.floor.kind(self.here)
+        return self.kind_of(self.here)
+
+    def kind_of(self, cell: Cell) -> str:
+        """Return the kind of room at ``cell``: as chosen, or else as the floor has it."""
+        return self.chosen.get(cell) or self.floor.kind(cell)
+
+    def choose(self, cell: Cell, kind: str) -> None:
+        """Make the room at ``cell`` of ``kind`` (one not yet entered: what's behind a door).
+
+        Raises:
+            ValueError: if there's no room there, or it's been seen.
+        """
+        if cell not in self.floor.rooms:
+            raise ValueError(f"no room at {cell}")
+        if cell in self.seen:
+            raise ValueError(f"the room at {cell} has been seen: too late to choose it")
+        self.chosen[cell] = kind
 
     @property
     def is_cleared(self) -> bool:
@@ -197,6 +217,21 @@ class Crawl:
         self.here = side.beyond(self.here)
         self.seen.add(self.here)
         return self.here
+
+
+def offer(rng: random.Random, weights: Mapping[str, int], count: int) -> list[str]:
+    """Return up to ``count`` different kinds, picked by weight from ``weights``.
+
+    (Those with no weight are never picked; fewer than ``count`` kinds, all of them, in
+    the order picked.)
+    """
+    left: Sequence[str] = sorted(kind for kind, weight in weights.items() if weight > 0)
+    picked: list[str] = []
+    while left and len(picked) < count:
+        kind = rng.choices(left, weights=[weights[each] for each in left])[0]
+        picked.append(kind)
+        left = [each for each in left if each != kind]
+    return picked
 
 
 @dataclass(frozen=True)

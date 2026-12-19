@@ -15,6 +15,7 @@ from arcadekit.floors import (
     Side,
     arrival,
     doorways,
+    offer,
     through,
 )
 from arcadekit.vector import Vec
@@ -93,6 +94,31 @@ class CrawlTests(unittest.TestCase):
         crawl.go(Side.RIGHT)
         crawl.clear()
         self.assertTrue(crawl.done)
+
+    def test_a_room_s_kind_can_be_chosen_before_it_is_entered(self) -> None:
+        crawl = Crawl.of(Floor.line(3))
+        crawl.choose((1, 0), "rest")
+        self.assertEqual(
+            (crawl.kind, crawl.kind_of((1, 0)), crawl.kind_of((2, 0))), (START, "rest", BOSS)
+        )
+        crawl.clear()
+        crawl.go(Side.RIGHT)
+        self.assertEqual(crawl.kind, "rest")
+        with self.assertRaises(ValueError):
+            crawl.choose((1, 0), "fight")
+        with self.assertRaises(ValueError):
+            crawl.choose((5, 0), "fight")
+
+    def test_offer_picks_different_kinds_by_weight(self) -> None:
+        rng = random.Random(2)
+        weights = {"fight": 3, "rest": 1, "loot": 2, "never": 0}
+        offers = [offer(rng, weights, 2) for _ in range(2000)]
+        self.assertTrue(all(len(set(each)) == 2 and "never" not in each for each in offers))
+        firsts = [each[0] for each in offers]
+        self.assertAlmostEqual(firsts.count("fight") / 2000, 0.5, delta=0.04)
+        self.assertEqual(sorted(offer(rng, weights, 9)), ["fight", "loot", "rest"])
+        self.assertEqual(offer(rng, {}, 2), [])
+        self.assertEqual(offer(random.Random(4), weights, 2), offer(random.Random(4), weights, 2))
 
     def test_it_starts_in_a_room(self) -> None:
         with self.assertRaises(ValueError):
