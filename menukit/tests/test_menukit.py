@@ -13,7 +13,7 @@ from menukit.menu import Item, Menu
 from menukit.options import OptionsScreen
 from menukit.reading import LINE, Reading
 from menukit.screen import Back, Box, Move, Push, Quit, Screen, Stage, Swap
-from settingskit.options import Choice, Steps, Toggle
+from settingskit.options import Choice, KeyBind, Steps, Toggle
 from settingskit.sheet import Sheet
 from sketchkit.sketch import XY
 
@@ -322,9 +322,51 @@ class OptionsTests(unittest.TestCase):
         screen.point(XY(1, 1), STAGE)
         self.assertEqual(screen.press(middle(back), STAGE), Back())
 
+    def test_a_binding_listens_and_takes_the_next_key(self) -> None:
+        sheet = Sheet("keys", (KeyBind("use", "Use", "E"), KeyBind("dash", "Dash", "Shift")))
+        screen = OptionsScreen("Controls", sheet.defaults(), reserved=frozenset({"Space"}))
+        settings = screen.settings
+        screen.key("Right")  # not stepped
+        self.assertEqual(settings["use"], "E")
+        screen.key("Enter")
+        self.assertEqual(screen.listening, "use")
+        notes = Notes()
+        screen.draw(notes, STAGE)
+        self.assertIn("Press a key…", notes.words)
+        self.assertIn("[  Shift  ]", notes.words)
+        screen.key("Space")  # reserved: still listening
+        self.assertEqual((settings["use"], screen.listening), ("E", "use"))
+        screen.key("Down")  # bound, even a key that moves the focus
+        self.assertEqual((settings["use"], screen.listening, screen.focus), ("Down", None, 0))
+        screen.key("Enter")
+        screen.key("Escape")  # stops listening, unchanged; and doesn't go back
+        self.assertEqual((settings["use"], screen.listening), ("Down", None))
+
+    def test_a_key_bound_elsewhere_swaps(self) -> None:
+        sheet = Sheet("keys", (KeyBind("use", "Use", "E"), KeyBind("dash", "Dash", "Shift")))
+        screen = OptionsScreen("Controls", sheet.defaults())
+        dash = screen.boxes(STAGE)[1]
+        screen.press(middle(dash, 0.2), STAGE)  # a click anywhere on its row listens
+        self.assertEqual(screen.listening, "dash")
+        screen.key("E")
+        self.assertEqual((screen.settings["dash"], screen.settings["use"]), ("E", "Shift"))
+        screen.press(middle(dash), STAGE)
+        screen.press(middle(screen.boxes(STAGE)[-1]), STAGE)  # elsewhere: stops listening
+        self.assertIsNone(screen.listening)
+
     def test_every_row_and_button_is_on_the_stage(self) -> None:
         screen, _ = self.make()
         self.assertLess(screen.boxes(STAGE)[-1].y + 84, STAGE.height)
+
+    def test_many_rows_are_squeezed_to_fit(self) -> None:
+        sheet = Sheet("many", tuple(KeyBind(f"k{n}", f"Key {n}", str(n)) for n in range(9)))
+        screen = OptionsScreen("Controls", sheet.defaults())
+        boxes = screen.boxes(STAGE)
+        self.assertLess(boxes[-1].y + boxes[-1].height, STAGE.height)
+        self.assertLess(boxes[0].height, 72)
+        self.assertTrue(all(a.y + a.height < b.y for a, b in itertools.pairwise(boxes)))
+        few, _ = self.make()
+        self.assertEqual(few.boxes(STAGE)[0].height, 72, "a few: as tall as ever")
 
 
 if __name__ == "__main__":

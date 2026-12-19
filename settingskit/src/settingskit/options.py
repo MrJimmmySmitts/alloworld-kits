@@ -3,7 +3,7 @@
 Each has a ``key`` (its name in the save), a ``label`` (what the player reads) and a
 ``default``. It checks a value read from a save (:meth:`Option.check`), moves a value one
 way or the other (:meth:`Option.step`, as a left or right arrow does), and says it in words
-(:meth:`Option.shown`).
+(:meth:`Option.shown`). A :class:`KeyBind` holds the key for something the game does.
 """
 
 from __future__ import annotations
@@ -152,3 +152,40 @@ class Steps:
     def shown(self, value: Value) -> str:
         """Return the number and its unit, such as ``70%``."""
         return f"{value}{self.unit}"
+
+
+LONGEST_KEY_NAME = 24
+
+
+@dataclass(frozen=True)
+class KeyBind:
+    """A key bound to something the game does, named as the keyboard labels it (``"E"``).
+
+    It isn't stepped (a left or right arrow leaves it): a screen sets it from the next key
+    pressed (menukit's options screen does).
+    """
+
+    key: str
+    label: str
+    default: str
+
+    def check(self, value: object) -> str:
+        """Return ``value`` if it's a key's name.
+
+        Raises:
+            DamagedError: if it isn't a short, printable name.
+        """
+        if not isinstance(value, str) or not 0 < len(value) <= LONGEST_KEY_NAME:
+            raise DamagedError(f"{self.key} isn't a key's name")
+        if not value.isprintable() or value.strip() != value:
+            raise DamagedError(f"{self.key} isn't a key's name")
+        return value
+
+    def step(self, value: Value, by: int) -> str:
+        """Return ``value`` as it is: a key is set by pressing one, not stepped."""
+        del by
+        return str(value)
+
+    def shown(self, value: Value) -> str:
+        """Return the key's name."""
+        return str(value)

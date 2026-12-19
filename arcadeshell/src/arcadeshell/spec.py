@@ -132,6 +132,9 @@ class GameSpec(Generic[G]):
     # ----- the desktop -----
     controls: str = ""  # how to play, such as "Arrow keys steer"
     keys: Mapping[str, Control] = field(default_factory=lambda: DEFAULT_KEYS)
+    # The keys as they are now, asked at each key (the player's bindings); None: ``keys``.
+    live_keys: Callable[[], Mapping[str, Control]] | None = None
+    hides_cursor: bool = False  # no pointer over the play (the game draws its own)
     follows_mouse: bool = False  # pass the mouse's moves to the game (to steer by)
     mouse_button: Control | None = None  # the main mouse button holds this (fire, when aiming)
     # ----- the phone -----
