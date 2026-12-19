@@ -2,10 +2,26 @@
 
 from __future__ import annotations
 
+import random
 import unittest
 
 from arcadekit.collide import Ball, Box
-from arcadekit.combat import Arc, Boost, Dash, Fighter, Status, free, heal, hurt, moved
+from arcadekit.combat import (
+    BURN_EVERY,
+    CRIT_TIMES,
+    Arc,
+    Boost,
+    Dash,
+    Fighter,
+    Status,
+    critical,
+    free,
+    heal,
+    hurt,
+    moved,
+    smoulder,
+    taken,
+)
 from arcadekit.core import STEPS_A_SECOND, per_step, steps
 from arcadekit.vector import Vec
 
@@ -196,3 +212,67 @@ class BoostTests(unittest.TestCase):
         for _ in range(steps(1.0)):
             boost.tick()
         self.assertFalse(boost.go(), "still on")
+
+
+class ArmourTests(unittest.TestCase):
+    def test_armour_takes_off_less_its_penetration_but_a_hit_always_does_one(self) -> None:
+        armoured = fighter(health=10)
+        armoured.armour = 2
+        self.assertEqual(taken(armoured, 5), 3)
+        self.assertEqual(taken(armoured, 5, penetration=1), 4)
+        self.assertEqual(taken(armoured, 5, penetration=9), 5, "no more than the hit")
+        self.assertEqual(taken(armoured, 1), 1, "always at least 1")
+        self.assertEqual(taken(armoured, 0), 0)
+        hurt(armoured, 5)
+        self.assertEqual(armoured.health, 7)
+
+
+class CritTests(unittest.TestCase):
+    def test_a_crit_is_rolled_from_the_games_random(self) -> None:
+        self.assertEqual(critical(3, 1.0, random.Random(1)), (round(3 * CRIT_TIMES), True))
+        self.assertEqual(critical(3, 0.0, random.Random(1)), (3, False))
+        self.assertEqual(critical(3, 1.0, None), (3, False), "no random: no roll")
+        rolls = [critical(1, 0.25, rng)[1] for rng in [random.Random(7)] for _ in range(400)]
+        self.assertAlmostEqual(sum(rolls) / len(rolls), 0.25, delta=0.06)
+        again = [critical(1, 0.25, rng)[1] for rng in [random.Random(7)] for _ in range(400)]
+        self.assertEqual(rolls, again, "the same seed, the same crits")
+
+    def test_a_swing_crits_and_says_whom(self) -> None:
+        target = fighter(health=10, at=Vec(6, 5))
+        arc = Arc.swung(Vec(1, 0), reach=1.3, degrees=90, seconds=0.1, damage=2, push=0,
+                        crit_chance=1.0)  # fmt: skip
+        self.assertEqual(arc.strike(MIDDLE, [target], rng=random.Random(1)), [target])
+        self.assertEqual(target.health, 10 - round(2 * CRIT_TIMES))
+        self.assertEqual(arc.crits, {id(target)})
+
+
+class BurnTests(unittest.TestCase):
+    def test_it_burns_a_hurt_each_wait_past_guard_and_armour_then_goes_out(self) -> None:
+        target = fighter(health=10)
+        target.armour = 5
+        self.assertTrue(hurt(target, 1, burn=2.0, guard=10.0))
+        self.assertTrue(target.burning)
+        hurts = 0
+        for _ in range(steps(3.0)):
+            hurts += smoulder(target)
+            target.effects.tick()
+        self.assertEqual(hurts, round(2.0 / BURN_EVERY))
+        self.assertEqual(target.health, 10 - 1 - hurts)
+        self.assertFalse(target.burning)
+
+    def test_the_first_hurt_comes_after_one_wait_and_the_fallen_stop_burning(self) -> None:
+        target = fighter(health=1)
+        target.effects.start(Status.BURNING, steps(2.0))
+        for _ in range(steps(BURN_EVERY) - 1):
+            self.assertFalse(smoulder(target))
+            target.effects.tick()
+        self.assertTrue(smoulder(target))
+        self.assertFalse(target.alive)
+        self.assertFalse(target.burning)
+        self.assertFalse(smoulder(target))
+
+    def test_a_swing_can_set_alight(self) -> None:
+        target = fighter(health=5, at=Vec(6, 5))
+        Arc.swung(Vec(1, 0), reach=1.3, degrees=90, seconds=0.1, damage=1, push=0,
+                  burn=1.0).strike(MIDDLE, [target])  # fmt: skip
+        self.assertTrue(target.burning)
