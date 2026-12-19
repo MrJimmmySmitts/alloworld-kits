@@ -7,6 +7,8 @@
 * :func:`advance` moves every shot a step, drops the ones that hit a wall or ran
   their range, lands the rest on fighters of other teams (:func:`arcadekit.combat.hurt`)
   and returns each hit, so the game can add what its shots do (slow, poison, mark).
+  A shot can pierce (pass through that many), penetrate armour, crit (rolled
+  from the game's random at each landing) and set what it hits burning.
 
 A shot is checked against the walls where it ends each step, so it can't pass a wall
 thicker than it moves in a step: at 120 steps a second, a wall a unit thick stops
@@ -16,10 +18,11 @@ any shot slower than 120 units a second.
 from __future__ import annotations
 
 import math
+import random
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 
-from arcadekit.combat import Fighter, Pay, free, hurt
+from arcadekit.combat import Fighter, Pay, critical, free, hurt
 from arcadekit.core import per_step, steps
 from arcadekit.vector import Vec
 
@@ -41,6 +44,9 @@ class Shot:
     guard: float = 0.0  # seconds what it hits is guarded after
     stun: float = 0.0  # seconds what it hits is stunned
     struck: set[int] = field(default_factory=set)  # the fighters it has landed on, by id()
+    penetration: int = 0  # of their armour, ignored
+    crit_chance: float = 0.0  # 0 to 1, at each landing
+    burn: float = 0.0  # seconds what it hits burns
 
     @property
     def spent(self) -> bool:
@@ -57,8 +63,10 @@ class Launcher:
     """How a weapon fires: each shot's flight and hit, how many at once, the wait and the cost.
 
     Speeds are in units a second, ``range`` in units (0: no end), ``wait`` and the
-    hit's ``guard`` and ``stun`` in seconds. ``count`` shots go out at once, spread
-    evenly across ``spread`` degrees.
+    hit's ``guard``, ``stun`` and ``burn`` in seconds. ``count`` shots go out at once,
+    spread evenly across ``spread`` degrees. ``pierce`` is how many each passes
+    through, ``penetration`` the armour it ignores, ``crit_chance`` (0 to 1) its
+    chance of a crit at each landing.
     """
 
     speed: float
@@ -74,6 +82,9 @@ class Launcher:
     kind: str = ""
     guard: float = 0.0
     stun: float = 0.0
+    penetration: int = 0
+    crit_chance: float = 0.0
+    burn: float = 0.0
 
     def shots(self, origin: Vec, way: Vec, team: str) -> list[Shot]:
         """Return the shots fired from ``origin`` towards ``way`` (any length but zero)."""
@@ -97,6 +108,9 @@ class Launcher:
                     self.kind,
                     self.guard,
                     self.stun,
+                    penetration=self.penetration,
+                    crit_chance=self.crit_chance,
+                    burn=self.burn,
                 )
             )
         return fired
@@ -153,22 +167,25 @@ class Ammo:
 
 @dataclass(frozen=True)
 class Landed:
-    """A shot that landed, and the fighter it landed on."""
+    """A shot that landed, the fighter it landed on, and whether it was a crit."""
 
     shot: Shot
     fighter: Fighter
+    crit: bool = False
 
 
 def advance(
     shots: Sequence[Shot],
     solid: Callable[[Vec], bool],
     fighters: Iterable[Fighter],
+    rng: random.Random | None = None,
 ) -> tuple[list[Shot], list[Landed]]:
     """Move every shot a step; return those still flying, and each hit made.
 
     A shot stops at a wall (``solid`` says where they are), at the end of its range,
     or once it has landed on more fighters than it pierces. It lands on any living
-    fighter of another team that it touches, once; a guarded one stops it too.
+    fighter of another team that it touches, once; a guarded one stops it too. Crits
+    are rolled from ``rng``, the game's own random (none without it).
     """
     targets = list(fighters)
     flying: list[Shot] = []
@@ -187,8 +204,12 @@ def advance(
             if not _touches(shot, fighter):
                 continue
             shot.struck.add(id(fighter))
-            if hurt(fighter, shot.damage, shot.knock(), guard=shot.guard, stun=shot.stun):
-                landed.append(Landed(shot, fighter))
+            damage, crit = critical(shot.damage, shot.crit_chance, rng)
+            if hurt(
+                fighter, damage, shot.knock(), guard=shot.guard, stun=shot.stun,
+                penetration=shot.penetration, burn=shot.burn,
+            ):  # fmt: skip
+                landed.append(Landed(shot, fighter, crit))
         if not shot.spent:
             flying.append(shot)
     return flying, landed

@@ -4,9 +4,12 @@ Anything that can be hurt is a :class:`Fighter`: a ball to collide with, its hea
 its team (a hit never lands on its own side), its timed effects (:mod:`arcadekit.effects`)
 and a push that knocks it back and fades step by step.
 
-* :func:`hurt` lands a hit unless the fighter is guarded or already down; it can
-  then be guarded (nothing more lands for a moment) and stunned (it can't move of
-  its own accord).
+* :func:`hurt` lands a hit unless the fighter is guarded or already down; its
+  armour takes some off (less by the hit's penetration, but a hit always does 1);
+  it can then be guarded (nothing more lands for a moment), stunned (it can't move
+  of its own accord) and set burning.
+* :func:`critical` rolls a crit, from the game's own random (so replays are exact).
+* :func:`smoulder`, once a step, hurts a burning fighter every :data:`BURN_EVERY`.
 * :func:`heal` gives health back, up to the fighter's most.
 * :func:`moved` moves a fighter one step: its own way (unless stunned) plus its push,
   through the walls (:func:`arcadekit.collide.move`).
@@ -24,6 +27,7 @@ fixed steps, so a fight replays exactly.
 from __future__ import annotations
 
 import math
+import random
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from enum import Enum
@@ -37,6 +41,12 @@ PUSH_FADE = 0.93
 """What's left of a push after each step: a push carries about 14 steps' worth of itself."""
 STILL = 1e-3
 """A push slower than this (units a step) is over."""
+CRIT_TIMES = 2.0
+"""What a crit multiplies a hit's damage by."""
+BURN_EVERY = 0.5
+"""Seconds between the hurts of a burning fighter."""
+BURN_DAMAGE = 1
+"""What each of those hurts takes: past guard and armour (it's already alight)."""
 
 
 Pay = Callable[[int], bool]
@@ -54,6 +64,7 @@ class Status(Enum):
 
     GUARD = "guarded"  # just hurt: nothing more lands for a moment
     STUNNED = "stunned"  # knocked back: it can't move of its own accord
+    BURNING = "burning"  # hurt a little every BURN_EVERY until it's out
 
 
 @dataclass
@@ -68,6 +79,7 @@ class Fighter:
     health: int
     team: str = ""
     most: int = 0
+    armour: int = 0  # taken off each hit (less the hit's penetration)
     effects: Effects[Status] = field(default_factory=Effects)
     push: Vec = field(default_factory=Vec)  # units a step, fading
 
@@ -91,6 +103,11 @@ class Fighter:
         """Return whether hits can't land on it for now."""
         return self.effects.on(Status.GUARD)
 
+    @property
+    def burning(self) -> bool:
+        """Return whether it's alight."""
+        return self.effects.on(Status.BURNING)
+
 
 def hurt(
     fighter: Fighter,
@@ -99,21 +116,63 @@ def hurt(
     *,
     guard: float = 0.0,
     stun: float = 0.0,
+    penetration: int = 0,
+    burn: float = 0.0,
 ) -> bool:
     """Land a hit of ``damage`` on ``fighter``, knocking it by ``push``; return whether it did.
 
     ``push`` is in units a step (:func:`~arcadekit.core.per_step` of a speed). A
-    guarded fighter, or one already down, takes nothing. After a hit it's guarded
-    for ``guard`` seconds and stunned for ``stun``.
+    guarded fighter, or one already down, takes nothing. Its armour, less the hit's
+    ``penetration``, comes off the damage, though a hit always does at least 1.
+    After a hit it's guarded for ``guard`` seconds, stunned for ``stun`` and alight
+    for ``burn`` (:func:`smoulder`).
     """
     if not fighter.alive or fighter.guarded:
         return False
-    fighter.health = max(fighter.health - damage, 0)
+    fighter.health = max(fighter.health - taken(fighter, damage, penetration), 0)
     fighter.push = push if push is not None else Vec()
     if guard > 0:
         fighter.effects.start(Status.GUARD, steps(guard))
     if stun > 0:
         fighter.effects.start(Status.STUNNED, steps(stun))
+    if burn > 0 and fighter.alive:
+        fighter.effects.start(Status.BURNING, steps(burn))
+    return True
+
+
+def taken(fighter: Fighter, damage: int, penetration: int = 0) -> int:
+    """Return what a hit of ``damage`` takes from ``fighter``, through its armour."""
+    if damage <= 0:
+        return 0
+    return max(damage - max(fighter.armour - penetration, 0), 1)
+
+
+def critical(
+    damage: int, chance: float, rng: random.Random | None, times: float = CRIT_TIMES
+) -> tuple[int, bool]:
+    """Return ``damage``, and whether it's a crit: ``chance`` (0 to 1) of ``times`` as much.
+
+    ``rng`` is the game's own random (no roll without one, nor with no chance).
+    """
+    if rng is None or chance <= 0 or rng.random() >= chance:
+        return damage, False
+    return round(damage * times), True
+
+
+def smoulder(fighter: Fighter) -> bool:
+    """Hurt ``fighter`` by :data:`BURN_DAMAGE` if it's alight and a hurt is due; return if so.
+
+    Call it once a step, before its effects tick: a fire of ``burn`` seconds hurts
+    every :data:`BURN_EVERY` of them, the first after one wait.
+    """
+    if not fighter.alive or not fighter.burning:
+        return False
+    left = fighter.effects.left[Status.BURNING]
+    if left % steps(BURN_EVERY) != 1:
+        return False
+    fighter.health = max(fighter.health - BURN_DAMAGE, 0)
+    if not fighter.alive:
+        fighter.effects.end(Status.BURNING)
     return True
 
 
@@ -151,10 +210,24 @@ class Arc:
     damage: int
     push: float  # how hard it knocks, in units a step
     struck: set[int] = field(default_factory=set)  # the fighters hit, by id()
+    penetration: int = 0  # of their armour, ignored
+    crit_chance: float = 0.0  # 0 to 1: of CRIT_TIMES the damage
+    burn: float = 0.0  # seconds what it hits burns
+    crits: set[int] = field(default_factory=set)  # the fighters it crit, by id()
 
     @classmethod
     def swung(
-        cls, way: Vec, *, reach: float, degrees: float, seconds: float, damage: int, push: float
+        cls,
+        way: Vec,
+        *,
+        reach: float,
+        degrees: float,
+        seconds: float,
+        damage: int,
+        push: float,
+        penetration: int = 0,
+        crit_chance: float = 0.0,
+        burn: float = 0.0,
     ) -> Arc:
         """Return an arc swung ``way`` (any length), ``degrees`` wide.
 
@@ -167,6 +240,9 @@ class Arc:
             steps(seconds),
             damage,
             per_step(push),
+            penetration=penetration,
+            crit_chance=crit_chance,
+            burn=burn,
         )
 
     @property
@@ -195,10 +271,12 @@ class Arc:
         team: str = "",
         guard: float = 0.0,
         stun: float = 0.0,
+        rng: random.Random | None = None,
     ) -> list[Fighter]:
         """Hit each fighter in the arc from ``origin`` not yet struck, but not ``team``'s.
 
-        Returns the fighters it landed on (a guarded one counts as struck, but not hit).
+        Returns the fighters it landed on (a guarded one counts as struck, but not hit);
+        those it crit (rolled from ``rng``, the game's random) go in :attr:`crits`.
         """
         landed = []
         for fighter in fighters:
@@ -210,8 +288,14 @@ class Arc:
             if not self.reaches(origin, body.position, body.radius):
                 continue
             self.struck.add(id(fighter))
-            if hurt(fighter, self.damage, self.way * self.push, guard=guard, stun=stun):
+            damage, crit = critical(self.damage, self.crit_chance, rng)
+            if hurt(
+                fighter, damage, self.way * self.push, guard=guard, stun=stun,
+                penetration=self.penetration, burn=self.burn,
+            ):  # fmt: skip
                 landed.append(fighter)
+                if crit:
+                    self.crits.add(id(fighter))
         return landed
 
 

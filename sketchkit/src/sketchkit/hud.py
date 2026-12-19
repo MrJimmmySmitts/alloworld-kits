@@ -148,6 +148,28 @@ def prompt(
     sketch.text(across + len(words) * letter / 2, y, words, colour=colour, points=points)
 
 
+def pop(
+    sketch: Sketch,
+    x: float,
+    y: float,
+    words: str,
+    age: float,
+    *,
+    colour: str | None = None,
+    height: float = 0.45,
+    rise: float = 0.8,
+) -> None:
+    """Write ``words`` risen from (``x``, ``y``) by ``age`` (0 to 1) of ``rise``, shrinking.
+
+    For :class:`arcadekit.pops.Pop` (a crit, a damage number): bold, in ``colour``
+    (default: amber), ``height`` tall to start and two thirds of that at its end.
+    """
+    share = max(0.0, min(1.0, age))
+    points = sketch.points(height * TEXT * (1 - share / 3))
+    shade = colour or sketch.colours.amber
+    sketch.text(x, y - rise * share, words, colour=shade, points=points, bold=True)
+
+
 def minimap(
     sketch: Sketch,
     x: float,

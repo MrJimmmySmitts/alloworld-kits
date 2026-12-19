@@ -75,6 +75,7 @@ class GamePage(QWidget):
         self.controls = QLabel("")
         self.controls.setObjectName("faint")
         self.controls.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.controls.setWordWrap(True)  # (a long help line wraps, not widens the window)
         outer.addWidget(self.controls)
 
         self.bar.pause.clicked.connect(lambda _checked=False: self._toggle_pause())

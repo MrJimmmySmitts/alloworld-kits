@@ -44,6 +44,24 @@ class WindowTests(unittest.TestCase):
         self.qt.processEvents()
         self.page = self.window.page
 
+    def test_it_fits_its_screen_and_sits_in_the_middle(self) -> None:
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QGuiApplication
+
+        screen = QGuiApplication.primaryScreen()
+        assert screen is not None
+        with mock.patch.object(
+            screen, "availableGeometry", return_value=QRect(100, 50, 1000, 700)
+        ):
+            self.window.place(screen)
+        self.assertEqual((self.window.width(), self.window.height()), (900, 630), "9/10 each way")
+        self.assertEqual(self.window.frameGeometry().center(), QRect(100, 50, 1000, 700).center())
+
+    def test_a_long_help_line_wraps_rather_than_widening_the_window(self) -> None:
+        self.page.controls.setText("walk and spit and swing " * 40)
+        self.qt.processEvents()
+        self.assertLess(self.window.minimumSizeHint().width(), 1200)
+
     def test_it_shows_the_app_its_game_and_the_level(self) -> None:
         self.assertEqual(self.window.windowTitle(), "Toy Box")
         self.assertEqual((self.window.width(), self.window.height()), (1200, 900))

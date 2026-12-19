@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import random
 import unittest
 
 from arcadekit.collide import Ball
@@ -97,6 +98,22 @@ class LandingTests(unittest.TestCase):
         self.assertEqual(len(landed), 2)
         self.assertEqual(flying, [], "spent after two")
         self.assertEqual([f.health for f in line], [2, 2, 3])
+
+    def test_it_penetrates_crits_and_burns_as_its_launcher_says(self) -> None:
+        armoured = fighter(Vec(1, 0), health=10)
+        armoured.armour = 2
+        launcher = Launcher(speed=per_step_inverse(1.0), damage=3, penetration=1,
+                            crit_chance=1.0, burn=1.0)  # fmt: skip
+        _flying, landed = advance(
+            launcher.shots(Vec(), Vec(1, 0), ""), OPEN, [armoured], random.Random(3)
+        )
+        self.assertEqual(len(landed), 1)
+        self.assertTrue(landed[0].crit)
+        self.assertEqual(armoured.health, 10 - (6 - 1), "a crit of 6, less armour 2 - 1")
+        self.assertTrue(armoured.burning)
+        plain = fighter(Vec(1, 0))
+        _flying, landed = advance(launcher.shots(Vec(), Vec(1, 0), ""), OPEN, [plain])
+        self.assertFalse(landed[0].crit, "no random: no crit")
 
     def test_a_guarded_fighter_stops_it_unhurt_and_the_fallen_are_passed(self) -> None:
         guarded, fallen = fighter(Vec(1, 0)), fighter(Vec(1, 0), health=0)
