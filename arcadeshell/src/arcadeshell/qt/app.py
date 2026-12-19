@@ -112,7 +112,10 @@ class GameWindow(QMainWindow):
         self.theme = QPushButton("")
         set_kind(self.theme, kind="secondary", size="small")
         self.theme.clicked.connect(lambda _checked=False: self.toggle_theme())
-        for widget in (self.level, self.records, self.theme):
+        self.page.extras.addWidget(self.level)
+        if app.desktop_extras is not None:  # (the game's own, after the level)
+            app.desktop_extras(self.host, self)
+        for widget in (self.records, self.theme):
             self.page.extras.addWidget(widget)
         self._restyle()
         if titled:

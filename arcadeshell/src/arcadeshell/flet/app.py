@@ -38,6 +38,7 @@ class PhoneHost:
         self.app = app
         self.level = ft.Text("", size=12)
         self.to_title: Callable[[], None] | None = None  # (an app with a title menu)
+        self.screen: GameScreen | None = None  # the game screen, while one's up
         light = page.platform_brightness == ft.Brightness.LIGHT
         self.host: AppHost = app.make_host(
             path, app.light if light else app.dark, self.say, self.show_level
@@ -77,14 +78,16 @@ class PhoneHost:
         self.page.show_dialog(ft.SnackBar(ft.Text(message)))
 
     def extras(self, spec: GameSpec[Any]) -> list[ft.Control]:
-        """Return the player's level and the records button, for beside the title."""
+        """Return the player's level, the game's own, and the records, for beside the title."""
         del spec
         self.show_level()
         records = ft.TextButton(self.app.records_label, on_click=lambda _e: self.show_records())
+        own = self.app.phone_extras
+        shown = [self.level, *(own(self.host, self) if own is not None else ()), records]
         if self.to_title is None:
-            return [self.level, records]
+            return shown
         to_title = self.to_title
-        return [self.level, records, ft.TextButton("Menu", on_click=lambda _e: to_title())]
+        return [*shown, ft.TextButton("Menu", on_click=lambda _e: to_title())]
 
     def show_level(self) -> None:
         """Show the player's level and experience."""
@@ -132,6 +135,7 @@ class Phone:
         self._stop()
         self.menu = None
         self.screen = GameScreen(self.host, self.app.spec, self.seed)
+        self.host.screen = self.screen
         self.seed = None  # (the seed is the first game's)
         self._show(self.screen.control)
         self.screen.start()
@@ -145,7 +149,7 @@ class Phone:
         if make is None:
             return
         self._stop()
-        self.screen = None
+        self.screen = self.host.screen = None
         flow = make(self.host.host, Frame(touch=True))
         self.menu = FlowView(flow, self.host.colours, self._from_title)
         self._show(self.menu.control)

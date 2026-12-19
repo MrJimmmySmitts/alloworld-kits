@@ -82,7 +82,10 @@ phone code of its own: describe it with an `App` and the frames build the rest.
   title menu (a menukit `Flow`, made afresh each time from the host and a `Frame`
   that says whether it's on a touch screen and how to fill the screen); quitting it
   with `PLAY` starts a game, and the back button (Esc, or Menu on the phone) goes back
-  to it.
+  to it. A game's own buttons beside the title, after the level, come from
+  `desktop_extras(host, window)` (adds its widgets to `window.page.extras`) and
+  `phone_extras(host, phone_host)` (returns its controls; `phone_host.screen` is the
+  game screen while one's up).
 - `arcadeshell.qt.app`: `GameWindow` (the page in a window, with the level, the
   records button and a light/dark switch; what's said in the status bar),
   `stylesheet()`, and `main(app)` with `--light` and `--seed N`.

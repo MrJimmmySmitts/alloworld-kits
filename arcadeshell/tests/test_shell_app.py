@@ -14,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 try:
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QMessageBox
+    from PySide6.QtWidgets import QApplication, QLabel, QMessageBox
 except ImportError:  # the Qt back end is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -79,6 +79,25 @@ class WindowTests(unittest.TestCase):
         self.assertIn("#FAFAFA", self.window.styleSheet())
         self.window.theme.click()
         self.assertIs(self.window.host.colours, DARK)
+
+    def test_a_games_own_widgets_go_after_the_level(self) -> None:
+        from dataclasses import replace
+
+        from arcadeshell.qt.app import GameWindow
+
+        def own(keeper: Any, window: Any) -> None:
+            label = QLabel("Charms")
+            window.page.extras.addWidget(label)
+            window.own = (keeper, label)
+
+        window = GameWindow(replace(TOY_APP, desktop_extras=own), Path("toy.json"), seed=1)
+        self.addCleanup(window.close)
+        keeper, label = window.own  # type: ignore[attr-defined]
+        self.assertIs(keeper, window.host)
+        extras = window.page.extras
+        shown = [item.widget() for i in range(extras.count()) if (item := extras.itemAt(i))]
+        at = shown.index(window.level)
+        self.assertEqual(shown[at : at + 3], [window.level, label, window.records])
 
     def test_esc_closes_it(self) -> None:
         QTest.keyPress(self.page, Qt.Key.Key_Escape)
@@ -196,6 +215,29 @@ class PhoneTests(unittest.TestCase):
         with mock.patch.object(frame, "show_help") as show:
             click(None)
         show.assert_called_once_with(self.page, "Trophies", ("Best 5", "Games 0"))
+
+    def test_a_games_own_controls_go_after_the_level_and_see_the_screen(self) -> None:
+        from dataclasses import replace
+
+        from arcadeshell.flet import app as frame
+
+        seen: list[Any] = []
+
+        def own(keeper: Any, phone: Any) -> list[Any]:
+            seen.append((keeper, phone.screen))
+            return [ft.Text("Charms")]
+
+        app = replace(TOY_APP, phone_extras=own)
+        built = frame.build(self.page, app, Path("toy.json"))
+        screen = built.screen
+        assert screen is not None
+        level, charms, records = built.host.extras(app.spec)
+        self.assertIs(level, built.host.level, "first, the level")
+        self.assertEqual(getattr(charms, "value", None), "Charms")
+        self.assertIsInstance(records, ft.TextButton)
+        self.assertIs(seen[-1][0], built.host.host, "the game's own host")
+        self.assertIs(seen[-1][1], screen, "and the screen up")
+        self.assertIs(built.host.screen, screen)
 
     def test_build_starts_the_game_and_pauses_it_in_the_background(self) -> None:
         from arcadeshell.flet import app as frame
