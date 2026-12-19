@@ -77,8 +77,8 @@ class CoreTests(unittest.TestCase):
              ("release", Control.RIGHT), ("release", Control.ACTION)],
         )  # fmt: skip
 
-    def test_use_dash_and_boost_are_held_let_go_and_replayed_like_the_others(self) -> None:
-        for control in (Control.USE, Control.DASH, Control.BOOST):
+    def test_use_dash_boost_and_items_are_held_let_go_and_replayed_like_the_others(self) -> None:
+        for control in (Control.USE, Control.DASH, Control.BOOST, Control.ITEMS):
             with self.subTest(control=control):
                 live = Drift(5)
                 live.press(control)
