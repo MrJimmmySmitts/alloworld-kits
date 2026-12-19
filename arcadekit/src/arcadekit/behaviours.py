@@ -15,7 +15,8 @@ works for a game on a grid as well as one where enemies move freely:
 * :class:`Flee` heads away from it.
 * :class:`Hunter` sets one of those (its ``idle``) about its business until its
   :class:`Senses` notice the target; then it chases, keeping its distance if told to
-  (and backing off from one that comes too close), and once the target is lost, goes to where it was last seen before giving up.
+  (and backing off from one that comes too close), and once the target is lost,
+  goes to where it was last seen before giving up.
 
 Behaviours keep their own state (where they're headed, what they've seen), so each
 enemy needs its own. Everything is counted in the game's steps and drawn from its
@@ -262,8 +263,9 @@ class Hunter:
 
     With ``keep`` above 0, it stops that far off while the target's in sight (to
     shoot, say); with ``back_off`` above 0 too, it backs away, round the walls, from a
-    target that comes nearer than that (until cornered). Losing the target, it searches where it was last seen for
-    ``senses.memory`` seconds, then goes back to being idle.
+    target that comes nearer than that (until cornered). Losing the target, it
+    searches where it was last seen for ``senses.memory`` seconds, then goes back to
+    being idle.
     """
 
     idle: Behaviour
