@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 
 from arcadekit.collide import Ball, Box
-from arcadekit.combat import Arc, Fighter, Status, heal, hurt, moved
+from arcadekit.combat import Arc, Dash, Fighter, Status, heal, hurt, moved
 from arcadekit.core import STEPS_A_SECOND, per_step, steps
 from arcadekit.vector import Vec
 
@@ -104,3 +104,58 @@ class ArcTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DashTests(unittest.TestCase):
+    def dash(self) -> Dash:
+        return Dash(distance=3.0, wait=0.8, guard=0.2)
+
+    def test_it_carries_the_fighter_about_its_distance(self) -> None:
+        runner = fighter()
+        self.assertTrue(self.dash().go(runner, Vec(2, 0)))
+        for _ in range(steps(1.0)):
+            moved(runner, Vec(), [])
+        self.assertAlmostEqual(runner.body.position.x - MIDDLE.x, 3.0, delta=0.05)
+        self.assertAlmostEqual(runner.body.position.y, MIDDLE.y)
+        self.assertEqual(runner.push, Vec(), "it's over")
+
+    def test_a_wall_stops_it(self) -> None:
+        runner = fighter()
+        self.dash().go(runner, Vec(1, 0))
+        for _ in range(steps(1.0)):
+            moved(runner, Vec(), [Box(6, 0, 7, 10, tag="wall", bounce=0.0)])
+        self.assertLessEqual(runner.body.position.x, 6 - 0.3 + 1e-6)
+
+    def test_guarded_for_a_moment_then_hits_land_again(self) -> None:
+        runner = fighter()
+        self.dash().go(runner, Vec(0, 1))
+        self.assertFalse(hurt(runner, 1), "guarded")
+        for _ in range(steps(0.2)):
+            runner.effects.tick()
+        self.assertTrue(hurt(runner, 1))
+
+    def test_it_waits_before_the_next(self) -> None:
+        dash, runner = self.dash(), fighter()
+        self.assertTrue(dash.go(runner, Vec(1, 0)))
+        self.assertFalse(dash.ready)
+        self.assertFalse(dash.go(runner, Vec(1, 0)), "waiting")
+        for _ in range(steps(0.8)):
+            dash.tick()
+        self.assertTrue(dash.ready)
+        self.assertTrue(dash.go(runner, Vec(1, 0)))
+
+    def test_not_towards_nowhere_nor_stunned_nor_down(self) -> None:
+        dash = self.dash()
+        self.assertFalse(dash.go(fighter(), Vec()))
+        stunned = fighter()
+        hurt(stunned, 1, stun=0.5)
+        self.assertFalse(dash.go(stunned, Vec(1, 0)))
+        down = fighter(health=1)
+        hurt(down, 1)
+        self.assertFalse(dash.go(down, Vec(1, 0)))
+        self.assertTrue(dash.ready, "a dash that didn't happen doesn't wait")
+
+    def test_with_no_guard_hits_still_land(self) -> None:
+        runner = fighter()
+        Dash(distance=2.0, wait=0.5).go(runner, Vec(1, 0))
+        self.assertTrue(hurt(runner, 1))

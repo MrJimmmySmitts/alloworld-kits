@@ -12,6 +12,8 @@ and a push that knocks it back and fades step by step.
   through the walls (:func:`arcadekit.collide.move`).
 * :class:`Arc` is a melee swing: an arc ahead of the attacker that hits each fighter
   in it once.
+* :class:`Dash` is a dash or a dodge: a burst of distance as a push (so it fades and
+  stops at walls), guarded for a moment, then a wait before the next.
 
 Times are in seconds and speeds in units a second; they're counted in the game's
 fixed steps, so a fight replays exactly.
@@ -199,3 +201,41 @@ class Arc:
             if hurt(fighter, self.damage, self.way * self.push, guard=guard, stun=stun):
                 landed.append(fighter)
         return landed
+
+
+@dataclass
+class Dash:
+    """A dash: a burst of ``distance`` units, guarded for ``guard`` seconds, then a ``wait``.
+
+    The burst is a push (:attr:`Fighter.push`), so it carries the fighter about
+    ``distance`` as it fades, stops at walls like a knock, and the fighter can still
+    steer while it lasts. ``waiting`` counts the steps until it can dash again.
+    """
+
+    distance: float
+    wait: float
+    guard: float = 0.0
+    waiting: int = 0
+
+    @property
+    def ready(self) -> bool:
+        """Return whether it can dash now."""
+        return self.waiting == 0
+
+    def tick(self) -> None:
+        """Count the wait down a step."""
+        self.waiting = max(self.waiting - 1, 0)
+
+    def go(self, fighter: Fighter, way: Vec) -> bool:
+        """Send ``fighter`` dashing ``way`` (any length) if it can; return whether it did.
+
+        Not while waiting, nor for a fighter that's down or stunned, nor towards
+        nowhere. The push replaces any knock it was carrying.
+        """
+        if not self.ready or way.length == 0 or not fighter.alive or fighter.stunned:
+            return False
+        fighter.push = way.normalised() * (self.distance * (1 - PUSH_FADE))
+        if self.guard > 0:
+            fighter.effects.start(Status.GUARD, steps(self.guard))
+        self.waiting = steps(self.wait)
+        return True
