@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtGui import QCloseEvent, QShowEvent
+from PySide6.QtGui import QCloseEvent, QCursor, QGuiApplication, QScreen, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
     QLabel,
@@ -33,6 +33,7 @@ from arcadeshell.qt.style import set_kind
 from sketchkit.palette import Palette, mix
 
 SAID_MS = 8000
+SCREEN_SHARE = 0.9  # the most of its screen's room a window opens to take, each way
 """How long the status bar shows what's said."""
 SANS = '"Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif'
 SERIF = 'Georgia, "DejaVu Serif", serif'
@@ -83,7 +84,7 @@ class GameWindow(QMainWindow):
         super().__init__()
         self.app = app
         self.setWindowTitle(app.title)
-        self.resize(*app.size)
+        self.resize(*app.size)  # (fitted to its screen as it's placed: place())
         self.statusBar()  # (the host may have something to say at once)
         self.host: AppHost = app.make_host(
             path, app.light if light else app.dark, self.say, self.show_level
@@ -201,6 +202,27 @@ class GameWindow(QMainWindow):
             self.menu.colours = colours
             self.menu.update()
 
+    def place(self, screen: QScreen | None = None) -> None:
+        """Size the window to fit ``screen`` and centre it there.
+
+        (Default: the screen the pointer is on, where the window opens, or the main
+        one.) It takes at most :data:`SCREEN_SHARE` of the screen's room each way.
+        """
+        screen = (
+            screen or QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+        )
+        if screen is None:
+            return
+        room = screen.availableGeometry()
+        width, height = self.app.size
+        self.resize(
+            min(width, int(room.width() * SCREEN_SHARE)),
+            min(height, int(room.height() * SCREEN_SHARE)),
+        )
+        frame = self.frameGeometry()
+        frame.moveCenter(room.center())
+        self.move(frame.topLeft())
+
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
         """Hand the keyboard to the game (or the title menu) once the window shows."""
         super().showEvent(event)
@@ -232,6 +254,7 @@ def open_window(app: App[Any], arguments: list[str] | None = None) -> GameWindow
     qt.setApplicationName(app.title)
     window = GameWindow(app, app.save_path(), light=chosen.light, seed=chosen.seed)
     window.show()
+    window.place()  # (once shown, so its frame counts in the centring)
     return window
 
 
