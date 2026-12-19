@@ -18,6 +18,13 @@ For anyone, person or coding agent, changing this repository. README.md describe
 - **Tests** come with every change, through the public interface, with no network.
 - **Checks:** `task fix`, then `task check` before every commit; CI runs the same.
 - **Commits:** a short summary line, then what changed and why, written to a file and
-  committed with `git commit -F <file>`. Versions stay below 1.0.
+  committed with `git commit -F <file>`.
+- **Versions** have three parts, [Full Release].[Major Update].[Minor Update]
+  (`0.4.8`), and never a fourth; Full Release stays 0 until a library is finished. Each
+  library has its own: a change apps must adapt to bumps its Major Update (their version
+  ranges stop before the next one); anything else, new features included, bumps the
+  Minor Update. The repository's tag is its own count: a release that adds or changes
+  something bumps the tag's Major Update, one that only fixes bumps its Minor. Each
+  part goes up to 99.
 - **Releases:** bump the changed libraries' versions, commit, then tag `vX.Y.Z`. Apps pin
   the tag, so a pushed tag must never move.
