@@ -210,6 +210,14 @@ class HunterTests(unittest.TestCase):
         trail = walk(hunter, Vec(8.5, 1.5), room=self.HALL, target=Vec(2.5, 1.5), count=300)
         self.assertAlmostEqual((trail[-1] - Vec(2.5, 1.5)).length, 3.0, delta=SPEED)
 
+    def test_it_backs_off_from_a_target_too_close_and_holds_once_far_enough(self) -> None:
+        hunter = Hunter(Wander(), Senses(sight=8), keep=4.0, back_off=3.0)
+        trail = walk(hunter, Vec(3.5, 1.5), room=self.HALL, target=Vec(2.5, 1.5), count=300)
+        self.assertGreater(trail[10].x, 3.5, "away from it")
+        self.assertGreaterEqual((trail[-1] - Vec(2.5, 1.5)).length, 3.0 - SPEED)
+        self.assertEqual(hunter.mood, Mood.HUNTING)
+        self.assertEqual(trail[-1], trail[-2], "far enough: it holds")
+
 
 if __name__ == "__main__":
     unittest.main()
