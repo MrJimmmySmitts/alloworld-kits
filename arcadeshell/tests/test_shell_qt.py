@@ -267,6 +267,26 @@ class QtTests(unittest.TestCase):
         self.app.sendEvent(self.view, wheel)
         self.assertLess(play.camera.scale, scale, "scrolled down: zoomed out")
 
+    def test_a_click_that_slips_a_little_is_still_a_click(self) -> None:
+        self.zoomed()
+        play = self.view.play
+        assert play is not None and play.camera is not None
+        middle = self.view.rect().center()
+        left, top = play.camera.left, play.camera.top
+        QTest.mousePress(self.view, Qt.MouseButton.LeftButton, pos=middle)
+        QTest.mouseMove(self.view, middle + QPoint(7, 7))  # (10 px: a hand on a mouse)
+        QTest.mouseRelease(self.view, Qt.MouseButton.LeftButton, pos=middle + QPoint(7, 7))
+        self.assertEqual((play.camera.left, play.camera.top), (left, top), "not moved")
+        self.assertEqual(len(self.alts()), 1, "clicked")
+
+    def test_centred_notes_sit_in_the_middle_of_the_view(self) -> None:
+        self.looking(zooms=True, make=BigToy, says=lambda _game: "News", centred_notes=True)
+        self.view.play.zoom(8.0, 0, 0)  # type: ignore[union-attr]
+        self.assertAlmostEqual(self.view.banner_top(40) + 20, self.view.height() / 2, delta=1)
+        self.looking(zooms=True, make=BigToy, says=lambda _game: "News")
+        self.view.play.zoom(8.0, 0, 0)  # type: ignore[union-attr]
+        self.assertLess(self.view.banner_top(40) + 20, self.view.height() / 4, "near the top")
+
     def test_m_opens_the_map_a_click_goes_there_and_esc_only_closes_it(self) -> None:
         self.zoomed()
         play = self.view.play

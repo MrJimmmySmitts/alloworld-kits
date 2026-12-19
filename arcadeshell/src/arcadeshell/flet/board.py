@@ -193,7 +193,8 @@ class Board:
             self.spec.drawing(too_far=play.too_far)(sketch, game)
         note = play.note()
         if note and play.camera is None:
-            sketch.banner(note, game.width, self.spec.banner_at)
+            at = game.height / 2 if self.spec.centred_notes else self.spec.banner_at
+            sketch.banner(note, game.width, at)
         return sketch
 
     def _looks(self, play: Play, fit: Fit, *, placed: bool) -> tuple[object, ...] | None:
@@ -221,7 +222,8 @@ class Board:
         note = play.note()
         if note and camera is not None:  # (on the screen, wherever the game's moved to)
             screen = CanvasSketch(Fit(1.0, 0.0, 0.0), self.colours)
-            screen.banner(note, play.width, play.height - NOTE_RISE)
+            at = play.height / 2 if self.spec.centred_notes else play.height - NOTE_RISE
+            screen.banner(note, play.width, at)
             marks += screen.marks
         shapes = self._overlay_shapes.shapes(marks)
         if shapes is None:
