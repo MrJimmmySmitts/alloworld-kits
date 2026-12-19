@@ -14,8 +14,8 @@ works for a game on a grid as well as one where enemies move freely:
 * :class:`Chase` heads for the target by the shortest way round the walls.
 * :class:`Flee` heads away from it.
 * :class:`Hunter` sets one of those (its ``idle``) about its business until its
-  :class:`Senses` notice the target; then it chases, keeping its distance if told to,
-  and once the target is lost, goes to where it was last seen before giving up.
+  :class:`Senses` notice the target; then it chases, keeping its distance if told to
+  (and backing off from one that comes too close), and once the target is lost, goes to where it was last seen before giving up.
 
 Behaviours keep their own state (where they're headed, what they've seen), so each
 enemy needs its own. Everything is counted in the game's steps and drawn from its
@@ -261,17 +261,20 @@ class Hunter:
     """Go about ``idle`` until ``senses`` notice the target; then chase it.
 
     With ``keep`` above 0, it stops that far off while the target's in sight (to
-    shoot, say). Losing the target, it searches where it was last seen for
+    shoot, say); with ``back_off`` above 0 too, it backs away, round the walls, from a
+    target that comes nearer than that (until cornered). Losing the target, it searches where it was last seen for
     ``senses.memory`` seconds, then goes back to being idle.
     """
 
     idle: Behaviour
     senses: Senses
     keep: float = 0.0
+    back_off: float = 0.0
     mood: Mood = Mood.IDLE
     last_seen: Vec | None = None
     forgetting: int = 0  # steps of searching left
     _chase: Chase = field(default_factory=Chase)
+    _flee: Flee = field(default_factory=Flee)
 
     def aim(self, here: Vec, world: World) -> Vec | None:
         """Chase what it notices, search where it was lost, or else go about its business."""
@@ -279,7 +282,10 @@ class Hunter:
         if target is not None and self.senses.notice(here, target, world.grid):
             self.mood, self.last_seen = Mood.HUNTING, target
             self.forgetting = steps(self.senses.memory)
-            if self.keep > 0 and (target - here).length <= self.keep:
+            apart = (target - here).length
+            if self.back_off > 0 and apart < self.back_off:
+                return self._flee.aim(here, world)
+            if self.keep > 0 and apart <= self.keep:
                 return None
             return self._chase.aim(here, world)
         if self.last_seen is not None and self.forgetting > 0:
