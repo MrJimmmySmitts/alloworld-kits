@@ -15,6 +15,7 @@ README and tests, and none imports any app.
 | [`recordkit`](recordkit) | A game's records: a top 10 for each board (a size, a mode), by fastest win or highest score, kept in a save and checked when read; notes toward leaderboards | `savekit` |
 | [`settingskit`](settingskit) | A game's settings: switches, choices and stepped numbers, each checked, kept in a file beside the save and written as they change | `savekit` |
 | [`menukit`](menukit) | The screens around play: title menus, loading screens that take as long as they're told, and a settings screen over `settingskit`, drawn through `sketchkit`; a window for them with Qt, and a canvas on the phone with Flet | `sketchkit`, `settingskit`; `[qt]` or `[flet]` for a back end |
+| [`defensekit`](defensekit) | A tower defence's rules: a road through points, foes in layers that walk it (slowed, stunned, struck down a rank at a time), waves sent in step by step, aiming (first, last, strong, close, and a bolt that leaps), upgrade paths with only one taken far, and where a tower may stand | `arcadekit` |
 | [`glitchkit`](glitchkit) | Breaks a game stages on purpose: fixed-size numbers that wrap round and say they overflowed, a player's typed number read safely, and a meter for button spam | none |
 | [`soundkit`](soundkit) | Sound effects: notes made into WAV files, a volume for players without one, a player for the desktop and (`[flet]`) the phone | nothing; `[flet]` for the phone |
 
