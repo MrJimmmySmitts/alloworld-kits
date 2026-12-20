@@ -1,0 +1,229 @@
+"""Foes in layers, walking a road: :class:`Rank`, :class:`Ladder`, :class:`Foe` and :class:`Horde`.
+
+A foe's :class:`Rank` says how fast it walks, how many hits it takes
+(``toughness``) and what it ``becomes`` when they're spent: the ranks under it,
+which walk on from where it fell. A rider unhorsed is a knight on foot; a knight
+beaten is a squire. A :class:`Ladder` holds a game's ranks, checks every rank
+named is one of them (and none becomes itself), and counts a rank's
+:meth:`~Ladder.harm` (its layers: what it costs to let it through) and
+:meth:`~Ladder.hits` (every hit it takes to beat it all).
+
+A :class:`Horde` is the foes on a :class:`~defensekit.track.Track`: added at its
+start, moved along it each step (slowed or stunned for a while), struck
+(:meth:`Horde.hit`, a hit's extra damage carrying into the rank beneath), and let
+through at its end. Each foe has a ``number``, in the order it came, so foes as
+far along keep a steady order. No toolkit.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+
+from arcadekit.core import per_step
+from arcadekit.vector import Vec
+from defensekit.track import Track
+
+SPREAD = 0.35
+"""How far behind each other, in units, the ranks a beaten foe becomes walk on."""
+
+
+@dataclass(frozen=True)
+class Rank:
+    """One kind of foe: how fast it walks, how many hits it takes, and what it becomes."""
+
+    key: str
+    speed: float  # units a second
+    toughness: int = 1  # hits it takes before it becomes what's under it
+    becomes: tuple[str, ...] = ()  # the ranks left when it's beaten (none: it's gone)
+    tags: frozenset[str] = frozenset()  # a game's own marks: hidden, fireproof, ...
+
+
+class Ladder:
+    """A game's ranks, by key, each checked to become only ranks that are here."""
+
+    def __init__(self, ranks: Iterable[Rank]) -> None:
+        """Hold ``ranks``.
+
+        Raises:
+            ValueError: if two share a key, one becomes a rank that isn't here, one
+                becomes itself (by any way down), or one takes no hits.
+        """
+        self.ranks: dict[str, Rank] = {}
+        for rank in ranks:
+            if rank.key in self.ranks:
+                raise ValueError(f"two ranks are called {rank.key!r}")
+            if rank.toughness < 1:
+                raise ValueError(f"{rank.key!r} must take a hit at least")
+            self.ranks[rank.key] = rank
+        for rank in self.ranks.values():
+            for under in rank.becomes:
+                if under not in self.ranks:
+                    raise ValueError(f"{rank.key!r} becomes {under!r}, which isn't a rank")
+        self._harm: dict[str, int] = {}
+        self._hits: dict[str, int] = {}
+        for key in self.ranks:
+            self._count(key, ())
+
+    def _count(self, key: str, above: tuple[str, ...]) -> None:
+        if key in above:
+            raise ValueError(f"{key!r} becomes itself")
+        if key in self._harm:
+            return
+        rank = self.ranks[key]
+        for under in rank.becomes:
+            self._count(under, (*above, key))
+        self._harm[key] = 1 + sum(self._harm[under] for under in rank.becomes)
+        self._hits[key] = rank.toughness + sum(self._hits[under] for under in rank.becomes)
+
+    def __getitem__(self, key: str) -> Rank:
+        """Return the rank called ``key``."""
+        return self.ranks[key]
+
+    def __contains__(self, key: object) -> bool:
+        """Return whether ``key`` is one of the ranks."""
+        return key in self.ranks
+
+    def harm(self, key: str) -> int:
+        """Return the layers in rank ``key``: itself and every rank beneath it."""
+        return self._harm[key]
+
+    def hits(self, key: str) -> int:
+        """Return every hit it takes to beat rank ``key`` and everything it becomes."""
+        return self._hits[key]
+
+
+@dataclass(eq=False)
+class Foe:
+    """One foe on the road: its rank, how far along it is, and the hits it has left."""
+
+    rank: Rank
+    distance: float
+    health: int
+    spot: Vec
+    number: int
+    slow: float = 1.0  # the share of its speed it walks at while slowed
+    slow_left: int = 0  # steps
+    stun_left: int = 0  # steps
+
+    @property
+    def key(self) -> str:
+        """Return its rank's key."""
+        return self.rank.key
+
+    @property
+    def stunned(self) -> bool:
+        """Return whether it's standing stunned."""
+        return self.stun_left > 0
+
+    @property
+    def slowed(self) -> bool:
+        """Return whether it's walking slowed."""
+        return self.slow_left > 0
+
+    def slow_down(self, share: float, steps: int) -> None:
+        """Slow it to ``share`` of its speed for ``steps`` (the stronger slow wins)."""
+        share = min(max(share, 0.0), 1.0)
+        if not self.slowed or share < self.slow:
+            self.slow, self.slow_left = share, steps
+        elif share == self.slow:
+            self.slow_left = max(self.slow_left, steps)
+
+    def stun(self, steps: int) -> None:
+        """Stand it still for ``steps`` (a longer stun already on stays)."""
+        self.stun_left = max(self.stun_left, steps)
+
+    def has(self, tag: str) -> bool:
+        """Return whether its rank is marked ``tag``."""
+        return tag in self.rank.tags
+
+
+@dataclass(frozen=True)
+class Struck:
+    """What a hit did: the layers it beat, the foes it left behind, and whether it's gone."""
+
+    beaten: int = 0
+    left: tuple[Foe, ...] = ()
+    gone: bool = False
+
+
+@dataclass
+class Horde:
+    """The foes walking ``track``, of ``ladder``'s ranks."""
+
+    track: Track
+    ladder: Ladder
+    foes: list[Foe] = field(default_factory=list)
+    _count: int = 0
+
+    def add(self, key: str, distance: float = 0.0) -> Foe:
+        """Put a foe of rank ``key`` on the road, ``distance`` along (its start, by default)."""
+        rank = self.ladder[key]
+        self._count += 1
+        foe = Foe(rank, distance, rank.toughness, self.track.at(distance), self._count)
+        self.foes.append(foe)
+        return foe
+
+    def step(self) -> list[Foe]:
+        """Walk every foe a step; return the ones that reached the end (no longer here)."""
+        through = []
+        for foe in self.foes:
+            if foe.stun_left > 0:
+                foe.stun_left -= 1
+                continue
+            share = foe.slow if foe.slow_left > 0 else 1.0
+            if foe.slow_left > 0:
+                foe.slow_left -= 1
+            foe.distance += per_step(foe.rank.speed) * share
+            if foe.distance >= self.track.length:
+                through.append(foe)
+            else:
+                foe.spot = self.track.at(foe.distance)
+        if through:
+            self.foes = [foe for foe in self.foes if foe not in through]
+        return through
+
+    def hit(self, foe: Foe, damage: int) -> Struck:
+        """Strike ``foe`` for ``damage``: what's left over beats the ranks beneath it too.
+
+        A beaten foe is replaced by what its rank becomes, a little apart along the
+        road behind it, slowed and stunned as it was; the hit's extra damage goes on
+        into the first.
+        A foe no longer here takes nothing.
+        """
+        if foe not in self.foes or damage <= 0:
+            return Struck(gone=foe not in self.foes)
+        foe.health -= damage
+        if foe.health > 0:
+            return Struck()
+        extra = -foe.health
+        index = self.foes.index(foe)
+        self.foes.pop(index)
+        beaten = 1
+        left: list[Foe] = []
+        for n, key in enumerate(foe.rank.becomes):
+            under = self.add(key, max(foe.distance - n * SPREAD, 0.0))
+            self.foes.pop()  # (it goes where the beaten foe was, below)
+            self.foes.insert(index + n, under)
+            under.slow, under.slow_left = foe.slow, foe.slow_left
+            under.stun_left = foe.stun_left
+            left.append(under)
+        if left and extra:
+            deeper = self.hit(left[0], extra)
+            beaten += deeper.beaten
+            left = [*deeper.left, *left[1:]] if deeper.gone else left
+        return Struck(beaten, tuple(left), gone=True)
+
+    def strength(self, foe: Foe) -> int:
+        """Return the hits it would take to beat ``foe`` and all it becomes."""
+        return self.ladder.hits(foe.key) - (foe.rank.toughness - foe.health)
+
+    def within(self, spot: Vec, reach: float) -> list[Foe]:
+        """Return the foes ``reach`` or nearer to ``spot``, the farthest along first."""
+        near = [foe for foe in self.foes if (foe.spot - spot).length <= reach]
+        return sorted(near, key=lambda foe: (-foe.distance, foe.number))
+
+    @property
+    def clear(self) -> bool:
+        """Return whether no foe is on the road."""
+        return not self.foes
