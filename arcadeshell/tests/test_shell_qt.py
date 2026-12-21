@@ -166,6 +166,26 @@ class QtTests(unittest.TestCase):
         QTest.keyClick(self.page, Qt.Key.Key_Escape)
         self.assertEqual(self.left, [True])
 
+    def test_a_spec_s_own_pause_key_esc_pauses_and_goes_back_only_from_a_game_not_under_way(
+        self,
+    ) -> None:
+        self.page.play(spec(pause_key="Escape"), seed=3)
+        self.assertIn("Esc pauses", self.page.controls.text())
+        self.assertNotIn("Esc goes back", self.page.controls.text())
+        self.assertEqual(self.page.bar.pause.toolTip(), "Pause or carry on (Esc)")
+        self.key(Qt.Key.Key_Escape)
+        self.assertEqual(self.left, [True], "waiting to start: Esc goes back")
+        self.key(Qt.Key.Key_Right)
+        self.key(Qt.Key.Key_Escape)
+        self.assertTrue(self.view.paused)
+        self.assertEqual(self.view.note(), "Paused · press Esc or click to carry on")
+        self.assertEqual(self.left, [True], "paused, not gone back")
+        self.key(Qt.Key.Key_Space)
+        self.assertTrue(self.view.paused, "Space pauses no more")
+        self.key(Qt.Key.Key_Escape)
+        self.assertFalse(self.view.paused)
+        self.assertEqual(self.left, [True])
+
     def test_the_pause_button_pressed_with_the_mouse_stays_paused(self) -> None:
         self.page.activateWindow()
         self.view.setFocus()

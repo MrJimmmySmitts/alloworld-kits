@@ -24,7 +24,10 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   point at yet. Below a finger's size on the phone, or the mouse's on the desktop, the
   screens draw it that way, and redraw as it crosses back.
 - `arcadeshell.play`: `Play`, one game being played, with no toolkit: its clock
-  (fixed steps from real time), pausing, notes, and the player's input in pixels.
+  (fixed steps from real time), pausing, notes, and the player's input in pixels. A
+  spec's `pause_key` pauses on the desktop (Space unless it says; `"Escape"` makes Esc
+  pause, going back only from a game not under way), and a `timed` game's pause hides
+  the play unless its `pause_hides` is False.
 - `arcadeshell.records`: the record to beat (`record_text`: the best on a recordkit
   `Board`), and the records as the pop-up shows them (`after_game`, `browsing`). A
   spec's `ranking` is the fastest win if it's `timed`, else the highest score.
