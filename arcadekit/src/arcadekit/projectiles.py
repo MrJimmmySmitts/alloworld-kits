@@ -47,6 +47,8 @@ class Shot:
     penetration: int = 0  # of their armour, ignored
     crit_chance: float = 0.0  # 0 to 1, at each landing
     burn: float = 0.0  # seconds what it hits burns
+    bounces: int = 0  # walls it bounces off before one stops it
+    bounced: int = 0  # walls it has bounced off so far
 
     @property
     def spent(self) -> bool:
@@ -194,6 +196,20 @@ class Landed:
     crit: bool = False
 
 
+def _off_the_wall(here: Vec, ahead: Vec, solid: Callable[[Vec], bool]) -> Vec:
+    """Return the way a shot at ``here`` goes on after the wall at ``ahead`` turns it.
+
+    The part of its way that took it into the wall turns round: across, if moving
+    across alone is blocked; up or down, if that alone is; both, into a corner.
+    """
+    way = ahead - here
+    across = solid(Vec(ahead.x, here.y))
+    along = solid(Vec(here.x, ahead.y))
+    if across == along:
+        return Vec(-way.x, -way.y).normalised()
+    return (Vec(-way.x, way.y) if across else Vec(way.x, -way.y)).normalised()
+
+
 def advance(
     shots: Sequence[Shot],
     solid: Callable[[Vec], bool],
@@ -202,8 +218,10 @@ def advance(
 ) -> tuple[list[Shot], list[Landed]]:
     """Move every shot a step; return those still flying, and each hit made.
 
-    A shot stops at a wall (``solid`` says where they are), at the end of its range,
-    or once it has landed on more fighters than it pierces. It lands on any living
+    A shot stops at a wall (``solid`` says where they are), unless it has a bounce
+    left: then it turns off the wall where it is, as a ball off a cushion, and
+    :attr:`Shot.bounced` counts it. It stops at the end of its range too, or once it
+    has landed on more fighters than it pierces. It lands on any living
     fighter of another team that it touches, once; a guarded one stops it too. Crits
     are rolled from ``rng``, the game's own random (none without it).
     """
@@ -211,9 +229,15 @@ def advance(
     flying: list[Shot] = []
     landed: list[Landed] = []
     for shot in shots:
-        shot.position = shot.position + shot.way * shot.speed
-        if solid(shot.position):
-            continue
+        ahead = shot.position + shot.way * shot.speed
+        if solid(ahead):
+            if shot.bounces <= 0:
+                continue
+            shot.way = _off_the_wall(shot.position, ahead, solid)
+            shot.bounces -= 1
+            shot.bounced += 1
+            ahead = shot.position
+        shot.position = ahead
         if shot.steps_left:
             shot.steps_left -= 1
             if not shot.steps_left:

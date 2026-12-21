@@ -19,6 +19,38 @@ def fighter(at: Vec, team: str = "foe", health: int = 3) -> Fighter:
     return Fighter(Ball(at, Vec(), 0.3), health, team)
 
 
+class BounceTests(unittest.TestCase):
+    @staticmethod
+    def walls(spot: Vec) -> bool:
+        return not (0 < spot.x < 10 and 0 < spot.y < 10)
+
+    def test_a_bounce_turns_it_off_the_wall(self) -> None:
+        way = Vec(1, 1).normalised()
+        shot = Shot(Vec(9.95, 5), way, speed=0.1, damage=1, push=0.0, bounces=1)
+        flying, _landed = advance([shot], self.walls, [])
+        self.assertEqual(flying, [shot])
+        self.assertAlmostEqual(shot.way.x, -math.sqrt(0.5))
+        self.assertAlmostEqual(shot.way.y, math.sqrt(0.5), msg="only across turns")
+        self.assertEqual((shot.bounces, shot.bounced), (0, 1))
+        self.assertEqual(shot.position, Vec(9.95, 5), "it stays this step, then flies back")
+
+    def test_into_a_corner_it_comes_straight_back(self) -> None:
+        way = Vec(1, 1).normalised()
+        shot = Shot(Vec(9.95, 9.95), way, speed=0.1, damage=1, push=0.0, bounces=1)
+        advance([shot], self.walls, [])
+        self.assertAlmostEqual(shot.way.x, -math.sqrt(0.5))
+        self.assertAlmostEqual(shot.way.y, -math.sqrt(0.5))
+
+    def test_with_no_bounce_left_a_wall_stops_it(self) -> None:
+        shot = Shot(Vec(9.95, 5), Vec(1, 0), speed=0.1, damage=1, push=0.0, bounces=1)
+        advance([shot], self.walls, [])
+        for _ in range(110):
+            flying, _landed = advance([shot], self.walls, [])
+            if not flying:
+                break
+        self.assertEqual((flying, shot.bounced), ([], 1), "across the room and stopped")
+
+
 class HomingTests(unittest.TestCase):
     def shot(self) -> Shot:
         return Shot(Vec(0, 0), Vec(1, 0), speed=0.1, damage=1, push=0.0)
