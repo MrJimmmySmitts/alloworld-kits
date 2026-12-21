@@ -54,7 +54,12 @@ Changed = Callable[[], None]
 """Says a game was noted, so the level shown may have changed."""
 
 PLAY = 1
-"""The status a title menu quits with to play (any other closes the app)."""
+"""The status a title menu quits with to play (any other closes the app); a pause menu
+with it, to start a new game."""
+RESUME = 0
+"""The status a pause menu quits with to carry on playing (as going back from it does)."""
+TO_MENU = 2
+"""The status a pause menu quits with to leave the game for the title menu."""
 
 
 def _stay_as_is(full: bool) -> None:
@@ -98,6 +103,9 @@ class App(Generic[H]):
     back_tip: str = "Close the game (Esc)"
     menu: Callable[[H, Frame], Flow] | None = None
     """Makes the title menu shown before the game (``None``: straight into the game)."""
+    pause_menu: Callable[[H, Frame], Flow] | None = None
+    """Makes the menu Esc opens over a game, paused, on the desktop (``None``: Esc goes
+    back). It quits with :data:`RESUME`, :data:`PLAY` (a new game) or :data:`TO_MENU`."""
     desktop_extras: Callable[[H, Any], None] | None = None
     """Adds the game's own widgets beside the title, after the level: given its host and the
     Qt :class:`~arcadeshell.qt.app.GameWindow` (its ``page.extras``, ``say``), once."""

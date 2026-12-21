@@ -23,7 +23,7 @@ try:
 except ImportError:  # the Flet back end is optional
     ft = None  # type: ignore[assignment]
 
-from app_toy import DARK, LIGHT, SAVES, TITLED_APP, TITLES, TOY_APP, ToyKeeper
+from app_toy import DARK, LIGHT, PAUSED_APP, SAVES, TITLED_APP, TITLES, TOY_APP, ToyKeeper
 
 
 def end_game(game: Any) -> None:
@@ -181,6 +181,81 @@ class TitledWindowTests(unittest.TestCase):
         self.assertEqual(self.window.theme.text(), "Dark")
         frame.light(False)
         self.assertIs(self.window.host.colours, DARK)
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class PauseMenuTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from arcadeshell.qt.app import GameWindow
+
+        self.qt = QApplication.instance() or QApplication([])
+        self.window = GameWindow(PAUSED_APP, Path("toy.json"), seed=1)
+        self.addCleanup(self.window.close)
+        self.window.show()
+        QTest.keyPress(self.window.menu, Qt.Key.Key_Return)  # Play
+        self.view = self.window.page.view
+        self.view.setFocus()
+        self.qt.processEvents()
+
+    def pick(self, downs: int) -> None:
+        menu = self.view.menu
+        assert menu is not None
+        for _ in range(downs):
+            QTest.keyPress(menu, Qt.Key.Key_Down)
+        QTest.keyPress(menu, Qt.Key.Key_Return)
+
+    def test_tab_stays_with_the_game(self) -> None:
+        QTest.keyClick(self.view, Qt.Key.Key_Tab)
+        self.assertIs(QApplication.focusWidget(), self.view, "not on to the page's buttons")
+
+    def test_esc_opens_the_menu_even_before_the_game_starts(self) -> None:
+        QTest.keyPress(self.view, Qt.Key.Key_Escape)
+        self.assertIs(self.window.stack.currentWidget(), self.window.inside, "still in the game")
+        self.assertIsNotNone(self.view.menu)
+        self.assertNotIn("Esc goes back", self.window.page.controls.text())
+
+    def test_esc_mid_game_pauses_it(self) -> None:
+        game = self.view.game
+        assert game is not None
+        game.start()
+        QTest.keyPress(self.view, Qt.Key.Key_Escape)
+        self.assertTrue(self.view.paused)
+        self.assertIsNotNone(self.view.menu)
+
+    def test_esc_in_the_menu_resumes(self) -> None:
+        game = self.view.game
+        assert game is not None
+        game.start()
+        QTest.keyPress(self.view, Qt.Key.Key_Escape)
+        menu = self.view.menu
+        assert menu is not None
+        QTest.keyPress(menu, Qt.Key.Key_Escape)
+        self.assertIsNone(self.view.menu)
+        self.assertFalse(self.view.paused)
+        self.assertIs(QApplication.focusWidget(), self.view)
+
+    def test_resume_new_game_and_menu(self) -> None:
+        QTest.keyPress(self.view, Qt.Key.Key_Escape)
+        self.pick(0)
+        self.assertEqual((self.view.menu, self.view.paused), (None, False), "Resume")
+        first = self.view.play
+        QTest.keyPress(self.view, Qt.Key.Key_Escape)
+        self.pick(1)
+        self.assertIsNot(self.view.play, first, "New game")
+        self.assertIsNone(self.view.menu)
+        QTest.keyPress(self.view, Qt.Key.Key_Escape)
+        self.pick(2)
+        self.assertIs(self.window.stack.currentWidget(), self.window.menu, "the title menu")
+
+    def test_it_covers_the_view_as_it_resizes(self) -> None:
+        QTest.keyPress(self.view, Qt.Key.Key_Escape)
+        self.window.resize(900, 700)
+        self.qt.processEvents()
+        menu = self.view.menu
+        assert menu is not None
+        self.assertEqual(menu.geometry(), self.view.rect())
+        self.view.open_menu()
+        self.assertIs(self.view.menu, menu, "one at a time")
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")

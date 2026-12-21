@@ -183,26 +183,21 @@ class Jar:
             KeyError: if there's no such blob.
         """
         blob = self.blobs.pop(ident)
-        keep = [i for i in range(self.count) if self.owner[i] != ident]
-        moved = {old: new for new, old in enumerate(keep)}
-        self.x = [self.x[i] for i in keep]
-        self.y = [self.y[i] for i in keep]
-        self.vx = [self.vx[i] for i in keep]
-        self.vy = [self.vy[i] for i in keep]
-        self.owner = [self.owner[i] for i in keep]
-        for other in self.blobs.values():
-            other.members = [moved[i] for i in other.members]
+        self._discard(set(blob.members))
         if self.grabbed == ident:
             self.grabbed = self.grab = None
         return blob
 
-    def merge(self, a: int, b: int) -> Blob:
+    def merge(self, a: int, b: int, *, keep: int | None = None) -> Blob:
         """Merge blob ``b`` into ``a``; return the one ball they make.
 
         Its goo is the two mixed, by their units, and its kinds both theirs. Its rest
         shape is a disc of all their particles laid out in even rings, the nearest the
         middle in the inner ones, each ring in the order its particles are around it
-        now, so the two draw together into one ball without crossing it.
+        now, so the two draw together into one ball without crossing it. With ``keep``,
+        it keeps no more than that many particles, the nearest their middle (the rest
+        are let go), so a merged ball can stay the size of one: its units still count
+        both.
 
         Raises:
             KeyError: if either isn't there.
@@ -217,6 +212,12 @@ class Jar:
         first.members += second.members
         for i in second.members:
             self.owner[i] = a
+        if keep is not None and len(first.members) > keep:
+            cx = sum(self.x[i] for i in first.members) / len(first.members)
+            cy = sum(self.y[i] for i in first.members) / len(first.members)
+            near = sorted(first.members, key=lambda i: math.hypot(self.x[i] - cx, self.y[i] - cy))
+            first.members = sorted(near[: max(keep, 1)])
+            self._discard(set(near[max(keep, 1) :]))
         first.shape(self._gathered(first.members))
         del self.blobs[b]
         if self.grabbed == b:
@@ -408,6 +409,18 @@ class Jar:
                 pull = GRAB_PULL * (1 - d / GRAB_REACH)
                 vx[i] = vx[i] * GRAB_KEEP + dx * pull
                 vy[i] = vy[i] * GRAB_KEEP + dy * pull
+
+    def _discard(self, gone: set[int]) -> None:
+        """Take the particles ``gone`` out, renumbering the rest and every blob's members."""
+        keep = [i for i in range(self.count) if i not in gone]
+        moved = {old: new for new, old in enumerate(keep)}
+        self.x = [self.x[i] for i in keep]
+        self.y = [self.y[i] for i in keep]
+        self.vx = [self.vx[i] for i in keep]
+        self.vy = [self.vy[i] for i in keep]
+        self.owner = [self.owner[i] for i in keep]
+        for other in self.blobs.values():
+            other.members = [moved[i] for i in other.members if i in moved]
 
     def _gathered(self, members: list[int]) -> list[tuple[float, float]]:
         """Return a disc for ``members``, laid out in even rings (see :meth:`merge`)."""

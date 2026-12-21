@@ -4,8 +4,9 @@
 window, with beside the title the player's level (a label named ``level``), the
 records button and the theme button; what the game says shows in the status bar.
 An app with a title menu opens on it (menukit's :class:`~menukit.qt.view.FlowView`),
-and goes back to it from the game. :func:`main` opens it, with ``--light`` and
-``--seed N`` on the command line.
+and goes back to it from the game. One with a pause menu opens it over the game on Esc:
+carry on, start a new game, or leave for the title menu. :func:`main` opens it, with
+``--light`` and ``--seed N`` on the command line.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from arcadeshell.app import PLAY, App, AppHost, Frame
+from arcadeshell.app import PLAY, TO_MENU, App, AppHost, Frame
 from arcadeshell.qt.page import GamePage
 from arcadeshell.qt.style import set_kind
 from sketchkit.palette import Palette, mix
@@ -103,6 +104,8 @@ class GameWindow(QMainWindow):
         self.setCentralWidget(self.stack)
         self.menu: Any = None  # the title menu's view, while it's shown
         self.seed = seed
+        if app.pause_menu is not None:
+            self.page.view.set_pause_menu(self._pause_menu, self._from_pause)
 
         self.level = QLabel("")
         self.level.setObjectName("level")
@@ -141,8 +144,7 @@ class GameWindow(QMainWindow):
         make = self.app.menu
         if make is None:
             return
-        frame = Frame(touch=False, full_screen=self.set_full_screen, light=self.set_light)
-        flow = make(self.host, frame)
+        flow = make(self.host, self._frame())
         old, self.menu = self.menu, FlowView(flow, self.host.colours, self._from_title)
         self.stack.addWidget(self.menu)
         self.stack.setCurrentWidget(self.menu)
@@ -151,6 +153,23 @@ class GameWindow(QMainWindow):
             self.stack.removeWidget(old)
             old.deleteLater()
         self.menu.start()
+
+    def _frame(self) -> Frame:
+        """Return the desktop's frame for a menu: no touch, and its window's settings."""
+        return Frame(touch=False, full_screen=self.set_full_screen, light=self.set_light)
+
+    def _pause_menu(self) -> Any:
+        """Return the pause menu's flow, made afresh."""
+        assert self.app.pause_menu is not None
+        return self.app.pause_menu(self.host, self._frame())
+
+    def _from_pause(self, status: int) -> None:
+        """Start a new game, or leave for the title menu, as the pause menu says."""
+        if status == PLAY:
+            self.page.closing()
+            self.play()
+        elif status == TO_MENU:
+            self.quit()
 
     def _from_title(self, status: int) -> None:
         """Play, if the title menu says so; otherwise close."""

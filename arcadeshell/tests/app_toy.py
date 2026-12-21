@@ -9,7 +9,7 @@ from typing import Any
 from shell_toy import THEME, App, spec
 
 from arcadekit.core import ArcadeGame
-from arcadeshell.app import PLAY, Frame
+from arcadeshell.app import PLAY, RESUME, TO_MENU, Frame
 from arcadeshell.app import App as AppSpec
 from arcadeshell.spec import GameSpec
 from menukit.flow import Flow
@@ -92,3 +92,18 @@ class Titles:
 TITLES = Titles()
 TITLED_APP: AppSpec[ToyKeeper] = replace(TOY_APP, menu=TITLES)
 """The toy, opening on a title menu: Play and Quit."""
+
+
+def pauses(keeper: ToyKeeper, frame: Frame) -> Flow:
+    """The toy's pause menu: Resume, New game and Menu (Esc resumes)."""
+    del keeper, frame
+    items = (
+        Item("Resume", lambda: Quit(RESUME)),
+        Item("New game", lambda: Quit(PLAY)),
+        Item("Menu", lambda: Quit(TO_MENU)),
+    )
+    return Flow(Menu("Paused", items, leave=Quit(RESUME), backdrop="#B0000000"))
+
+
+PAUSED_APP: AppSpec[ToyKeeper] = replace(TITLED_APP, pause_menu=pauses)
+"""The titled toy, with a pause menu on Esc."""

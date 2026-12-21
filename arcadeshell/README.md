@@ -26,7 +26,7 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
 - `arcadeshell.play`: `Play`, one game being played, with no toolkit: its clock
   (fixed steps from real time), pausing, notes, and the player's input in pixels. A
   spec's `pause_key` pauses on the desktop (Space unless it says; `"Escape"` makes Esc
-  pause, going back only from a game not under way), and a `timed` game's pause hides
+  pause, going back only from a game not under way, unless the app has a pause menu), and a `timed` game's pause hides
   the play unless its `pause_hides` is False.
 - `arcadeshell.records`: the record to beat (`record_text`: the best on a recordkit
   `Board`), and the records as the pop-up shows them (`after_game`, `browsing`). A
@@ -86,7 +86,11 @@ phone code of its own: describe it with an `App` and the frames build the rest.
   title menu (a menukit `Flow`, made afresh each time from the host and a `Frame`
   that says whether it's on a touch screen, how to fill the screen and which theme to
   use); quitting it with `PLAY` starts a game, and the back button (Esc, or Menu on
-  the phone) goes back to it. A game's own buttons beside the title, after the level, come from
+  the phone) goes back to it. With a `pause_menu` (made the same way), Esc on the
+  desktop pauses and opens it over the game, any time: quitting it with `RESUME`
+  (or going back) carries on, `PLAY` starts a new game, `TO_MENU` goes to the title
+  menu. Tab is the game's on the desktop: it never moves focus to the page's buttons.
+  A game's own buttons beside the title, after the level, come from
   `desktop_extras(host, window)` (adds its widgets to `window.page.extras`) and
   `phone_extras(host, phone_host)` (returns its controls; `phone_host.screen` is the
   game screen while one's up).
