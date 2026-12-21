@@ -5,8 +5,8 @@ and so does each prize the game earns as it's played; the records (a top 10 at
 each variant, its best the record to beat) come from it, and the variant last
 picked (such as a difficulty) is remembered by it. A game that wins, or places
 in the top 10, shows the records (:class:`~arcadeshell.qt.standings.StandingsDialog`).
-Esc and the back button go back. An app adds its own buttons (such as Prizes) to
-:attr:`GamePage.extras`.
+Esc and the back button go back (Esc only if it doesn't pause: the spec's ``pause_key``).
+An app adds its own buttons (such as Prizes) to :attr:`GamePage.extras`.
 """
 
 from __future__ import annotations
@@ -96,7 +96,10 @@ class GamePage(QWidget):
     def play(self, spec: GameSpec[Any], seed: int | None = None) -> None:
         """Put a new game of ``spec`` on the page (from ``seed``, or a random one)."""
         self.title.setText(f"{spec.icon} {spec.name}".strip())
-        self.controls.setText(f"{spec.controls}  ·  Space pauses  ·  Esc goes back".lstrip(" ·"))
+        pause = spec.pause_label
+        leave = "" if spec.pause_key == "Escape" else "  ·  Esc goes back"
+        self.controls.setText(f"{spec.controls}  ·  {pause} pauses{leave}".lstrip(" ·"))
+        self.bar.pause.setToolTip(f"Pause or carry on ({pause})")
         status = spec.status_caption if spec.status is not None else None
         self.bar.set_captions(spec.counter, timed=spec.timed, status=status)
         self.bar.again.setText(spec.new_label)

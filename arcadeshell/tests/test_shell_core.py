@@ -96,7 +96,7 @@ class PlayTests(unittest.TestCase):
         play.press(Control.UP)
         self.assertEqual(play.note(), "")
         play.set_paused(True)
-        self.assertEqual(play.note(), DESKTOP.paused)
+        self.assertEqual(play.note(), "Paused · press Space or click to carry on")
         play.set_paused(False)
         play.press(Control.RIGHT)
         play.release(Control.RIGHT)
@@ -311,6 +311,14 @@ class PlayTests(unittest.TestCase):
         play.set_paused(True)
         self.assertTrue(play.hidden)
         self.assertFalse(Play(spec(), seed=1).hidden)
+
+    def test_a_timed_game_may_leave_its_pause_in_sight(self) -> None:
+        play = Play(spec(timed=True, pause_hides=False, pause_key="Escape"), seed=1)
+        play.press(Control.UP)
+        play.set_paused(True)
+        self.assertFalse(play.hidden)
+        self.assertEqual(play.note(), "Paused · press Esc or click to carry on")
+        self.assertEqual(Play(spec(), seed=1).spec.pause_label, "Space")
 
     def test_the_frame_rate_is_counted(self) -> None:
         play = Play(spec(), seed=1)

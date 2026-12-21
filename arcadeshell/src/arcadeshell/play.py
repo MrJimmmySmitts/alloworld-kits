@@ -43,7 +43,7 @@ class Words:
 
 
 DESKTOP = Words(
-    paused="Paused · press Space or click to carry on",
+    paused="Paused · press {key} or click to carry on",
     over="Game over · Enter for a new game",
     over_tap="Game over · Enter for a new game",
     zoom_in="Scroll to zoom in and play",
@@ -156,8 +156,11 @@ class Play:
 
     @property
     def hidden(self) -> bool:
-        """Return whether the play is hidden (paused against the clock: no free thinking time)."""
-        return self.paused and self.spec.timed
+        """Return whether the play is hidden (paused against the clock: no free thinking time).
+
+        Not if the spec leaves its pauses in sight (``pause_hides``).
+        """
+        return self.paused and self.spec.timed and self.spec.pause_hides
 
     @property
     def too_far(self) -> bool:
@@ -181,7 +184,7 @@ class Play:
                 return ""
             return self.words.over_tap if self.touch and self.spec.restarts else self.words.over
         if self.paused:
-            return self.words.paused
+            return self.words.paused.format(key=self.spec.pause_label)
         if self.mapping:
             return ""
         if self.spec.says is not None and (words := self.spec.says(self.game)):

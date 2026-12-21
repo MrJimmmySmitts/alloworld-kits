@@ -5,7 +5,8 @@ since the last frame. Keys map onto the game's controls (the spec's ``keys``);
 clicks go to the game in its own units. Where a phone's tap flags (the spec's
 ``tap_flags``), the mouse works as a finger does: a click flags (either button),
 and a click held down for :data:`HOLD_MS` is the first button, as a press and
-hold. Space pauses and carries on, and so does losing focus (switching windows)
+hold. The pause key (the spec's, Space unless it says) pauses and carries on, as
+does losing focus (switching windows)
 or the view being hidden, so a game never runs on unseen. Enter, or a double
 click, starts a new game once one is over.
 
@@ -37,10 +38,10 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from arcadekit.core import ArcadeGame
+from arcadekit.core import ArcadeGame, Phase
 from arcadeshell.play import Play
 from arcadeshell.qt.keys import qt_key, qt_key_set, qt_keys
-from arcadeshell.spec import AGAIN_KEYS, MAP_KEY, PAUSE_KEY, GameSpec
+from arcadeshell.spec import AGAIN_KEYS, MAP_KEY, GameSpec
 from sketchkit.fit import Fit
 from sketchkit.qt.sketch import MARGIN, QtSketch
 
@@ -187,19 +188,24 @@ class GameView(QWidget):
     # ----- input -----
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
-        """Pass a mapped key to the game; Space pauses; Enter plays again once it's over."""
+        """Pass a mapped key to the game; the pause key pauses; Enter plays again once over.
+
+        Esc closes the map first, whatever pauses. The pause key does nothing to a game
+        not under way (waiting, or over): it's passed on, so an Esc that pauses still goes
+        back from there.
+        """
         play = self.play
         if play is None or event.isAutoRepeat():
             super().keyPressEvent(event)
             return
         key = Qt.Key(event.key())
         self._keys = self._current_keys()
-        if key == qt_key(PAUSE_KEY):
+        if key == Qt.Key.Key_Escape and play.mapping:
+            self.show_map(False)
+        elif key == qt_key(play.spec.pause_key) and self._can_pause(play):
             self.set_paused(not play.paused)
         elif key == qt_key(MAP_KEY) and play.has_map:
             self.show_map(not play.mapping)
-        elif key == Qt.Key.Key_Escape and play.mapping:
-            self.show_map(False)
         elif key in qt_key_set(AGAIN_KEYS) and play.game.over:
             self.again()
         elif key in self._keys:
@@ -210,6 +216,11 @@ class GameView(QWidget):
             super().keyPressEvent(event)
             return
         event.accept()
+
+    @staticmethod
+    def _can_pause(play: Play) -> bool:
+        """Return whether the pause key pauses (or carries on) now: a game under way."""
+        return play.paused or play.game.phase is Phase.PLAYING
 
     def _current_keys(self) -> dict[Qt.Key, Any]:
         """Return the keys as the spec has them now: its live ones (names Qt lacks left out)."""

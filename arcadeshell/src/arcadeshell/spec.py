@@ -41,9 +41,17 @@ DEFAULT_KEYS: Mapping[str, Control] = {
 }
 """The arrows and WASD steer, Enter is the main button and X the second."""
 PAUSE_KEY = "Space"
+"""The key that pauses a game on the desktop, unless its spec names another."""
+LABELS = {"Escape": "Esc", "Return": "Enter"}
+"""How a key is written for the player, where its name isn't its label."""
 AGAIN_KEYS = ("Return", "Enter")
 MAP_KEY = "M"  # opens and closes the map of a game that has one
 MODE_MARK = "."  # between a variant and its mode, as the screens pass them on
+
+
+def key_label(name: str) -> str:
+    """Return the key ``name`` as the player reads it (``"Escape"``: ``"Esc"``)."""
+    return LABELS.get(name, name)
 
 
 def join_variant(variant: str, mode: str) -> str:
@@ -137,6 +145,10 @@ class GameSpec(Generic[G]):
     hides_cursor: bool = False  # no pointer over the play (the game draws its own)
     follows_mouse: bool = False  # pass the mouse's moves to the game (to steer by)
     mouse_button: Control | None = None  # the main mouse button holds this (fire, when aiming)
+    pause_key: str = PAUSE_KEY  # pauses and carries on ("Escape": Esc pauses, not goes back)
+    # A timed game's pause hides the play, so a pause is no free thinking time; False
+    # leaves it in sight.
+    pause_hides: bool = True
     # ----- the phone -----
     touch_help: tuple[str, ...] = ()  # how to play, a line each (behind the help button)
     touch_ready: str | None = None  # over the game while it waits (None: as ``ready``)
@@ -163,6 +175,11 @@ class GameSpec(Generic[G]):
     # What the drawing shows: the screens redraw only when this changes (None: every frame).
     # Worth it for a game that is still between moves, such as a puzzle.
     look: Callable[[G], Hashable] | None = None
+
+    @property
+    def pause_label(self) -> str:
+        """Return the pause key as the player reads it, such as ``Space`` or ``Esc``."""
+        return key_label(self.pause_key)
 
     @property
     def ranking(self) -> Ranking:
