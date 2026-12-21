@@ -19,6 +19,42 @@ def fighter(at: Vec, team: str = "foe", health: int = 3) -> Fighter:
     return Fighter(Ball(at, Vec(), 0.3), health, team)
 
 
+class HomingTests(unittest.TestCase):
+    def shot(self) -> Shot:
+        return Shot(Vec(0, 0), Vec(1, 0), speed=0.1, damage=1, push=0.0)
+
+    def test_it_turns_at_most_its_turn(self) -> None:
+        shot = self.shot()
+        shot.home(Vec(0, 5), 30)
+        self.assertAlmostEqual(math.degrees(math.atan2(shot.way.y, shot.way.x)), 30)
+        self.assertAlmostEqual(shot.way.length, 1)
+        shot.home(Vec(0, -5), 10)
+        self.assertAlmostEqual(math.degrees(math.atan2(shot.way.y, shot.way.x)), 20)
+
+    def test_near_enough_it_points_straight_at_it(self) -> None:
+        shot = self.shot()
+        shot.home(Vec(5, 1), 45)
+        wanted = Vec(5, 1).normalised()
+        self.assertAlmostEqual(shot.way.x, wanted.x)
+        self.assertAlmostEqual(shot.way.y, wanted.y)
+
+    def test_on_its_target_or_with_no_turn_it_keeps_its_way(self) -> None:
+        shot = self.shot()
+        shot.home(Vec(0, 0), 45)
+        shot.home(Vec(0, 5), 0)
+        self.assertEqual(shot.way, Vec(1, 0))
+
+    def test_homing_each_step_it_comes_round_to_hit(self) -> None:
+        shot = Shot(Vec(0, 0), Vec(-1, 0), speed=0.1, damage=1, push=0.0, team="them")
+        target = fighter(Vec(3, 0))
+        for _ in range(200):
+            shot.home(target.body.position, 6)
+            _shots, landed = advance([shot], OPEN, [target])
+            if landed:
+                break
+        self.assertEqual(target.health, 2, "it turned round and landed")
+
+
 class FiringTests(unittest.TestCase):
     def test_it_fires_then_waits(self) -> None:
         weapon = Weapon(Launcher(speed=10, damage=2, push=3, wait=0.25, kind="glob"))

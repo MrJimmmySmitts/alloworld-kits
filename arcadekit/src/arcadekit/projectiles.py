@@ -57,6 +57,26 @@ class Shot:
         """Return the push it gives what it hits."""
         return self.way * self.push
 
+    def home(self, target: Vec, turn: float) -> None:
+        """Turn towards ``target`` by at most ``turn`` degrees (a step's worth, for homing).
+
+        Called each step before it flies, it curves after what it's homing on as fast
+        as ``turn`` lets it: slowly enough, and a quick sidestep leaves it behind.
+        """
+        wanted = target - self.position
+        if wanted.length == 0 or turn <= 0:
+            return
+        wanted = wanted.normalised()
+        between = math.atan2(self.way.cross(wanted), self.way.dot(wanted))
+        most = math.radians(turn)
+        if abs(between) <= most:
+            self.way = wanted
+            return
+        angle = most if between > 0 else -most
+        cos, sin = math.cos(angle), math.sin(angle)
+        x, y = self.way.x, self.way.y
+        self.way = Vec(x * cos - y * sin, x * sin + y * cos).normalised()
+
 
 @dataclass(frozen=True)
 class Launcher:
