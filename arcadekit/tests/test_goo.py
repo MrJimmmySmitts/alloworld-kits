@@ -121,6 +121,23 @@ class GooTests(unittest.TestCase):
         run(jar, 480)
         self.assertLess(furthest(jar, 0), merged.radius * 1.4, "one ball, not a peanut")
 
+    def test_a_merge_may_keep_one_ball_s_worth(self) -> None:
+        jar = four()
+        run(jar, 200)
+        size = len(jar.blobs[0].members)
+        merged = jar.merge(0, 2, keep=size)
+        self.assertEqual((merged.units, merged.kinds), (2, ("k0", "k2")))
+        self.assertEqual(len(merged.members), size)
+        self.assertEqual(jar.count, 3 * jar.per_unit, "the rest let go")
+        self.assertEqual(sum(len(blob.members) for blob in jar.blobs.values()), jar.count)
+        for blob in jar.blobs.values():
+            self.assertEqual({jar.owner[i] for i in blob.members}, {blob.ident})
+        run(jar, 480)
+        self.assertAlmostEqual(merged.radius, jar.blobs[1].radius)
+        self.assertLess(furthest(jar, 0), merged.radius * 1.4, "one ball")
+        again = jar.merge(0, 1, keep=size * 5)
+        self.assertEqual(len(again.members), 2 * size, "keeping more than it has keeps it all")
+
     def test_merged_goo_is_mixed_by_units(self) -> None:
         jar = Jar(R)
         jar.pour("a", 3, 6, Goo(weight=1.0), units=2)

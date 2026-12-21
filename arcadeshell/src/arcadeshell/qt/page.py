@@ -97,7 +97,7 @@ class GamePage(QWidget):
         """Put a new game of ``spec`` on the page (from ``seed``, or a random one)."""
         self.title.setText(f"{spec.icon} {spec.name}".strip())
         pause = spec.pause_label
-        leave = "" if spec.pause_key == "Escape" else "  ·  Esc goes back"
+        leave = "" if spec.pause_key == "Escape" or self.view.menu_on_esc else "  ·  Esc goes back"
         self.controls.setText(f"{spec.controls}  ·  {pause} pauses{leave}".lstrip(" ·"))
         self.bar.pause.setToolTip(f"Pause or carry on ({pause})")
         status = spec.status_caption if spec.status is not None else None

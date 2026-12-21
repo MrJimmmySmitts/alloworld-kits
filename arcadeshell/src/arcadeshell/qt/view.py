@@ -8,7 +8,10 @@ and a click held down for :data:`HOLD_MS` is the first button, as a press and
 hold. The pause key (the spec's, Space unless it says) pauses and carries on, as
 does losing focus (switching windows)
 or the view being hidden, so a game never runs on unseen. Enter, or a double
-click, starts a new game once one is over.
+click, starts a new game once one is over. Tab is the game's, never moving the
+keyboard on to the page's buttons. Given a pause menu (:meth:`GameView.set_pause_menu`),
+Esc pauses and opens it over the game, any time: menukit's screens, drawn over the
+play.
 
 A game whose spec says how it looks (``look``) is painted again only when that
 changes (or it's moved or zoomed): a big puzzle isn't painted 60 times a second
@@ -21,7 +24,7 @@ closes it.
 
 from __future__ import annotations
 
-from collections.abc import Hashable
+from collections.abc import Callable, Hashable
 from typing import TYPE_CHECKING, Any, Protocol
 
 from PySide6.QtCore import QElapsedTimer, QRectF, Qt, QTimer, Signal
@@ -34,6 +37,7 @@ from PySide6.QtGui import (
     QMouseEvent,
     QPainter,
     QPaintEvent,
+    QResizeEvent,
     QWheelEvent,
 )
 from PySide6.QtWidgets import QSizePolicy, QWidget
@@ -46,6 +50,8 @@ from sketchkit.fit import Fit
 from sketchkit.qt.sketch import MARGIN, QtSketch
 
 if TYPE_CHECKING:
+    from menukit.flow import Flow
+    from menukit.qt.view import FlowView
     from sketchkit.palette import Palette
 
 FRAME_MS = 16
@@ -78,6 +84,9 @@ class GameView(QWidget):
         super().__init__(parent)
         self.host = host
         self.play: Play | None = None
+        self._pause_menu: Callable[[], Flow] | None = None
+        self._menu_done: Callable[[int], None] = lambda _status: None
+        self.menu: FlowView | None = None  # the pause menu, while it's open
         self._keys: dict[Qt.Key, Any] = {}
         self._clock = QElapsedTimer()
         self._timer = QTimer(self)
@@ -202,6 +211,8 @@ class GameView(QWidget):
         self._keys = self._current_keys()
         if key == Qt.Key.Key_Escape and play.mapping:
             self.show_map(False)
+        elif key == Qt.Key.Key_Escape and self._pause_menu is not None:
+            self.open_menu()
         elif key == qt_key(play.spec.pause_key) and self._can_pause(play):
             self.set_paused(not play.paused)
         elif key == qt_key(MAP_KEY) and play.has_map:
@@ -212,10 +223,63 @@ class GameView(QWidget):
             self.set_paused(False)
             play.press(self._keys[key])
             self.update()
+        elif key in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab):
+            pass  # (the game's even unused: passed on, the page would move focus with it)
         else:
             super().keyPressEvent(event)
             return
         event.accept()
+
+    def focusNextPrevChild(self, next_: bool) -> bool:  # noqa: N802 - Qt's names
+        """Keep Tab (and Shift+Tab) for the game while one's loaded: it never moves focus on."""
+        if self.play is not None:
+            return False
+        return super().focusNextPrevChild(next_)
+
+    def set_pause_menu(self, make: Callable[[], Flow] | None, done: Callable[[int], None]) -> None:
+        """Have Esc open the menu ``make`` makes over the paused game; ``done`` hears it quit.
+
+        Going back from it (its status 0, :data:`~arcadeshell.app.RESUME`) carries on
+        without ``done``.
+        """
+        self._pause_menu, self._menu_done = make, done
+
+    @property
+    def menu_on_esc(self) -> bool:
+        """Return whether Esc opens a pause menu."""
+        return self._pause_menu is not None
+
+    def open_menu(self) -> None:
+        """Pause, and open the pause menu over the game (if there is one, and it isn't open)."""
+        if self._pause_menu is None or self.play is None or self.menu is not None:
+            return
+        from menukit.qt.view import FlowView  # noqa: PLC0415 - only a game with one needs it
+
+        self.set_paused(True)
+        self.menu = FlowView(self._pause_menu(), self.host.colours, self._menu_closed, self)
+        self.menu.setGeometry(self.rect())
+        self.menu.show()
+        self.menu.start()
+        self.update()
+
+    def _menu_closed(self, status: int) -> None:
+        """Close the pause menu: carry on (its status 0), or tell the page what it chose."""
+        menu, self.menu = self.menu, None
+        if menu is not None:
+            menu.stop()
+            menu.hide()
+            menu.deleteLater()
+        self.setFocus()
+        if status == 0:
+            self.set_paused(False)
+        else:
+            self._menu_done(status)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Keep the pause menu over the whole view."""
+        super().resizeEvent(event)
+        if self.menu is not None:
+            self.menu.setGeometry(self.rect())
 
     @staticmethod
     def _can_pause(play: Play) -> bool:
@@ -394,7 +458,7 @@ class GameView(QWidget):
             else:
                 draw = play.spec.drawing(too_far=play.too_far)
                 draw(QtSketch(painter, fit, self.host.colours), play.game)
-            note = play.note()
+            note = play.note() if self.menu is None else ""  # (the menu says it's paused)
             if note:
                 self._banner(painter, note)
         finally:
