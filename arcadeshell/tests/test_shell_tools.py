@@ -212,6 +212,20 @@ class PhoneTests(unittest.TestCase):
         screen.redraw()
         return screen
 
+    def test_a_zoomed_game_opens_in_the_middle_though_drawn_before_its_size_is_known(self) -> None:
+        from test_shell_flet import PhoneApp
+
+        from arcadeshell.flet.screen import GameScreen
+
+        screen = GameScreen(PhoneApp(), spec(zooms=True), seed=2)
+        screen.redraw()  # (a phone draws a frame before it says how big the area is)
+        play = screen.play
+        play.width, play.height = 360.0, 500.0
+        screen.redraw()
+        middle = play.fit().to_screen(play.game.width / 2, play.game.height / 2)
+        self.assertAlmostEqual(middle[0], 180.0)
+        self.assertAlmostEqual(middle[1], 250.0)
+
     def test_one_held_up_stays_lit_and_one_not_ready_is_faint(self) -> None:
         up = Tool("up", "Up", 0, held=True, ready=False)
         spent = Tool("spent", "Spent", 0, ready=False)

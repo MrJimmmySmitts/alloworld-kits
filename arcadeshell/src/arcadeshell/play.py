@@ -258,9 +258,15 @@ class Play:
     # ----- where the game is -----
 
     def fit(self) -> Fit:
-        """Return how the game's units sit on the play area (zoomed and moved, if it zooms)."""
+        """Return how the game's units sit on the play area (zoomed and moved, if it zooms).
+
+        The camera opens in the middle of the first area it's told of, so it isn't told of
+        one until the screen knows its size (a phone draws a frame before it does).
+        """
         width, height = max(self.width, 1.0), max(self.height, 1.0)
         if self.camera is not None:
+            if self.width <= 0 or self.height <= 0:
+                return Fit(self.camera.scale, self.camera.left, self.camera.top)
             return self.camera.fit(width, height)
         return Fit.of(self.game.width, self.game.height, width, height, self.margin)
 

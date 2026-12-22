@@ -120,6 +120,8 @@ class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameContr
         title = ft.Row(
             [ft.Text(name, size=20, weight=ft.FontWeight.W_700), *host.extras(spec)],
             vertical_alignment=ft.CrossAxisAlignment.END,
+            wrap=True,  # (a narrow phone keeps every button in reach)
+            run_spacing=0,
         )
         mapping = [self.map_button] if self.map_button is not None else []
         buttons = ft.Row(
