@@ -13,6 +13,7 @@ from collections.abc import Callable
 from PySide6.QtWidgets import QButtonGroup, QComboBox, QHBoxLayout, QPushButton, QWidget
 
 from arcadeshell.groups import GroupPicks, VariantGroup
+from arcadeshell.qt.drop_down import DropDown
 from arcadeshell.qt.style import set_kind
 from arcadeshell.spec import join_variant, split_variant
 
@@ -149,7 +150,7 @@ class Pickers(QWidget):
     def _list(
         self, choices: Choices, chosen: str, tip: str, pick: Callable[[str], None]
     ) -> QComboBox:
-        listed = QComboBox()
+        listed = DropDown()
         for key, name in choices:
             listed.addItem(name, key)
         listed.setCurrentIndex(max(listed.findData(chosen), 0))

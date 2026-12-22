@@ -48,7 +48,9 @@ def stylesheet(p: Palette, name: str) -> str:
 
     It styles arcadeshell's widgets (``#pageTitle``, ``#card``, ``#faint``, ``#tiny``,
     ``#coinCount``, and buttons by ``kind`` and ``size``), a tour's card (``#heading``,
-    ``#subtitle``, ``#small``) and the window's ``#level``.
+    ``#subtitle``, ``#small``) and the window's ``#level``. All text has a colour here, so
+    anything drawn on a background of its own (a drop-down, its list, a dialog) needs that
+    set too: left out, it's the computer's, light or dark whatever the theme is.
     """
     return f"""
     QWidget {{ font-family: {SANS}; font-size: 10pt; color: {p.text}; }}
@@ -85,7 +87,19 @@ def stylesheet(p: Palette, name: str) -> str:
         background: {p.primary_soft}; color: {p.primary}; border: 1px solid {p.primary};
     }}
     QPushButton[size="small"] {{ padding: 5px 12px; font-size: 9pt; }}
-    QMessageBox {{ background: {p.surface}; }}
+    QComboBox {{
+        background: {p.field}; color: {p.text}; border: 1px solid {p.border};
+        border-radius: 10px; padding: 6px 14px;
+    }}
+    QComboBox:hover, QComboBox:focus {{ border: 1px solid {p.primary}; }}
+    DropDown {{ qproperty-ownArrow: true; }}
+    QComboBox::drop-down {{ border: 0; width: 28px; }}
+    QComboBox:disabled {{ color: {p.faint}; }}
+    QComboBox QAbstractItemView {{
+        background: {p.surface}; color: {p.text}; border: 1px solid {p.border};
+        selection-background-color: {p.primary_soft}; selection-color: {p.primary};
+    }}
+    QDialog {{ background: {p.surface}; }}
     """
 
 

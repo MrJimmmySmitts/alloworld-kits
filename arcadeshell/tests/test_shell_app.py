@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 import tempfile
 import unittest
+from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -25,11 +27,69 @@ except ImportError:  # the Flet back end is optional
 
 from app_toy import DARK, LIGHT, PAUSED_APP, SAVES, TITLED_APP, TITLES, TOY_APP, ToyKeeper
 
+NIGHT = replace(
+    DARK, bg="#0B0714", surface="#150D26", field="#21143A", border="#3A2A5C", text="#EFE8FF",
+    primary="#A974FF", primary_soft="#2C1655",
+)  # fmt: skip
+DAY = replace(
+    DARK, bg="#FAF8FF", surface="#FFFFFF", field="#F1ECFB", border="#D5C9EE", text="#1A1426",
+    primary="#5418C2", primary_soft="#E8DCFC",
+)  # fmt: skip
+
 
 def end_game(game: Any) -> None:
     game.start()
     game.score = 3
     game.end()
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class StyleTests(unittest.TestCase):
+    """The theme's own colours are behind its text, whatever the computer's light or dark mode.
+
+    (The first tester's report: near-white words on Windows' pale grey drop-downs.)
+    """
+
+    def setUp(self) -> None:
+        self.qt = QApplication.instance() or QApplication([])
+
+    def behind(self, widget: Any) -> str:
+        """Return the colour most of ``widget`` is drawn in: what its words are on."""
+        image = widget.grab().toImage()
+        across, down = range(image.width()), range(image.height())
+        found = Counter(image.pixelColor(x, y).name().upper() for x in across for y in down)
+        return found.most_common(1)[0][0]
+
+    def test_drop_downs_their_lists_and_dialogs_wear_the_theme(self) -> None:
+        from PySide6.QtGui import QColor, QPalette
+        from PySide6.QtWidgets import QDialog, QWidget
+
+        from arcadeshell.qt import drop_down
+        from arcadeshell.qt.app import stylesheet
+        from arcadeshell.qt.drop_down import DropDown
+
+        self.addCleanup(QApplication.setPalette, QPalette(QApplication.palette()))
+        for theme, system in ((NIGHT, "#F0F0F0"), (DAY, "#202020")):  # (each the wrong way round)
+            QApplication.setPalette(QPalette(QColor(system)))
+            window = QWidget()
+            window.setStyleSheet(stylesheet(theme, "toybox"))
+            listed, dialog = DropDown(window), QDialog(window)
+            listed.addItems(["Classic", "The Vault", "The Hourglass"])
+            listed.resize(240, 40)
+            window.show()
+            listed.showPopup()
+            self.addCleanup(window.close)
+            with self.subTest(theme=theme.text):
+                self.assertEqual(self.behind(listed), theme.field)
+                self.assertEqual(self.behind(listed.view()), theme.surface)
+                self.assertEqual(self.behind(dialog), theme.surface)
+                drawn = listed.grab().toImage()
+                x, y = drawn.width() - drop_down.ARROW_IN, drawn.height() // 2
+                arrow = {drawn.pixelColor(x, y + down).name().upper() for down in range(-4, 5)}
+                self.assertGreater(len(arrow), 1, "an arrow, to show there's a list")
+        self.assertFalse(
+            DropDown().property("ownArrow"), "the system's, in an app that styles none"
+        )
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")

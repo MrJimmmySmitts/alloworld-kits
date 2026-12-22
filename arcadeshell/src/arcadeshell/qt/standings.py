@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from arcadeshell.qt.drop_down import DropDown
 from arcadeshell.qt.style import set_kind
 from arcadeshell.records import Standings, browsing
 from arcadeshell.spec import GameSpec, join_variant, split_variant
@@ -130,7 +131,7 @@ def _picker(
     """Return a list of ``choices``, ``chosen`` showing (``None``: there are none)."""
     if not choices:
         return None
-    picker = QComboBox()
+    picker = DropDown()
     for key, name in choices:
         picker.addItem(name, key)
     picker.setCurrentIndex(max(picker.findData(chosen), 0))
