@@ -311,7 +311,7 @@ class PhoneTests(unittest.TestCase):
         phone = frame.PhoneHost(self.page, TOY_APP, Path("toy.json"))
         level, records = phone.extras(TOY_APP.spec)
         assert isinstance(level, ft.Text)
-        assert isinstance(records, ft.TextButton)
+        assert isinstance(records, ft.OutlinedButton)
         self.assertEqual((level.value, records.content), ("Level 1 · 0 XP", "Trophies"))
         click: Any = records.on_click  # (typed as any handler, or None)
         with mock.patch.object(frame, "show_help") as show:
@@ -336,7 +336,7 @@ class PhoneTests(unittest.TestCase):
         level, charms, records = built.host.extras(app.spec)
         self.assertIs(level, built.host.level, "first, the level")
         self.assertEqual(getattr(charms, "value", None), "Charms")
-        self.assertIsInstance(records, ft.TextButton)
+        self.assertIsInstance(records, ft.OutlinedButton)
         self.assertIs(seen[-1][0], built.host.host, "the game's own host")
         self.assertIs(seen[-1][1], screen, "and the screen up")
         self.assertIs(built.host.screen, screen)

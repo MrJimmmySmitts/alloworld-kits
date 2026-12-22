@@ -119,7 +119,7 @@ class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameContr
         name = f"{spec.icon} {spec.name}".strip()
         title = ft.Row(
             [ft.Text(name, size=20, weight=ft.FontWeight.W_700), *host.extras(spec)],
-            vertical_alignment=ft.CrossAxisAlignment.END,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
             wrap=True,  # (a narrow phone keeps every button in reach)
             run_spacing=0,
         )

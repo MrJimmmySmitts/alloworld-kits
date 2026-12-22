@@ -21,6 +21,7 @@ import flet as ft
 from arcadeshell.app import PLAY, App, AppHost, Frame
 from arcadeshell.flet.help import show_help
 from arcadeshell.flet.screen import GameScreen
+from arcadeshell.flet.title_button import title_button
 
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
@@ -81,13 +82,13 @@ class PhoneHost:
         """Return the player's level, the game's own, and the records, for beside the title."""
         del spec
         self.show_level()
-        records = ft.TextButton(self.app.records_label, on_click=lambda _e: self.show_records())
+        records = title_button(self.app.records_label, self.show_records)
         own = self.app.phone_extras
         shown = [self.level, *(own(self.host, self) if own is not None else ()), records]
         if self.to_title is None:
             return shown
         to_title = self.to_title
-        return [*shown, ft.TextButton("Menu", on_click=lambda _e: to_title())]
+        return [*shown, title_button("Menu", to_title)]
 
     def show_level(self) -> None:
         """Show the player's level and experience."""
