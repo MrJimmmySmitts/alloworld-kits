@@ -156,6 +156,17 @@ class DesktopTests(unittest.TestCase):
         self.assertIsNone(pickers.mode_list, "a group without difficulties")
         self.assertEqual(self.page.view.variant, "dash.zen", "kept for the others")
 
+    def test_groups_picked_elsewhere_have_no_list_but_still_part_the_variants(self) -> None:
+        self.play(**GROUPED, lists_groups=False)
+        pickers = self.page.bar.pickers
+        self.assertIsNone(pickers.group_list)
+        assert pickers.variant_list is not None
+        self.assertEqual(pickers.variant_list.count(), 2, "Classic's sizes only")
+        self.page.pick("dash.zen")
+        self.assertIsNone(pickers.group_list, "nor once the pickers are made again")
+        self.assertIsNone(pickers.variant_list)
+        self.assertIsNone(pickers.mode_list)
+
     def test_one_held_up_stays_lit_though_it_cannot_be_used_again(self) -> None:
         ward = Tool("ward", "Ward", 0, held=True, ready=False)
         self.play(tools=lambda _game: (ward,), use_tool=lambda _game, key: f"used {key}")
@@ -310,6 +321,17 @@ class PhoneTests(unittest.TestCase):
         screen.groups.control.items[0].on_click(None)
         self.assertTrue(screen.modes.control.visible)
         self.assertEqual(screen.modes.value, "zen")
+        check(screen.control)
+
+    def test_groups_picked_elsewhere_have_no_list_but_still_part_the_variants(self) -> None:
+        from test_shell_flet import check
+
+        screen = self.screen(**GROUPED, lists_groups=False)
+        self.assertIsNone(screen.groups)
+        self.assertEqual([key for key, _name in screen.variants.choices], ["s", "m"])
+        screen.pick_variant("dash")
+        self.assertFalse(screen.variants.control.visible, "nothing to pick between")
+        self.assertFalse(screen.modes.control.visible, "a group without difficulties")
         check(screen.control)
 
     def test_a_list_with_nothing_to_pick_is_hidden_from_the_start(self) -> None:

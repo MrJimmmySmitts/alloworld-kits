@@ -44,7 +44,8 @@ class GamePickers(GameState):
         self.groups = self.variants = self.modes = None
         variant, mode = self._picked(self.play.variant)
         if spec.groups:
-            self.groups = PickList("What to play", self.host.colours, self.pick_group)
+            if spec.lists_groups:
+                self.groups = PickList("What to play", self.host.colours, self.pick_group)
             self.variants = PickList("Size", self.host.colours, self.pick_variant)
         elif len(spec.variants) > SEGMENTS:
             self.variants = ft.Dropdown(

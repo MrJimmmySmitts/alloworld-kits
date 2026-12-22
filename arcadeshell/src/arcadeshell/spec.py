@@ -130,6 +130,9 @@ class GameSpec(Generic[G]):
     variants: tuple[tuple[str, str], ...] = ()  # (key, name), such as difficulties
     modes: tuple[tuple[str, str], ...] = ()  # (key, name), the first the default (see above)
     groups: tuple[VariantGroup, ...] = ()  # the variants by kind, each kind picked first
+    # Whether the groups have a list by the play (False: they're picked elsewhere, such as on a
+    # title menu; only the variants in the group being played are listed).
+    lists_groups: bool = True
     mode_label: str = ""  # what the modes' list is of, such as "Difficulty" ("": buttons)
     counter: str = "SCORE"  # the score bar's first figure
     shown: Callable[[G], int] = score_of  # what it shows

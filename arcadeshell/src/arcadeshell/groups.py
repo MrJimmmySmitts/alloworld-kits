@@ -5,6 +5,9 @@ against the clock) puts each kind in a :class:`VariantGroup` (the spec's ``group
 The screens then show a list of the groups, and beside it only the variants of the
 group picked (none, if it has only one). :class:`GroupPicks` remembers the variant
 last played in each, so going to another group and back finds it again.
+
+An app that picks the group elsewhere, such as on its title menu, leaves their list out
+(the spec's ``lists_groups``).
 """
 
 from __future__ import annotations

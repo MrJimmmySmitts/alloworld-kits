@@ -45,6 +45,7 @@ class Pickers(QWidget):
         self._modes: Choices = ()
         self._mode_label = ""
         self._picks = GroupPicks(())
+        self._lists_groups = True
         self._pick: Callable[[str], None] = lambda _variant: None
         self._chosen = ("", "")  # the variant and mode pressed
         self._shut: frozenset[str] = frozenset()
@@ -57,16 +58,19 @@ class Pickers(QWidget):
         modes: Choices = (),
         *,
         groups: tuple[VariantGroup, ...] = (),
+        lists_groups: bool = True,
         mode_label: str = "",
     ) -> None:
         """Show the variants and modes (none if there's only one), ``chosen`` pressed.
 
         ``chosen`` and what ``pick`` is given are the variant joined with its mode
         (:func:`~arcadeshell.spec.join_variant`), if the game has modes.
+        Without ``lists_groups``, the groups have no list: only the variants in one show.
         """
         self._variants, self._modes, self._mode_label = variants, modes, mode_label
         self._pick = pick
         self._picks = GroupPicks(groups)
+        self._lists_groups = lists_groups
         self._chosen = split_variant(chosen) if modes else (chosen, "")
         self._shut = frozenset()
         self._build()
@@ -121,7 +125,7 @@ class Pickers(QWidget):
         self._picks.note(variant)
         shown = self._picks.shown(self._variants, variant)
         groups = tuple((group.key, group.name) for group in self._picks.groups)
-        if groups:
+        if groups and self._lists_groups:
             now = self._picks.of(variant)
             self.group_list = self._list(
                 groups, now.key if now is not None else "", "What to play", self._choose_group

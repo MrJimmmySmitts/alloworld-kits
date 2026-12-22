@@ -121,7 +121,7 @@ class GamePage(QWidget):
         variant = spec.variant_or_first(self.host.variant(spec))
         self.bar.pickers.set_variants(
             spec.variants, variant, self.pick, spec.modes,
-            groups=spec.groups, mode_label=spec.mode_label,
+            groups=spec.groups, lists_groups=spec.lists_groups, mode_label=spec.mode_label,
         )  # fmt: skip
         self.view.load(spec, seed, variant, self.host.player(spec))
         self._show_shut()
