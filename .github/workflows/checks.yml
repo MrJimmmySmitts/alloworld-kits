@@ -1,5 +1,6 @@
 # The checks on every push to main and every pull request, as tasks (Taskfile.yml), the
-# same here as on your own computer; again every Monday, for new vulnerabilities.
+# same here as on your own computer; again every Monday, with the known vulnerabilities
+# (`task cves`: run it yourself when you add or upgrade a package).
 name: Checks
 
 on:
@@ -61,6 +62,8 @@ jobs:
 
   security:
     name: Known vulnerabilities
+    # Mondays and by hand: a CVE with no fix yet shouldn't fail every push.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

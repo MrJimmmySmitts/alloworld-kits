@@ -47,7 +47,7 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)):
 | While working | `task fix`, `task test` |
 | Before every commit | `task check` (lint, types, dependencies, bandit, tests) |
 | Packaging | `task test:packages` (each wheel alone in a new virtual environment) |
-| Known vulnerabilities | `task cves` |
+| Adding or upgrading a package | `task cves` (known vulnerabilities; CI looks on Mondays) |
 
 AGENTS.md says how the work is done. A release bumps each changed library's
 version in its `pyproject.toml`, then tags the repository (`v0.2.0`); apps move
