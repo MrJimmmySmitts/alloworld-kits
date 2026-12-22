@@ -20,10 +20,12 @@ try:
 except ImportError:  # the Flet back end is optional
     ft = None  # type: ignore[assignment]  # (the tests skip)
 
-from shell_toy import CARRYING, GROUPED, App, spec
+from shell_toy import CARRYING, GROUPED, OFFERING, App, Offering, spec
 
 from arcadeshell.groups import GroupPicks
+from arcadeshell.offer import WAIT
 from arcadeshell.play import Play
+from arcadeshell.tools import Tool
 
 
 class CoreTests(unittest.TestCase):
@@ -36,6 +38,18 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(picks.variant_in("classic"), "s")
         self.assertEqual(picks.shown(GROUPED["variants"], "long"), (("long", "The Long One"),))
         self.assertIsNone(picks.of("nonsense"))
+
+    def test_a_games_own_clock_is_its_time_figure_and_its_words_show_once_its_over(self) -> None:
+        toy = spec(clock=lambda game: 90 - game.score, over_banner=False,
+                   says=lambda game: "Out of time" if game.over else "")  # fmt: skip
+        play = Play(toy, seed=1)
+        self.assertEqual((toy.time_of(play.game), play.note()), (90, spec().ready))
+        play.game.point(1, 1)
+        self.assertEqual(toy.time_of(play.game), 88)
+        self.assertEqual(spec().time_of(play.game), play.game.seconds, "or how long it's played")
+        play.game.end()
+        self.assertEqual(play.note(), "Out of time")
+        self.assertEqual(Play(spec(clock=None), seed=1).note(), spec().ready)
 
     def test_a_tool_is_used_only_when_its_carried_and_ready(self) -> None:
         play = Play(spec(**CARRYING), seed=1)
@@ -52,6 +66,32 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(play.game.score, 2, "there were only two")
         self.assertEqual(play.use_tool("nonsense"), "")
         self.assertEqual(Play(spec(), seed=1).tools(), (), "a game without any")
+
+    def test_a_choice_waits_a_moment_so_a_touch_meant_for_the_game_picks_nothing(self) -> None:
+        play = Play(spec(**OFFERING), seed=1)
+        self.assertIsNone(play.offer())
+        self.assertFalse(play.choose("point"), "nothing's on offer")
+        play.game.point(1, 1)
+        offer = play.offer()
+        assert offer is not None
+        self.assertEqual([choice.name for choice in offer.choices], ["A point", "Nothing"])
+        self.assertEqual(play.note(), "", "nothing's written behind it")
+        self.assertFalse(play.tools()[0].ready, "nor can what's carried be used")
+        play.tick(1 / 60)  # (the first frame it shows)
+        play.tick(WAIT / 2)
+        self.assertFalse(play.choose("point"), "too soon")
+        play.set_paused(True)
+        self.assertIsNone(play.offer(), "not while it's paused")
+        play.set_paused(False)
+        play.tick(WAIT / 2)
+        self.assertFalse(play.choose("nonsense"))
+        self.assertTrue(play.choose("none"))
+        self.assertIsNone(play.offer())
+        self.assertTrue(play.tools()[0].ready)
+        play.tick(1 / 60)
+        play.game.phase = play.game.phase.PLAYING
+        play.game.point(1, 1)
+        self.assertFalse(play.choosable, "each offer waits its own moment")
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
@@ -112,6 +152,51 @@ class DesktopTests(unittest.TestCase):
         pickers.group_list.activated.emit(0)
         self.assertEqual(self.page.view.variant, "s.zen", "where it was left")
         self.assertEqual(self.host.remembered["toy"], "s.zen")
+        pickers.group_list.activated.emit(2)
+        self.assertIsNone(pickers.mode_list, "a group without difficulties")
+        self.assertEqual(self.page.view.variant, "dash.zen", "kept for the others")
+
+    def test_one_held_up_stays_lit_though_it_cannot_be_used_again(self) -> None:
+        ward = Tool("ward", "Ward", 0, held=True, ready=False)
+        self.play(tools=lambda _game: (ward,), use_tool=lambda _game, key: f"used {key}")
+        button = self.page.tools.buttons["ward"]
+        self.assertTrue(button.isEnabled())
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+        self.assertEqual(self.host.said, [])
+
+    def test_an_offer_covers_the_play_and_a_button_or_number_picks(self) -> None:
+        self.play(**OFFERING)
+        view = self.page.view
+        self.assertFalse(view.offer.isVisible())
+        assert isinstance(view.game, Offering)
+        view.game.point(1, 1)
+        view.tick(1 / 60)
+        self.assertTrue(view.offer.isVisible())
+        self.assertEqual(view.offer.geometry(), view.rect())
+        self.assertEqual([button.text() for button in view.offer.buttons],
+                         ["1  ·  A point\nScores one", "2  ·  Nothing"])  # fmt: skip
+        QTest.mouseClick(view.offer.buttons[1], Qt.MouseButton.LeftButton)
+        QTest.keyClick(view, Qt.Key.Key_2)
+        self.assertTrue(view.offer.isVisible(), "too soon")
+        clicks = len(view.game.clicks)
+        QTest.mouseClick(view.offer, Qt.MouseButton.LeftButton)
+        self.assertEqual(len(view.game.clicks), clicks, "a click beside them isn't the game's")
+        view.tick(WAIT)
+        QTest.keyClick(view, Qt.Key.Key_5)
+        self.assertTrue(view.offer.isVisible(), "there's no fifth")
+        QTest.mouseClick(view.offer.buttons[1], Qt.MouseButton.LeftButton)
+        self.assertFalse(view.offer.isVisible())
+        self.assertFalse(view.paused, "the button leaves the keys with the game")
+        self.assertEqual(view.game.picked, ["none"])
+        self.page.new_game()
+        assert isinstance(view.game, Offering)
+        view.game.point(1, 1)
+        view.tick(1 / 60)
+        view.tick(WAIT)
+        QTest.keyClick(view, Qt.Key.Key_1)
+        self.assertEqual(view.game.picked, ["point"])
+        self.play()
+        self.assertFalse(view.offer.isVisible(), "a game that offers nothing")
 
 
 @unittest.skipIf(ft is None, "Flet isn't installed")
@@ -126,6 +211,14 @@ class PhoneTests(unittest.TestCase):
         screen.play.width = screen.play.height = 360.0
         screen.redraw()
         return screen
+
+    def test_one_held_up_stays_lit_and_one_not_ready_is_faint(self) -> None:
+        up = Tool("up", "Up", 0, held=True, ready=False)
+        spent = Tool("spent", "Spent", 0, ready=False)
+        screen = self.screen(tools=lambda _game: (up, spent), use_tool=lambda _game, _key: "")
+        lit, faint = (button.opacity for button in screen.tools.control.controls)
+        self.assertEqual(lit, 1.0)
+        self.assertLess(faint, 1.0)
 
     def test_one_tap_uses_what_is_carried_and_a_still_row_sends_nothing(self) -> None:
         from test_shell_flet import check, texts
@@ -144,6 +237,27 @@ class PhoneTests(unittest.TestCase):
         self.assertEqual(self.host.said, ["Held"])
         check(screen.control)
         self.assertFalse(self.screen().tools.control.visible)
+
+    def test_an_offer_covers_the_play_and_one_tap_picks(self) -> None:
+        from test_shell_flet import check, texts
+
+        screen = self.screen(**OFFERING)
+        panel = screen.offer
+        self.assertFalse(panel.control.visible)
+        screen.play.game.point(1, 1)
+        screen.frame(1 / 60)
+        self.assertTrue(panel.control.visible)
+        self.assertEqual(texts(panel.control),
+                         ["Pick one", "A point", "Scores one", "Nothing", ""])  # fmt: skip
+        check(screen.control)
+        self.assertFalse(panel.show(screen.play.offer()), "nothing changed")
+        pick = panel.control.content.controls[2].on_click
+        pick(None)
+        self.assertTrue(panel.control.visible, "too soon")
+        screen.frame(WAIT)
+        pick(None)
+        self.assertFalse(panel.control.visible)
+        self.assertEqual(screen.play.game.picked, ["none"])
 
     def test_a_tap_or_a_hold_on_a_paused_game_only_resumes_it(self) -> None:
         screen = self.screen()
@@ -177,6 +291,11 @@ class PhoneTests(unittest.TestCase):
         self.assertFalse(screen.variants.control.visible, "nothing to pick between")
         screen.groups.control.items[0].on_click(None)
         self.assertEqual(screen.play.variant, "s.zen", "where it was left")
+        screen.groups.control.items[2].on_click(None)
+        self.assertFalse(screen.modes.control.visible, "a group without difficulties")
+        screen.groups.control.items[0].on_click(None)
+        self.assertTrue(screen.modes.control.visible)
+        self.assertEqual(screen.modes.value, "zen")
         check(screen.control)
 
     def test_a_shut_variant_has_a_lock_in_its_groups_list(self) -> None:

@@ -23,6 +23,7 @@ from typing import Any, Generic, TypeVar
 
 from arcadekit.core import ArcadeGame, Control, Phase
 from arcadeshell.groups import VariantGroup
+from arcadeshell.offer import Offer
 from arcadeshell.tools import Tool
 from recordkit.ranking import Ranking
 from sketchkit.sketch import Sketch
@@ -139,13 +140,21 @@ class GameSpec(Generic[G]):
     # Its notes sit in the middle of the play area, zoomed or not (over ``banner_at``): for
     # news the player should see wherever they're looking, such as a big puzzle's.
     centred_notes: bool = False
-    says: Callable[[G], str] | None = None  # the game's own words in the banner ("": none)
+    # The game's own words in the banner ("": none); once it's over too, without ``over_banner``.
+    says: Callable[[G], str] | None = None
     shut: Callable[[G], bool] | None = None  # a game that won't open (a lock by its variant)
     prizes: Callable[[G], int] = no_prizes  # the prizes the game has earned so far
+    # What the time figure shows, in seconds, such as the time left of a run against the
+    # clock (None: how long it's been played).
+    clock: Callable[[G], float] | None = None
     # What the player carries, a button each under the play (None, or none now: no row),
     # and using one by its key: it returns what to say ("": nothing).
     tools: Callable[[G], tuple[Tool, ...]] | None = None
     use_tool: Callable[[G, str], str] | None = None
+    # What the game stops to let the player pick, such as an upgrade (None: nothing now), and
+    # taking one by its key. The game stands still by its own rules while there's an offer.
+    offer: Callable[[G], Offer | None] | None = None
+    choose: Callable[[G, str], None] | None = None
     # ----- the desktop -----
     controls: str = ""  # how to play, such as "Arrow keys steer"
     keys: Mapping[str, Control] = field(default_factory=lambda: DEFAULT_KEYS)
@@ -194,6 +203,10 @@ class GameSpec(Generic[G]):
     def ranking(self) -> Ranking:
         """Return how the game's records rank: by the fastest win if it's timed, else by score."""
         return Ranking.FASTEST if self.timed else Ranking.HIGHEST
+
+    def time_of(self, game: G) -> float:
+        """Return the seconds the time figure shows: the game's own clock, or its time played."""
+        return game.seconds if self.clock is None else self.clock(game)
 
     def drawing(self, *, too_far: bool = False) -> Callable[[Sketch, G], None]:
         """Return how the game is drawn: its ``distant`` way if ``too_far`` out to touch."""

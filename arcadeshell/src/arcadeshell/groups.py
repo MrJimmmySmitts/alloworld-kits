@@ -17,13 +17,15 @@ class VariantGroup:
     """A group of variants: its key, its name, and its variants' keys.
 
     ``first`` is the variant it opens at before one of its own has been played
-    (``""``: the first of them).
+    (``""``: the first of them). ``modes``: whether the game's modes mean anything
+    in it (``False``: their list or buttons aren't shown while it's picked).
     """
 
     key: str
     name: str
     variants: tuple[str, ...]
     first: str = ""
+    modes: bool = True
 
 
 class GroupPicks:
@@ -37,6 +39,11 @@ class GroupPicks:
     def of(self, variant: str) -> VariantGroup | None:
         """Return the group ``variant`` (without its mode) is in, if any."""
         return next((group for group in self.groups if variant in group.variants), None)
+
+    def has_modes(self, variant: str) -> bool:
+        """Return whether to show the modes with ``variant`` picked (its group may have none)."""
+        group = self.of(variant)
+        return group is None or group.modes
 
     def note(self, variant: str) -> None:
         """Remember ``variant`` as its group's last picked."""

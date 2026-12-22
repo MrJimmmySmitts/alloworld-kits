@@ -6,7 +6,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from arcadekit.core import ArcadeGame, Control
+from arcadekit.upgrades import Upgrade
 from arcadeshell.groups import VariantGroup
+from arcadeshell.offer import Offer
 from arcadeshell.spec import GameSpec, TouchButton
 from arcadeshell.tools import Tool
 from recordkit.board import Board
@@ -82,15 +84,16 @@ def spec(**changes: Any) -> GameSpec[Toy]:
 
 
 GROUPED: dict[str, Any] = {
-    "variants": (("s", "Small"), ("m", "Medium"), ("long", "The Long One")),
+    "variants": (("s", "Small"), ("m", "Medium"), ("long", "The Long One"), ("dash", "The Dash")),
     "modes": (("standard", "Standard"), ("zen", "Zen")),
     "groups": (
         VariantGroup("classic", "Classic", ("s", "m"), first="m"),
         VariantGroup("long", "The Long Game", ("long",)),
+        VariantGroup("dash", "The Dash", ("dash",), modes=False),
     ),
     "mode_label": "Difficulty",
 }
-"""Changes to the toy's spec: its variants in two groups, its modes in a list."""
+"""Changes to the toy's spec: its variants in groups, its modes in a list (one group has none)."""
 
 
 class Carrier(Toy):
@@ -123,6 +126,41 @@ def use(game: Carrier, key: str) -> str:
 
 CARRYING: dict[str, Any] = {"make": Carrier, "tools": carried, "use_tool": use}
 """Changes to the toy's spec: its player carries things."""
+
+
+class Offering(Toy):
+    """The toy that stops after a click to let the player pick a point, or nothing."""
+
+    def __init__(self, seed: int, variant: str = "", player: Any = None) -> None:
+        super().__init__(seed, variant, player)
+        self.picked: list[str] = []
+
+    @property
+    def due(self) -> bool:
+        return len(self.picked) < len(self.clicks)
+
+
+def on_offer(game: Offering) -> Offer | None:
+    """Return the toy's two choices, once one is due."""
+    if not game.due:
+        return None
+    return Offer(
+        "Pick one", (Upgrade("point", "A point", "Scores one"), Upgrade("none", "Nothing"))
+    )
+
+
+def take(game: Offering, key: str) -> None:
+    """Take a point, or nothing."""
+    game.picked.append(key)
+    if key == "point":
+        game._score(1)
+
+
+OFFERING: dict[str, Any] = {
+    "make": Offering, "offer": on_offer, "choose": take,
+    "tools": lambda _game: (Tool("t", "T", 1),),
+}  # fmt: skip
+"""Changes to the toy's spec: it offers a choice after each click."""
 
 
 @dataclass

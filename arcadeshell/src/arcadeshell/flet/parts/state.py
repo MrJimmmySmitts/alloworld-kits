@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
     from arcadeshell.flet.board import Board
     from arcadeshell.flet.host import FletHost
+    from arcadeshell.flet.offer_panel import OfferPanel
     from arcadeshell.flet.parts.stick import ThumbStick
     from arcadeshell.flet.picklist import PickList
     from arcadeshell.flet.standings import StandingsPopup
@@ -44,6 +45,7 @@ class GameState:
     variants: ft.SegmentedButton | ft.Dropdown | PickList | None  # only a game with variants
     modes: ft.SegmentedButton | PickList | None  # only a game with modes has them
     tools: ToolRow  # what the player carries, a button each (hidden with none)
+    offer: OfferPanel  # what the game offers, over the play (hidden without)
     strip_width: float
     thumb_sticks: list[ThumbStick]  # only a game with sticks has them
     _pinch: float  # the pinch's scale so far

@@ -61,6 +61,6 @@ class ToolRow:
             height=HEIGHT,
             bgcolor=back,
             border_radius=12,
-            opacity=1.0 if tool.ready else UNREADY,
+            opacity=1.0 if tool.ready or tool.held else UNREADY,
             on_click=(lambda _e: self._use(tool.key)) if tool.ready else None,
         )
