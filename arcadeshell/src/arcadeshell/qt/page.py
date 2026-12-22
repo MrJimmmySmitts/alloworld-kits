@@ -140,6 +140,24 @@ class GamePage(QWidget):
         self.read_records()
         self.view.setFocus()
 
+    def show_sample(self, variant: str, player: Any, ready: Callable[[Any], None]) -> None:
+        """Show a game at ``variant`` for ``player``, made ``ready`` to look at, standing still.
+
+        A tour's (:mod:`arcadeshell.qt.tour.game`): it isn't remembered as picked, and
+        :meth:`play` puts a real game back.
+        """
+        spec = self.view.spec
+        if spec is None:
+            return
+        self.bar.pickers.show_chosen(variant, modes=bool(spec.modes))
+        self.view.load(spec, variant=variant, player=player)
+        play = self.view.play
+        assert play is not None  # (just loaded)
+        play.still = True
+        ready(play.game)
+        self._show_shut()
+        self.read_records()
+
     def new_game(self) -> None:
         """Start again (the player as they are now: they may have levelled up)."""
         spec = self.view.spec

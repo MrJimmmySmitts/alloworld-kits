@@ -109,6 +109,8 @@ class Play:
         self.margin = margin
         self.paused = False
         self.reported = False
+        self.still = False
+        """It's only shown (a tour's sample): its clock stands, and nothing's written over it."""
         tap = TAPPABLE if touch else CLICKABLE
         game = self.game
         self.camera = Camera(game.width, game.height, tap, spec.edge) if spec.zooms else None
@@ -127,7 +129,7 @@ class Play:
     def tick(self, seconds: float) -> bool:
         """Move the game on by ``seconds``; return whether it moved."""
         self._count(seconds)
-        if self.paused:
+        if self.paused or self.still:
             return False
         offer = self.offer()
         self._offered_for = self._offered_for + seconds if offer == self._offered else 0.0
@@ -154,7 +156,7 @@ class Play:
 
     def set_paused(self, on: bool) -> None:
         """Pause play (letting every control go), or carry on; a game not being played can't."""
-        if on == self.paused or (on and self.game.phase is not Phase.PLAYING):
+        if on == self.paused or (on and (self.still or self.game.phase is not Phase.PLAYING)):
             return
         self.paused = on
         if on:
@@ -238,6 +240,8 @@ class Play:
 
     def note(self) -> str:
         """Return what's written over the game: how to start, paused, over, or its own words."""
+        if self.still:
+            return ""
         if self.game.over:
             if not self.spec.over_banner:
                 return "" if self.spec.says is None else self.spec.says(self.game)

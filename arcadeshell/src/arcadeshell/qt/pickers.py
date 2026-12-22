@@ -157,6 +157,7 @@ class Pickers(QWidget):
         listed.setAccessibleName(tip)
         listed.activated.connect(lambda index: pick(choices[index][0]))
         self._row.addWidget(listed)
+        listed.show()  # (at once: left to the layout, only once events are next handled)
         return listed
 
     def _choice(self, name: str, tip: str, group: QButtonGroup) -> QPushButton:

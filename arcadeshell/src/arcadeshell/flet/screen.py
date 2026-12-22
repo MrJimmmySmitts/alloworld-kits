@@ -28,6 +28,7 @@ the screen, and has Pause and New game.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import flet as ft
@@ -85,7 +86,7 @@ class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameContr
         self.board = Board(spec, host.colours, self._resized)
         board = self.board.control
         self.halves: list[ft.GestureDetector] = []
-        self.touch: ft.Control
+        self.touch: ft.LayoutControl
         if spec.halves:
             # Each half is its own detector, so two fingers can hold both flippers at once.
             self.halves = [self._holder(ft.Container(), Control.LEFT, expand=True),
@@ -134,8 +135,8 @@ class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameContr
             ],
             alignment=ft.MainAxisAlignment.CENTER,
         )
-        picking = self.make_pickers()
-        top: list[ft.Control] = [title] if picking is None else [title, picking]
+        self.picking = self.make_pickers()
+        top: list[ft.Control] = [title] if self.picking is None else [title, self.picking]
         self.tools = ToolRow(self.use_tool, lambda: self.host.colours)
         self.offer = OfferPanel(self.choose, lambda: self.host.colours)
         self.strip_width = 0.0
@@ -148,12 +149,12 @@ class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameContr
         if spec.buttons:
             under.append(self.game_buttons)
         under.append(buttons)
-        area = self.touch
+        self.area: ft.LayoutControl = self.touch
         if spec.offer is not None:  # (over the play, filling it as the play does)
             under_offer = ft.Container(self.touch, left=0, top=0, right=0, bottom=0)
-            area = ft.Stack([under_offer, self.offer.control], expand=True)
+            self.area = ft.Stack([under_offer, self.offer.control], expand=True)
         self.control = ft.Column(
-            [*top, figures, area, *under],
+            [*top, figures, self.area, *under],
             expand=True,
             spacing=8,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -184,18 +185,34 @@ class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameContr
         self.play.show_map(not self.play.mapping)
         self.redraw()
 
-    def new_game(self, variant: str | None = None) -> None:
-        """Start again on the same play area (at ``variant``, or the same one)."""
+    def show_sample(self, variant: str, player: Any, ready: Callable[[Any], None]) -> None:
+        """Show a game at ``variant`` for ``player``, made ``ready`` to look at, standing still.
+
+        A tour's (:mod:`arcadeshell.flet.tour`): it isn't remembered as picked, and
+        :meth:`show_real` puts a real game back.
+        """
+        self.show_picked(variant)
+        self._put(variant, player)
+        self.play.still = True
+        ready(self.play.game)
+        self.redraw()
+
+    def show_real(self) -> None:
+        """Put a new game at the variant the app says in place of a sample."""
+        variant = self.spec.variant_or_first(self.host.variant(self.spec))
+        self.show_picked(variant)
+        self.new_game(variant)
+
+    def _put(self, variant: str, player: Any) -> None:
+        """Put a new game at ``variant`` for ``player`` on the same play area."""
         old = self.play
-        self.play = Play(
-            self.spec,
-            variant=old.variant if variant is None else variant,
-            player=self.host.player(self.spec),
-            touch=True,
-            margin=MARGIN,
-        )
+        self.play = Play(self.spec, variant=variant, player=player, touch=True, margin=MARGIN)
         self.play.width, self.play.height = old.width, old.height
         self._read_records()
+
+    def new_game(self, variant: str | None = None) -> None:
+        """Start again on the same play area (at ``variant``, or the same one)."""
+        self._put(self.play.variant if variant is None else variant, self.host.player(self.spec))
         self.show_shut()
         self.redraw()
 

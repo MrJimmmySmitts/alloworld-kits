@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QCloseEvent, QCursor, QGuiApplication, QScreen, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -31,6 +32,8 @@ from PySide6.QtWidgets import (
 from arcadeshell.app import PLAY, TO_MENU, App, AppHost, Frame
 from arcadeshell.qt.page import GamePage
 from arcadeshell.qt.style import set_kind
+from arcadeshell.qt.tour.game import tour_page
+from arcadeshell.qt.tour.tour import SpotlightTour
 from sketchkit.palette import Palette, mix
 
 SAID_MS = 8000
@@ -44,7 +47,8 @@ def stylesheet(p: Palette, name: str) -> str:
     """Return the stylesheet for theme ``p``, for a window whose background is named ``name``.
 
     It styles arcadeshell's widgets (``#pageTitle``, ``#card``, ``#faint``, ``#tiny``,
-    ``#coinCount``, and buttons by ``kind`` and ``size``) and the window's ``#level``.
+    ``#coinCount``, and buttons by ``kind`` and ``size``), a tour's card (``#heading``,
+    ``#subtitle``, ``#small``) and the window's ``#level``.
     """
     return f"""
     QWidget {{ font-family: {SANS}; font-size: 10pt; color: {p.text}; }}
@@ -54,6 +58,9 @@ def stylesheet(p: Palette, name: str) -> str:
     QLabel#faint {{ color: {p.faint}; font-size: 9pt; }}
     QLabel#tiny {{ color: {p.faint}; font-size: 8pt; font-weight: 700; }}
     QLabel#coinCount {{ font-size: 15pt; font-weight: 700; }}
+    QLabel#heading {{ font-size: 12pt; font-weight: 600; }}
+    QLabel#subtitle {{ color: {p.muted}; }}
+    QLabel#small {{ color: {p.muted}; font-size: 9pt; }}
     QLabel#level {{ color: {p.muted}; font-size: 9pt; }}
     QPushButton {{
         border-radius: 10px; padding: 8px 16px; font-weight: 600; border: 1px solid transparent;
@@ -66,6 +73,10 @@ def stylesheet(p: Palette, name: str) -> str:
     QPushButton[kind="secondary"]:disabled, QPushButton[kind="primary"]:disabled {{
         background: {p.field}; color: {p.faint};
     }}
+    QPushButton[kind="ghost"] {{
+        background: {p.bg}; color: {p.muted}; border: 1px solid {p.border};
+    }}
+    QPushButton[kind="ghost"]:hover {{ background: {p.hover}; }}
     QPushButton[kind="choice"] {{
         background: {p.field}; color: {p.text}; border: 1px solid {p.border}; padding: 6px 14px;
     }}
@@ -106,6 +117,7 @@ class GameWindow(QMainWindow):
         self.stack.addWidget(self.inside)
         self.setCentralWidget(self.stack)
         self.menu: Any = None  # the title menu's view, while it's shown
+        self.tour: SpotlightTour | None = None  # the last tour taken of the game
         self.seed = seed
         if app.pause_menu is not None:
             self.page.view.set_pause_menu(self._pause_menu, self._from_pause)
@@ -139,6 +151,14 @@ class GameWindow(QMainWindow):
         self.page.play(self.app.spec, self.seed)
         self.seed = None  # (the seed is the first game's)
         self.page.opened()
+        QTimer.singleShot(0, self, self._offer_tour)  # (once the page is laid out)
+
+    def _offer_tour(self) -> None:
+        """Take the game's tour, if its app says one is due."""
+        tour = self.app.tour(self.host) if self.app.tour is not None else None
+        if tour is not None:
+            colours = self.host.colours
+            self.tour = tour_page(self.page, tour, style=stylesheet(colours, self.app.name))
 
     def show_title(self) -> None:
         """Show the title menu, made afresh (its view is menukit's)."""

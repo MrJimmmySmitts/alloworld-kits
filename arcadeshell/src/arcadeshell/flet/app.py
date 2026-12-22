@@ -22,6 +22,7 @@ from arcadeshell.app import PLAY, App, AppHost, Frame
 from arcadeshell.flet.help import show_help
 from arcadeshell.flet.screen import GameScreen
 from arcadeshell.flet.title_button import title_button
+from arcadeshell.flet.tour import PhoneTour
 
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
@@ -116,6 +117,7 @@ class Phone:
         self.host = PhoneHost(page, app, path or app.save_path())
         page.bgcolor = self.host.colours.bg
         self.screen: GameScreen | None = None
+        self.tour: PhoneTour | None = None  # the last tour taken of the game
         self.menu: Any = None  # the title menu's view, while it's shown
         self.holder = ft.Container(padding=12, expand=True)
         page.add(ft.SafeArea(self.holder, expand=True))
@@ -140,6 +142,10 @@ class Phone:
         self.seed = None  # (the seed is the first game's)
         self._show(self.screen.control)
         self.screen.start()
+        tour = self.app.tour(self.host.host) if self.app.tour is not None else None
+        if tour is not None:
+            self.tour = PhoneTour(self.screen, tour)
+            self.tour.start()
         return self.screen
 
     def show_title(self) -> None:
