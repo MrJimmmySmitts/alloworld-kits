@@ -17,12 +17,13 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Hashable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from arcadekit.core import ArcadeGame, Control, Phase, Stepper, Stick
 from arcadekit.vector import Vec
 from arcadeshell.spec import GameSpec
+from arcadeshell.tools import Tool
 from sketchkit.camera import CLICKABLE, TAPPABLE, Camera
 from sketchkit.fit import Fit
 
@@ -43,13 +44,13 @@ class Words:
 
 
 DESKTOP = Words(
-    paused="Paused · press {key} or click to carry on",
+    paused="Paused · click to resume",
     over="Game over · Enter for a new game",
     over_tap="Game over · Enter for a new game",
     zoom_in="Scroll to zoom in and play",
 )
 PHONE = Words(
-    paused="Paused · tap Resume",
+    paused="Paused · tap to resume",
     over="Game over · tap New game",
     over_tap="Game over · tap to play again",
 )
@@ -154,6 +155,29 @@ class Play:
             self.game.let_go()
         self._stepper.reset()
 
+    def resume(self) -> bool:
+        """Carry on if it's paused (the play area pressed); return whether it was."""
+        if not self.paused:
+            return False
+        self.set_paused(False)
+        return True
+
+    # ----- what the player carries -----
+
+    def tools(self) -> tuple[Tool, ...]:
+        """Return what the player carries now, none of it ready while the game's paused."""
+        if self.spec.tools is None:
+            return ()
+        tools = self.spec.tools(self.game)
+        return tuple(replace(tool, ready=False) for tool in tools) if self.paused else tools
+
+    def use_tool(self, key: str) -> str:
+        """Use the tool ``key``, if it's carried and ready; return what to say of it."""
+        ready = any(tool.key == key and tool.ready for tool in self.tools())
+        if not ready or self.spec.use_tool is None:
+            return ""
+        return self.spec.use_tool(self.game, key)
+
     @property
     def hidden(self) -> bool:
         """Return whether the play is hidden (paused against the clock: no free thinking time).
@@ -184,7 +208,7 @@ class Play:
                 return ""
             return self.words.over_tap if self.touch and self.spec.restarts else self.words.over
         if self.paused:
-            return self.words.paused.format(key=self.spec.pause_label)
+            return self.words.paused
         if self.mapping:
             return ""
         if self.spec.says is not None and (words := self.spec.says(self.game)):
