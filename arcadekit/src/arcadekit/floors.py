@@ -3,7 +3,7 @@
 * A :class:`Floor` is its rooms' places on a grid (each with a ``kind``: ``"start"``,
   ``"boss"``, ``"treasure"``, or the game's own), and where the crawl starts. Rooms side
   by side are joined by a door. :meth:`Floor.line` lays rooms in a row, left to right;
-  :meth:`Floor.grown` grows a floor from the start at random, the way roguelikes lay out
+  :meth:`Floor.grown` grows a floor from the start at random, the way roguelites lay out
   their floors: no room beside more than one other as it's added, so the floor branches
   into dead ends, the farthest of them the boss's and another the treasure's.
 * A :class:`Crawl` is a player's way through it: the room they're in, the rooms seen

@@ -1,4 +1,4 @@
-"""Level-ups in a run, and the upgrades offered at each: pick one of three, as roguelikes do.
+"""Level-ups in a run, and the upgrades offered at each: pick one of three, as roguelites do.
 
 A run's experience climbs a level curve (:class:`~arcadekit.growth.Levels`); each
 level it reaches is a level-up to choose for (:class:`Climb`). For each, the game
