@@ -19,6 +19,7 @@ second show faintly, to see how the phone keeps up.
 Each concern is its own part in :mod:`arcadeshell.flet.parts`:
 :class:`~arcadeshell.flet.parts.clock.GameClock`,
 :class:`~arcadeshell.flet.parts.records.GameRecords`,
+:class:`~arcadeshell.flet.parts.pickers.GamePickers`,
 :class:`~arcadeshell.flet.parts.touches.PlayAreaTouches` and
 :class:`~arcadeshell.flet.parts.controls.GameControls`, on what
 :class:`~arcadeshell.flet.parts.state.GameState` declares. This class builds
@@ -27,8 +28,6 @@ the screen, and has Pause and New game.
 
 from __future__ import annotations
 
-import contextlib
-from collections.abc import Callable
 from typing import Any
 
 import flet as ft
@@ -39,17 +38,18 @@ from arcadeshell.flet.help import help_button
 from arcadeshell.flet.host import FletHost
 from arcadeshell.flet.parts.clock import GameClock
 from arcadeshell.flet.parts.controls import GameControls
+from arcadeshell.flet.parts.pickers import GamePickers
 from arcadeshell.flet.parts.records import GameRecords
 from arcadeshell.flet.parts.touches import PlayAreaTouches
+from arcadeshell.flet.tool_row import ToolRow
 from arcadeshell.play import Play
-from arcadeshell.spec import GameSpec, shut_variants, split_variant
+from arcadeshell.spec import GameSpec
 from recordkit.board import Board as Records
 
 MARGIN = 8.0  # pixels round an unzoomed game
-SEGMENTS = 4  # the most variants shown as buttons side by side (more: a list)
 
 
-class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
+class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameControls):
     """One game, full screen; :meth:`start` sets its clock going, :meth:`stop` stops it."""
 
     def __init__(self, host: FletHost, spec: GameSpec[Any], seed: int | None = None) -> None:
@@ -131,18 +131,16 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
             ],
             alignment=ft.MainAxisAlignment.CENTER,
         )
-        self.variants, self.modes = self._pickers()
-        pickers: list[ft.Control] = [p for p in (self.variants, self.modes) if p is not None]
-        top: list[ft.Control] = [title]
-        if pickers:
-            top.append(ft.Row(pickers, wrap=True, alignment=ft.MainAxisAlignment.CENTER))
+        picking = self.make_pickers()
+        top: list[ft.Control] = [title] if picking is None else [title, picking]
+        self.tools = ToolRow(self.use_tool, lambda: self.host.colours)
         self.strip_width = 0.0
         self.strip: ft.GestureDetector | None = self._strip() if spec.slides else None
         self.pad: ft.Column | None = self._pad() if spec.pad else None
         self.thumb_sticks = []
         self.sticks: ft.Row | None = self._sticks() if spec.sticks else None
         parts = (self.strip, self.pad, self.sticks)
-        under: list[ft.Control] = [part for part in parts if part is not None]
+        under: list[ft.Control] = [self.tools.control, *(p for p in parts if p is not None)]
         if spec.buttons:
             under.append(self.game_buttons)
         under.append(buttons)
@@ -154,44 +152,18 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
         )
         self._read_records()
 
-    def _pickers(
-        self,
-    ) -> tuple[ft.SegmentedButton | ft.Dropdown | None, ft.SegmentedButton | None]:
-        """Return the variants' buttons (or list) and the modes', each only if the game has them.
-
-        (Flet refuses an empty segmented button, even hidden.)
-        """
-        spec = self.spec
-        variant, mode = split_variant(self.play.variant) if spec.modes else (self.play.variant, "")
-        variants: ft.SegmentedButton | ft.Dropdown | None = None
-        if len(spec.variants) > SEGMENTS:
-            variants = ft.Dropdown(
-                options=[ft.DropdownOption(key=key, text=name) for key, name in spec.variants],
-                value=variant,
-                dense=True,
-                on_select=lambda event: self.pick_variant(str(event.control.value)),
-            )
-        elif spec.variants:
-            variants = _segments(spec.variants, variant, self.pick_variant)
-        modes = _segments(spec.modes, mode, self.pick_mode) if spec.modes else None
-        if isinstance(variants, ft.Dropdown):
-            _show_shut(variants, shut_variants(spec, self.play.player, self.play.variant))
-        return variants, modes
-
-    def show_shut(self) -> None:
-        """Put a lock by each size in the list whose game won't open for the player now."""
-        if isinstance(self.variants, ft.Dropdown):
-            player = self.host.player(self.spec)  # (as they are now: a win may open one)
-            shut = shut_variants(self.spec, player, self.play.variant)
-            if _show_shut(self.variants, shut):
-                with contextlib.suppress(RuntimeError):  # (not on the page yet)
-                    self.variants.update()
-
     # ----- Pause, New game and the map -----
 
     def toggle_pause(self) -> None:
         """Pause, or carry on."""
         self.play.set_paused(not self.play.paused)
+        self.redraw()
+
+    def use_tool(self, key: str) -> None:
+        """Use what the player carries by its ``key`` (its button, tapped)."""
+        said = self.play.use_tool(key)
+        if said:
+            self.host.say(said)
         self.redraw()
 
     def toggle_map(self) -> None:
@@ -217,26 +189,3 @@ class GameScreen(GameClock, GameRecords, PlayAreaTouches, GameControls):
 
 def _figure(caption: str, value: ft.Text, colour: str) -> ft.Control:
     return ft.Column([ft.Text(caption, size=10, color=colour), value], spacing=0)
-
-
-def _show_shut(listed: ft.Dropdown, shut: frozenset[str]) -> bool:
-    """Put a lock by each option of ``listed`` in ``shut``, none by the rest; say if any moved."""
-    moved = False
-    for option in listed.options or []:
-        icon = ft.Icons.LOCK_OUTLINE if option.key in shut else None
-        if option.leading_icon != icon:
-            option.leading_icon = icon
-            moved = True
-    return moved
-
-
-def _segments(
-    choices: tuple[tuple[str, str], ...], chosen: str, pick: Callable[[str], None]
-) -> ft.SegmentedButton:
-    """Return a button for each of ``choices``, ``chosen`` pressed; a press calls ``pick``."""
-    return ft.SegmentedButton(
-        segments=[ft.Segment(value=key, label=ft.Text(name)) for key, name in choices],
-        selected=[chosen],
-        show_selected_icon=False,
-        on_change=lambda event: pick(str(event.control.selected[0])),
-    )

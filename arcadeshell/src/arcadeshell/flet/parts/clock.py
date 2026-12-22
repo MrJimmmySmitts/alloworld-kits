@@ -113,4 +113,6 @@ class GameClock(GameState):
         if self.map_button is not None and self.map_button.content != mapped:
             self.map_button.content = mapped
             changed.append(self.map_button)
+        if self.tools.show(play.tools()):
+            changed.append(self.tools.control)
         return changed

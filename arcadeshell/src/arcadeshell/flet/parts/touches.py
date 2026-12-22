@@ -46,6 +46,8 @@ class PlayAreaTouches(GameState):
         # (The next frame draws it: touches can come faster than frames.)
 
     def _tapped(self, event: ft.TapEvent[Any]) -> None:
+        if self._resumed():
+            return
         if self.play.restarting:  # (and the tap plays on, setting the new game off)
             self.new_game()
         position = event.local_position
@@ -53,6 +55,15 @@ class PlayAreaTouches(GameState):
             self.play.tap(position.x, position.y)
 
     def _held(self, event: ft.LongPressStartEvent[Any]) -> None:
+        if self._resumed():
+            return
         position = event.local_position
         if position is not None:
             self.play.hold(position.x, position.y)
+
+    def _resumed(self) -> bool:
+        """Carry on if the game's paused (the touch does only that); return whether it was."""
+        if not self.play.resume():
+            return False
+        self.redraw()
+        return True

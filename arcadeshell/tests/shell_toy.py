@@ -6,7 +6,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from arcadekit.core import ArcadeGame, Control
+from arcadeshell.groups import VariantGroup
 from arcadeshell.spec import GameSpec, TouchButton
+from arcadeshell.tools import Tool
 from recordkit.board import Board
 from recordkit.entry import Entry
 from sketchkit.palette import Palette
@@ -77,6 +79,50 @@ def spec(**changes: Any) -> GameSpec[Toy]:
         "buttons": (TouchButton("Score", Control.RIGHT),),
     }
     return GameSpec(**(plain | changes))
+
+
+GROUPED: dict[str, Any] = {
+    "variants": (("s", "Small"), ("m", "Medium"), ("long", "The Long One")),
+    "modes": (("standard", "Standard"), ("zen", "Zen")),
+    "groups": (
+        VariantGroup("classic", "Classic", ("s", "m"), first="m"),
+        VariantGroup("long", "The Long Game", ("long",)),
+    ),
+    "mode_label": "Difficulty",
+}
+"""Changes to the toy's spec: its variants in two groups, its modes in a list."""
+
+
+class Carrier(Toy):
+    """The toy with bombs and a potion to use: a bomb scores one, the potion is held up."""
+
+    def __init__(self, seed: int, variant: str = "", player: Any = None) -> None:
+        super().__init__(seed, variant, player)
+        self.bombs = 2
+        self.up = False
+
+
+def carried(game: Carrier) -> tuple[Tool, ...]:
+    """Return what the toy's player carries."""
+    return (
+        Tool("bomb", "Bomb", game.bombs, ready=game.bombs > 0, tip="Scores one"),
+        Tool("potion", "Potion", 1, held=game.up),
+    )
+
+
+def use(game: Carrier, key: str) -> str:
+    """Use a bomb, or hold the potion up."""
+    if key == "potion":
+        game.up = not game.up
+        return "Held"
+    game.bombs -= 1
+    game.start()
+    game._score(1)
+    return ""
+
+
+CARRYING: dict[str, Any] = {"make": Carrier, "tools": carried, "use_tool": use}
+"""Changes to the toy's spec: its player carries things."""
 
 
 @dataclass

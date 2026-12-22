@@ -63,6 +63,9 @@ def stylesheet(p: Palette, name: str) -> str:
     QPushButton[kind="primary"]:hover {{ background: {p.primary_hover}; }}
     QPushButton[kind="secondary"] {{ background: {p.primary_soft}; color: {p.primary}; }}
     QPushButton[kind="secondary"]:hover {{ background: {mix(p.primary_soft, p.primary, 0.12)}; }}
+    QPushButton[kind="secondary"]:disabled, QPushButton[kind="primary"]:disabled {{
+        background: {p.field}; color: {p.faint};
+    }}
     QPushButton[kind="choice"] {{
         background: {p.field}; color: {p.text}; border: 1px solid {p.border}; padding: 6px 14px;
     }}

@@ -22,6 +22,7 @@ from arcadeshell.host import GameHost
 from arcadeshell.qt.score_bar import ScoreBar
 from arcadeshell.qt.standings import StandingsDialog
 from arcadeshell.qt.style import set_kind
+from arcadeshell.qt.tool_row import ToolRow
 from arcadeshell.qt.view import GameView
 from arcadeshell.records import after_game, record_text, shows_after
 from arcadeshell.spec import GameSpec, shut_variants
@@ -72,6 +73,8 @@ class GamePage(QWidget):
         outer.addWidget(self.bar)
         self.view = GameView(host)
         outer.addWidget(self.view, 1)
+        self.tools = ToolRow(self.use_tool)
+        outer.addWidget(self.tools)
         self.controls = QLabel("")
         self.controls.setObjectName("faint")
         self.controls.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -86,9 +89,13 @@ class GamePage(QWidget):
         self.view.finished.connect(self._finished)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
-        """Go back on Esc (the game passes on keys it doesn't use)."""
+        """Go back on Esc, use a tool by its number (the game passes on keys it doesn't use)."""
+        number = event.key() - Qt.Key.Key_1  # (0: the first)
         if event.key() == Qt.Key.Key_Escape:
             self._leave()
+            event.accept()
+        elif 0 <= number < len(self.tools.buttons):
+            self.use_tool(list(self.tools.buttons)[number])
             event.accept()
         else:
             super().keyPressEvent(event)
@@ -104,7 +111,10 @@ class GamePage(QWidget):
         self.bar.set_captions(spec.counter, timed=spec.timed, status=status)
         self.bar.again.setText(spec.new_label)
         variant = spec.variant_or_first(self.host.variant(spec))
-        self.bar.set_variants(spec.variants, variant, self.pick, spec.modes)
+        self.bar.pickers.set_variants(
+            spec.variants, variant, self.pick, spec.modes,
+            groups=spec.groups, mode_label=spec.mode_label,
+        )  # fmt: skip
         self.view.load(spec, seed, variant, self.host.player(spec))
         self._show_shut()
         self.bar.map.setVisible(self.view.play is not None and self.view.play.has_map)
@@ -116,7 +126,7 @@ class GamePage(QWidget):
         if spec is None:
             return
         self.host.remember_variant(spec, variant)
-        self.bar.show_chosen(variant, modes=bool(spec.modes))
+        self.bar.pickers.show_chosen(variant, modes=bool(spec.modes))
         self.view.load(spec, variant=variant, player=self.host.player(spec))
         self._show_shut()
         self.read_records()
@@ -130,11 +140,22 @@ class GamePage(QWidget):
         self.read_records()
         self.view.setFocus()
 
+    def use_tool(self, key: str) -> None:
+        """Use what the player carries by its ``key`` (its button, or its number key)."""
+        if self.view.play is None:
+            return
+        said = self.view.play.use_tool(key)
+        if said:
+            self.host.say(said)
+        self.view.update()
+        self.show_play()
+
     def _show_shut(self) -> None:
         """Put a lock by each variant whose game won't open for the player as they are now."""
         spec = self.view.spec
         if spec is not None:
-            self.bar.show_shut(shut_variants(spec, self.host.player(spec), self.view.variant))
+            shut = shut_variants(spec, self.host.player(spec), self.view.variant)
+            self.bar.pickers.show_shut(shut)
 
     def opened(self) -> None:
         """Hand the keyboard to the game, now the page is in view."""
@@ -179,6 +200,7 @@ class GamePage(QWidget):
                 status=spec.status(game) if spec.status is not None else "",
                 mapping=play.mapping,
             )
+            self.tools.show_tools(play.tools())
 
     def _keep_prizes(self) -> None:
         """Hand the app each prize the game has earned since the last look (a new game: none)."""

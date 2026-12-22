@@ -14,7 +14,10 @@ if TYPE_CHECKING:
     from arcadeshell.flet.board import Board
     from arcadeshell.flet.host import FletHost
     from arcadeshell.flet.parts.stick import ThumbStick
+    from arcadeshell.flet.picklist import PickList
     from arcadeshell.flet.standings import StandingsPopup
+    from arcadeshell.flet.tool_row import ToolRow
+    from arcadeshell.groups import GroupPicks
     from arcadeshell.play import Play
     from arcadeshell.spec import GameSpec
     from recordkit.board import Board as Records
@@ -36,8 +39,11 @@ class GameState:
     status: ft.Text  # the game's own figure (shown only if its spec has one)
     pause_button: ft.OutlinedButton
     map_button: ft.OutlinedButton | None  # only a game with a map has it
-    variants: ft.SegmentedButton | ft.Dropdown | None  # only a game with variants has them
-    modes: ft.SegmentedButton | None  # only a game with modes has them
+    groups: PickList | None  # only a game with its variants in groups has them
+    group_picks: GroupPicks  # the variant last picked in each group
+    variants: ft.SegmentedButton | ft.Dropdown | PickList | None  # only a game with variants
+    modes: ft.SegmentedButton | PickList | None  # only a game with modes has them
+    tools: ToolRow  # what the player carries, a button each (hidden with none)
     strip_width: float
     thumb_sticks: list[ThumbStick]  # only a game with sticks has them
     _pinch: float  # the pinch's scale so far

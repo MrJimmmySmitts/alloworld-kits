@@ -12,6 +12,7 @@ A game may have variants (such as sizes) and modes (such as how many lives) as
 well, each picked on its own. The variant the screens pass on is the two joined
 (:func:`join_variant`): ``"vault.zen"``, or the variant alone for a mode keyed
 ``""``, so a game that gains modes keeps its records under its old keys.
+Variants of different kinds go in groups (:mod:`arcadeshell.groups`), picked first.
 """
 
 from __future__ import annotations
@@ -21,6 +22,8 @@ from dataclasses import dataclass, field
 from typing import Any, Generic, TypeVar
 
 from arcadekit.core import ArcadeGame, Control, Phase
+from arcadeshell.groups import VariantGroup
+from arcadeshell.tools import Tool
 from recordkit.ranking import Ranking
 from sketchkit.sketch import Sketch
 
@@ -125,6 +128,8 @@ class GameSpec(Generic[G]):
     waiting: Callable[[G], bool] = not_started  # when it shows
     variants: tuple[tuple[str, str], ...] = ()  # (key, name), such as difficulties
     modes: tuple[tuple[str, str], ...] = ()  # (key, name), the first the default (see above)
+    groups: tuple[VariantGroup, ...] = ()  # the variants by kind, each kind picked first
+    mode_label: str = ""  # what the modes' list is of, such as "Difficulty" ("": buttons)
     counter: str = "SCORE"  # the score bar's first figure
     shown: Callable[[G], int] = score_of  # what it shows
     status_caption: str = ""  # a figure of the game's own after the time, such as "LIVES"
@@ -137,6 +142,10 @@ class GameSpec(Generic[G]):
     says: Callable[[G], str] | None = None  # the game's own words in the banner ("": none)
     shut: Callable[[G], bool] | None = None  # a game that won't open (a lock by its variant)
     prizes: Callable[[G], int] = no_prizes  # the prizes the game has earned so far
+    # What the player carries, a button each under the play (None, or none now: no row),
+    # and using one by its key: it returns what to say ("": nothing).
+    tools: Callable[[G], tuple[Tool, ...]] | None = None
+    use_tool: Callable[[G, str], str] | None = None
     # ----- the desktop -----
     controls: str = ""  # how to play, such as "Arrow keys steer"
     keys: Mapping[str, Control] = field(default_factory=lambda: DEFAULT_KEYS)

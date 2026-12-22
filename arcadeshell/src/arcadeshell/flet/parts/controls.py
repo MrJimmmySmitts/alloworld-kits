@@ -138,10 +138,15 @@ class GameControls(GameState):
         return ft.GestureDetector(
             content=content,
             expand=expand,
-            on_pan_down=lambda _e: self.play.press(control),
+            on_pan_down=lambda _e: self._pressed(control, area=expand),
             on_pan_end=lambda _e: self.play.release(control),
             on_pan_cancel=lambda _e: self.play.release(control),
         )
+
+    def _pressed(self, control: Control, *, area: bool) -> None:
+        """Hold ``control``; on the play ``area`` itself, a touch on a paused game resumes it."""
+        if not (area and self.play.resume()):
+            self.play.press(control)
 
     def _button(self, button: TouchButton) -> ft.Control:
         colours = self.host.colours

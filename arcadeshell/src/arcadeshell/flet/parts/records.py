@@ -12,8 +12,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flet as ft
-
 from arcadeshell.flet.parts.state import GameState
 from arcadeshell.flet.standings import StandingsPopup
 from arcadeshell.records import after_game, record_text, shows_after
@@ -30,7 +28,10 @@ class GameRecords(GameState):
             """Start again (the screen itself)."""
 
         def show_shut(self) -> None:
-            """Put a lock by each size that won't open (the screen itself)."""
+            """Put a lock by each size that won't open (``pickers``)."""
+
+        def show_picked(self, variant: str) -> None:
+            """Show ``variant`` (and its mode) picked (``pickers``)."""
 
     def record_text(self) -> str:
         """Return the record to beat: the best score, or the fastest win (a dash before one)."""
@@ -39,13 +40,7 @@ class GameRecords(GameState):
     def pick(self, variant: str) -> None:
         """Start a new game at ``variant`` (with its mode, if any), and have it remembered."""
         self.host.remember_variant(self.spec, variant)
-        plain, mode = split_variant(variant) if self.spec.modes else (variant, "")
-        if isinstance(self.variants, ft.Dropdown):
-            self.variants.value = plain
-        elif self.variants is not None:
-            self.variants.selected = [plain]
-        if self.modes is not None:
-            self.modes.selected = [mode]
+        self.show_picked(variant)
         self.new_game(variant)
 
     def pick_variant(self, variant: str) -> None:
