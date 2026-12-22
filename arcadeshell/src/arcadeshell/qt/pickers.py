@@ -135,10 +135,11 @@ class Pickers(QWidget):
                 button.setChecked(key == variant)
                 button.clicked.connect(lambda _checked=False, key=key: self._choose(variant=key))
                 self.variant_buttons[key] = button
-        if len(self._modes) > 1 and self._mode_label:
-            self.mode_list = self._list(self._modes, mode, self._mode_label, self._choose_mode)
-        elif len(self._modes) > 1:
-            for key, name in self._modes:
+        modes = self._modes if self._picks.has_modes(variant) else ()
+        if len(modes) > 1 and self._mode_label:
+            self.mode_list = self._list(modes, mode, self._mode_label, self._choose_mode)
+        elif len(modes) > 1:
+            for key, name in modes:
                 button = self._choice(name, f"A new game, {name}", self._mode_group)
                 button.setChecked(key == mode)
                 button.clicked.connect(lambda _checked=False, key=key: self._choose(mode=key))

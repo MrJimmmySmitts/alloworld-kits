@@ -19,6 +19,7 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from arcadeshell.host import GameHost
+from arcadeshell.offer import Offer
 from arcadeshell.qt.score_bar import ScoreBar
 from arcadeshell.qt.standings import StandingsDialog
 from arcadeshell.qt.style import set_kind
@@ -89,10 +90,17 @@ class GamePage(QWidget):
         self.view.finished.connect(self._finished)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
-        """Go back on Esc, use a tool by its number (the game passes on keys it doesn't use)."""
+        """Go back on Esc; a number picks what's on offer, or uses a tool.
+
+        (The game passes on keys it doesn't use.)
+        """
         number = event.key() - Qt.Key.Key_1  # (0: the first)
         if event.key() == Qt.Key.Key_Escape:
             self._leave()
+            event.accept()
+        elif (offer := self._offer()) is not None and number >= 0:
+            if number < len(offer.choices):
+                self.view.choose(offer.choices[number].key)
             event.accept()
         elif 0 <= number < len(self.tools.buttons):
             self.use_tool(list(self.tools.buttons)[number])
@@ -150,6 +158,10 @@ class GamePage(QWidget):
         self.view.update()
         self.show_play()
 
+    def _offer(self) -> Offer | None:
+        """Return what the game on the page offers now, if anything."""
+        return self.view.play.offer() if self.view.play is not None else None
+
     def _show_shut(self) -> None:
         """Put a lock by each variant whose game won't open for the player as they are now."""
         spec = self.view.spec
@@ -195,7 +207,7 @@ class GamePage(QWidget):
             self.bar.show_play(
                 spec.shown(game),
                 self.record_text(),
-                game.seconds,
+                spec.time_of(game),
                 paused=self.view.paused,
                 status=spec.status(game) if spec.status is not None else "",
                 mapping=play.mapping,

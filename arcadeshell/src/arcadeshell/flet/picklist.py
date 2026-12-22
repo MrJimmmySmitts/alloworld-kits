@@ -22,7 +22,7 @@ class PickList:
     """What's picked of some (key, name) choices; ``pick`` is told the key of another."""
 
     def __init__(self, tip: str, colours: Palette, pick: Callable[[str], None]) -> None:
-        """Start empty, ``tip`` saying what's picked; :meth:`show` fills it."""
+        """Start empty and hidden, ``tip`` saying what's picked; :meth:`show` fills it."""
         self._pick = pick
         self.value = ""
         self.choices: Choices = ()
@@ -40,7 +40,9 @@ class PickList:
             border=ft.Border.all(1, colours.border),
             border_radius=12,
         )  # fmt: skip
-        self.control = ft.PopupMenuButton(content=face, items=[], tooltip=tip, expand=True)
+        self.control = ft.PopupMenuButton(
+            content=face, items=[], tooltip=tip, expand=True, visible=False
+        )
 
     def show(self, choices: Choices, value: str, shut: frozenset[str] = frozenset()) -> bool:
         """Show ``value`` picked of ``choices``, a lock by those in ``shut``; say if it changed.

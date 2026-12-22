@@ -36,7 +36,7 @@ class ToolRow(QWidget):
             button = self.buttons[tool.key]
             button.setText(f"{tool.name} · {tool.count}")
             button.setToolTip(f"{tool.tip} ({number})".lstrip())
-            button.setEnabled(tool.ready)
+            button.setEnabled(tool.ready or tool.held)  # (held stays lit; Play checks ready)
             kind = "primary" if tool.held else "secondary"
             if button.property("kind") != kind:
                 set_kind(button, kind=kind, size="small")

@@ -93,7 +93,8 @@ class GamePickers(GameState):
         elif self.variants is not None:
             self.variants.selected = [plain]
         if isinstance(self.modes, PickList):
-            if self.modes.show(self.spec.modes, mode):
+            modes = self.spec.modes if self.group_picks.has_modes(plain) else ()
+            if self.modes.show(modes, mode):
                 self.modes.update()
         elif self.modes is not None:
             self.modes.selected = [mode]

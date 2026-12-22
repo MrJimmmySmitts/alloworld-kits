@@ -45,6 +45,7 @@ from PySide6.QtWidgets import QSizePolicy, QWidget
 from arcadekit.core import ArcadeGame, Phase
 from arcadeshell.play import Play
 from arcadeshell.qt.keys import qt_key, qt_key_set, qt_keys
+from arcadeshell.qt.offer_panel import OfferPanel
 from arcadeshell.spec import AGAIN_KEYS, MAP_KEY, GameSpec
 from sketchkit.fit import Fit
 from sketchkit.qt.sketch import MARGIN, QtSketch
@@ -87,6 +88,7 @@ class GameView(QWidget):
         self._pause_menu: Callable[[], Flow] | None = None
         self._menu_done: Callable[[int], None] = lambda _status: None
         self.menu: FlowView | None = None  # the pause menu, while it's open
+        self.offer = OfferPanel(self.choose, self)
         self._keys: dict[Qt.Key, Any] = {}
         self._clock = QElapsedTimer()
         self._timer = QTimer(self)
@@ -140,6 +142,7 @@ class GameView(QWidget):
             self.unsetCursor()
         self._clock.restart()
         self._timer.start(FRAME_MS)
+        self._show_offer()
         self.update()
         self.changed.emit()
 
@@ -165,6 +168,7 @@ class GameView(QWidget):
         if self.play is None or on == self.play.paused:
             return
         self.play.set_paused(on)
+        self._show_offer()
         self._clock.restart()
         self.update()
         self.changed.emit()
@@ -179,9 +183,25 @@ class GameView(QWidget):
             if look is None or look != self._painted:
                 self.update()
             self.changed.emit()
+        self._show_offer()
         if self.play.just_over:
             self.update()
             self.finished.emit()
+
+    def choose(self, key: str) -> None:
+        """Pick ``key`` from what the game offers (its button, or its number)."""
+        if self.play is not None and self.play.choose(key):
+            self._show_offer()
+            self.update()
+            self.changed.emit()
+
+    def _show_offer(self) -> None:
+        """Show what the game offers over the play, or nothing."""
+        if self.play is not None and self.play.spec.offer is not None:
+            offer, ready = self.play.offer(), self.play.choosable
+            self.offer.show_offer(offer, self.host.colours, ready=ready)
+        else:
+            self.offer.show_offer(None, self.host.colours, ready=False)
 
     def note(self) -> str:
         """Return what's written over the game: how to start, paused, or over."""
@@ -276,8 +296,9 @@ class GameView(QWidget):
             self._menu_done(status)
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
-        """Keep the pause menu over the whole view."""
+        """Keep the pause menu, and what's on offer, over the whole view."""
         super().resizeEvent(event)
+        self.offer.setGeometry(self.rect())
         if self.menu is not None:
             self.menu.setGeometry(self.rect())
 

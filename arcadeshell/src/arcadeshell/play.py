@@ -22,6 +22,7 @@ from typing import Any
 
 from arcadekit.core import ArcadeGame, Control, Phase, Stepper, Stick
 from arcadekit.vector import Vec
+from arcadeshell.offer import WAIT, Offer
 from arcadeshell.spec import GameSpec
 from arcadeshell.tools import Tool
 from sketchkit.camera import CLICKABLE, TAPPABLE, Camera
@@ -118,6 +119,8 @@ class Play:
         self._stepper = Stepper()
         self._frames = 0
         self._counting = 0.0
+        self._offered: Offer | None = None  # the offer last seen, and how long it's shown
+        self._offered_for = 0.0
 
     # ----- the clock -----
 
@@ -126,6 +129,9 @@ class Play:
         self._count(seconds)
         if self.paused:
             return False
+        offer = self.offer()
+        self._offered_for = self._offered_for + seconds if offer == self._offered else 0.0
+        self._offered = offer
         steps = self._stepper.advance(seconds)
         for _ in range(steps):
             self.game.step()
@@ -165,11 +171,11 @@ class Play:
     # ----- what the player carries -----
 
     def tools(self) -> tuple[Tool, ...]:
-        """Return what the player carries now, none of it ready while the game's paused."""
+        """Return what the player carries now, none of it ready while it's paused or offering."""
         if self.spec.tools is None:
             return ()
         tools = self.spec.tools(self.game)
-        return tuple(replace(tool, ready=False) for tool in tools) if self.paused else tools
+        return tuple(replace(tool, ready=False) for tool in tools) if self._waits else tools
 
     def use_tool(self, key: str) -> str:
         """Use the tool ``key``, if it's carried and ready; return what to say of it."""
@@ -177,6 +183,35 @@ class Play:
         if not ready or self.spec.use_tool is None:
             return ""
         return self.spec.use_tool(self.game, key)
+
+    @property
+    def _waits(self) -> bool:
+        """Return whether play waits for the player: paused, or something's on offer."""
+        return self.paused or self.offer() is not None
+
+    # ----- what the game offers -----
+
+    def offer(self) -> Offer | None:
+        """Return what there is to pick now (``None``: nothing, or it's paused or over)."""
+        if self.spec.offer is None or self.paused or self.game.over:
+            return None
+        return self.spec.offer(self.game)
+
+    @property
+    def choosable(self) -> bool:
+        """Return whether the offer has shown long enough to pick from (:data:`WAIT`)."""
+        offer = self.offer()
+        return offer is not None and offer == self._offered and self._offered_for >= WAIT
+
+    def choose(self, key: str) -> bool:
+        """Pick ``key`` from what's on offer; return whether it was (not in its first moment)."""
+        offer = self.offer()
+        if offer is None or self.spec.choose is None or not self.choosable:
+            return False
+        if all(choice.key != key for choice in offer.choices):
+            return False
+        self.spec.choose(self.game, key)
+        return True
 
     @property
     def hidden(self) -> bool:
@@ -205,11 +240,11 @@ class Play:
         """Return what's written over the game: how to start, paused, over, or its own words."""
         if self.game.over:
             if not self.spec.over_banner:
-                return ""
+                return "" if self.spec.says is None else self.spec.says(self.game)
             return self.words.over_tap if self.touch and self.spec.restarts else self.words.over
         if self.paused:
             return self.words.paused
-        if self.mapping:
+        if self.mapping or self.offer() is not None:
             return ""
         if self.spec.says is not None and (words := self.spec.says(self.game)):
             return words  # (a lock that won't open, say: on screen, whatever the zoom)
@@ -223,9 +258,15 @@ class Play:
     # ----- where the game is -----
 
     def fit(self) -> Fit:
-        """Return how the game's units sit on the play area (zoomed and moved, if it zooms)."""
+        """Return how the game's units sit on the play area (zoomed and moved, if it zooms).
+
+        The camera opens in the middle of the first area it's told of, so it isn't told of
+        one until the screen knows its size (a phone draws a frame before it does).
+        """
         width, height = max(self.width, 1.0), max(self.height, 1.0)
         if self.camera is not None:
+            if self.width <= 0 or self.height <= 0:
+                return Fit(self.camera.scale, self.camera.left, self.camera.top)
             return self.camera.fit(width, height)
         return Fit.of(self.game.width, self.game.height, width, height, self.margin)
 

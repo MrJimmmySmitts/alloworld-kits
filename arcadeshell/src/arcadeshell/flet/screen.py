@@ -36,6 +36,7 @@ from arcadekit.core import Control
 from arcadeshell.flet.board import Board
 from arcadeshell.flet.help import help_button
 from arcadeshell.flet.host import FletHost
+from arcadeshell.flet.offer_panel import OfferPanel
 from arcadeshell.flet.parts.clock import GameClock
 from arcadeshell.flet.parts.controls import GameControls
 from arcadeshell.flet.parts.pickers import GamePickers
@@ -118,7 +119,9 @@ class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameContr
         name = f"{spec.icon} {spec.name}".strip()
         title = ft.Row(
             [ft.Text(name, size=20, weight=ft.FontWeight.W_700), *host.extras(spec)],
-            vertical_alignment=ft.CrossAxisAlignment.END,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            wrap=True,  # (a narrow phone keeps every button in reach)
+            run_spacing=0,
         )
         mapping = [self.map_button] if self.map_button is not None else []
         buttons = ft.Row(
@@ -134,6 +137,7 @@ class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameContr
         picking = self.make_pickers()
         top: list[ft.Control] = [title] if picking is None else [title, picking]
         self.tools = ToolRow(self.use_tool, lambda: self.host.colours)
+        self.offer = OfferPanel(self.choose, lambda: self.host.colours)
         self.strip_width = 0.0
         self.strip: ft.GestureDetector | None = self._strip() if spec.slides else None
         self.pad: ft.Column | None = self._pad() if spec.pad else None
@@ -144,8 +148,12 @@ class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameContr
         if spec.buttons:
             under.append(self.game_buttons)
         under.append(buttons)
+        area = self.touch
+        if spec.offer is not None:  # (over the play, filling it as the play does)
+            under_offer = ft.Container(self.touch, left=0, top=0, right=0, bottom=0)
+            area = ft.Stack([under_offer, self.offer.control], expand=True)
         self.control = ft.Column(
-            [*top, figures, self.touch, *under],
+            [*top, figures, area, *under],
             expand=True,
             spacing=8,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -165,6 +173,11 @@ class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameContr
         if said:
             self.host.say(said)
         self.redraw()
+
+    def choose(self, key: str) -> None:
+        """Pick ``key`` from what the game offers (its button, tapped)."""
+        if self.play.choose(key):
+            self.redraw()
 
     def toggle_map(self) -> None:
         """Show the map in place of the game, or the game again."""

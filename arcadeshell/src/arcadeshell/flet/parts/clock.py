@@ -97,7 +97,7 @@ class GameClock(GameState):
         figures = (
             (self.score, f"{self.spec.shown(game):,}"),
             (self.record, self.record_text()),
-            (self.time, clock_text(game.seconds)),
+            (self.time, clock_text(self.spec.time_of(game))),
             (self.fps, f"{play.fps:.0f} fps" if play.fps else ""),
             (self.status, self.spec.status(game) if self.spec.status is not None else ""),
         )
@@ -115,4 +115,6 @@ class GameClock(GameState):
             changed.append(self.map_button)
         if self.tools.show(play.tools()):
             changed.append(self.tools.control)
+        if self.offer.show(play.offer()):
+            changed.append(self.offer.control)
         return changed
