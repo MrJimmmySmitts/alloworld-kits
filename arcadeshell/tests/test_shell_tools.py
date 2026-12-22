@@ -312,6 +312,14 @@ class PhoneTests(unittest.TestCase):
         self.assertEqual(screen.modes.value, "zen")
         check(screen.control)
 
+    def test_a_list_with_nothing_to_pick_is_hidden_from_the_start(self) -> None:
+        from arcadeshell.flet.picklist import PickList
+
+        listed = PickList("Difficulty", App().colours, lambda _key: None)
+        self.assertFalse(listed.control.visible)
+        self.assertFalse(listed.show((), ""), "no mode, and a mode whose key is nothing")
+        self.assertFalse(listed.control.visible)
+
     def test_a_shut_variant_has_a_lock_in_its_groups_list(self) -> None:
         screen = self.screen(**GROUPED, shut=lambda game: game.variant.startswith("m"))
         self.assertEqual([item.icon for item in screen.variants.control.items],
