@@ -16,10 +16,10 @@ play.
 A game whose spec says how it looks (``look``) is painted again only when that
 changes (or it's moved or zoomed): a big puzzle isn't painted 60 times a second
 just because its clock runs. A game that zooms is dragged round with the mouse
-(a press that moves more than :data:`DRAG` pixels is a drag, not a click) and
-zoomed with the wheel. One with a map shows it in place of the game (``M``, or
-the page's Map button); a click there moves the view to that place, and Esc
-closes it.
+(a press that moves more than :data:`DRAG` pixels is a drag, not a click, so its
+clicks count as the button's let go) and zoomed with the wheel. One with a map
+shows it in place of the game (``M``, or the page's Map button); a click there
+moves the view to that place, and Esc closes it.
 """
 
 from __future__ import annotations
@@ -349,6 +349,9 @@ class GameView(QWidget):
         if self.play.spec.tap_flags:
             self._flagging_press(event, x, y)
             return
+        if self._drag_from is not None and event.button() == Qt.MouseButton.LeftButton:
+            self._pressed_at = (x, y)  # (it may be a drag: a click once it's let go)
+            return
         alt = event.button() == Qt.MouseButton.RightButton
         if self.play.click(x, y, alt=alt):
             self.update()
@@ -373,7 +376,7 @@ class GameView(QWidget):
         self._pressed_at = None
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Let go: of the control the main button holds, or, where taps flag, a click flags."""
+        """Let go: of the control the main button holds, or of a click that waited for it."""
         if self.play is None or event.button() != Qt.MouseButton.LeftButton:
             return
         dragged, self._dragging, self._drag_from = self._dragging, False, None
@@ -387,7 +390,7 @@ class GameView(QWidget):
             return
         at = self._pressed_at
         self._drop_press()
-        if self.play.click(*at, alt=True):
+        if self.play.click(*at, alt=self.play.spec.tap_flags):
             self.update()
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name

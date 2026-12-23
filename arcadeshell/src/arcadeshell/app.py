@@ -113,6 +113,9 @@ class App(Generic[H]):
     tour: Callable[[H], GameTour | None] | None = None
     """Returns the game's spotlight tour if it's to be taken now (``None``: it isn't): asked
     each time play starts, so the host keeps whether it's been seen."""
+    spec_for: Callable[[H], GameSpec[Any]] | None = None
+    """Returns the game as the player's settings have it, such as its controls: asked each
+    time play starts (``None``: it's always :attr:`spec`)."""
     desktop_extras: Callable[[H, Any], None] | None = None
     """Adds the game's own widgets beside the title, after the level: given its host and the
     Qt :class:`~arcadeshell.qt.app.GameWindow` (its ``page.extras``, ``say``), once."""
@@ -120,3 +123,7 @@ class App(Generic[H]):
     """Returns the game's own controls for beside the title, after the level: given its host
     and the phone's :class:`~arcadeshell.flet.app.PhoneHost` (its ``page``, ``say``, and
     ``screen``, the game screen while one's up), each time a game screen is made."""
+
+    def played(self, host: H) -> GameSpec[Any]:
+        """Return the game to put on the page for ``host`` now."""
+        return self.spec if self.spec_for is None else self.spec_for(host)

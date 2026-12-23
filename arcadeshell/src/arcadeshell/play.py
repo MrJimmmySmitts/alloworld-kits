@@ -365,9 +365,12 @@ class Play:
         self._point(x, y, alt=self.spec.tap_flags)
 
     def hold(self, x: float, y: float) -> None:
-        """Pass on a press and hold at the pixel (``x``, ``y``): the first button, if taps flag."""
-        if self.spec.tap_flags and not self.mapping:
-            self._point(x, y, alt=False)
+        """Pass on a press and hold at the pixel (``x``, ``y``): the button a tap isn't.
+
+        That's the first if taps flag, or the second if holds do (neither: nothing).
+        """
+        if (self.spec.tap_flags or self.spec.hold_flags) and not self.mapping:
+            self._point(x, y, alt=not self.spec.tap_flags)
 
     def _point(self, x: float, y: float, *, alt: bool) -> None:
         if self.paused or not self.spec.taps:

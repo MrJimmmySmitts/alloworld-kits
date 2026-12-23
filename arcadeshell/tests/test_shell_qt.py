@@ -277,11 +277,11 @@ class QtTests(unittest.TestCase):
             self.view.tick(0.1)
             self.assertEqual(update.call_count, 1)
 
-    def zoomed(self) -> None:
+    def zoomed(self, *, tap_flags: bool = True) -> None:
         def overview(sketch: Any, game: Any, seen: tuple[float, float, float, float]) -> None:
             sketch.box(*seen, line="#000000")
 
-        self.looking(zooms=True, overview=overview, tap_flags=True, make=BigToy)
+        self.looking(zooms=True, overview=overview, tap_flags=tap_flags, make=BigToy)
         view = self.view
         view.play.zoom(8.0, 0, 0)  # type: ignore[union-attr]
         view.repaint()
@@ -303,6 +303,18 @@ class QtTests(unittest.TestCase):
                             Qt.ScrollPhase.NoScrollPhase, False)  # fmt: skip
         self.app.sendEvent(self.view, wheel)
         self.assertLess(play.camera.scale, scale, "scrolled down: zoomed out")
+
+    def test_without_flagging_taps_a_click_counts_once_let_go_and_a_drag_never(self) -> None:
+        self.zoomed(tap_flags=False)
+        middle, left = self.view.rect().center(), Qt.MouseButton.LeftButton
+        QTest.mousePress(self.view, left, pos=middle)
+        self.assertEqual(self.alts(), [], "it may be a drag")
+        QTest.mouseMove(self.view, middle + QPoint(0, -40))
+        QTest.mouseRelease(self.view, left, pos=middle + QPoint(0, -40))
+        self.assertEqual(self.alts(), [], "it was one")
+        QTest.mouseClick(self.view, left, pos=middle)
+        QTest.mouseClick(self.view, Qt.MouseButton.RightButton, pos=middle)
+        self.assertEqual(self.alts(), [False, True])
 
     def test_a_click_that_slips_a_little_is_still_a_click(self) -> None:
         self.zoomed()

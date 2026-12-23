@@ -43,7 +43,8 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   `extras` for an app's own buttons). Widgets are named for an app's stylesheet
   (see the package's docstring). Where a spec's `tap_flags` makes a tap flag on the
   phone, the mouse works as a finger: a click (either button) flags, and a click held
-  for half a second is the press and hold. A double click, like Enter, plays again once
+  for half a second is the press and hold. Without it the buttons are the mouse's own, and
+  `hold_flags` makes a press and hold on the phone the second. A double click, like Enter, plays again once
   a game is over. A game that `zooms` is dragged round and zoomed with the wheel, and
   opens close enough to click. With a `look`, the view repaints only when it changes,
   so a puzzle waiting for a move costs nothing while its clock runs. More than five

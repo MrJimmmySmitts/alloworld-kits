@@ -117,6 +117,21 @@ class WindowTests(unittest.TestCase):
         self.assertEqual((self.window.width(), self.window.height()), (900, 630), "9/10 each way")
         self.assertEqual(self.window.frameGeometry().center(), QRect(100, 50, 1000, 700).center())
 
+    def test_the_game_is_as_the_players_settings_have_it_each_time_play_starts(self) -> None:
+        from arcadeshell.flet.app import Phone
+
+        flagging = replace(TOY_APP.spec, tap_flags=True)
+        chosen = {"spec": flagging}
+        app = replace(TOY_APP, spec_for=lambda _keeper: chosen["spec"])
+        self.window.app = app
+        for spec in (flagging, TOY_APP.spec):
+            chosen["spec"] = spec
+            self.window.play()
+            self.assertIs(self.page.view.spec, spec)
+            page = mock.Mock()
+            page.platform_brightness = ft.Brightness.DARK
+            self.assertIs(Phone(page, app, Path("toy.json")).play().spec, spec)
+
     def test_a_long_help_line_wraps_rather_than_widening_the_window(self) -> None:
         self.page.controls.setText("walk and spit and swing " * 40)
         self.qt.processEvents()
