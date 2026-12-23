@@ -137,7 +137,7 @@ class Phone:
         """Put a new game on the screen and start it."""
         self._stop()
         self.menu = None
-        self.screen = GameScreen(self.host, self.app.spec, self.seed)
+        self.screen = GameScreen(self.host, self.app.played(self.host.host), self.seed)
         self.host.screen = self.screen
         self.seed = None  # (the seed is the first game's)
         self._show(self.screen.control)

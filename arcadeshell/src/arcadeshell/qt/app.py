@@ -162,7 +162,7 @@ class GameWindow(QMainWindow):
         if self.menu is not None:
             self.menu.stop()
         self.stack.setCurrentWidget(self.inside)
-        self.page.play(self.app.spec, self.seed)
+        self.page.play(self.app.played(self.host), self.seed)
         self.seed = None  # (the seed is the first game's)
         self.page.opened()
         QTimer.singleShot(0, self, self._offer_tour)  # (once the page is laid out)

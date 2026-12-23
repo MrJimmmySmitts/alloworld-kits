@@ -182,6 +182,7 @@ class GameSpec(Generic[G]):
     halves: bool = False  # a finger on the play area's left or right half holds left or right
     buttons: tuple[TouchButton, ...] = ()  # under the play area
     tap_flags: bool = False  # a tap is the second button (a flag); a press and hold, the first
+    hold_flags: bool = False  # a press and hold is the second button; a tap stays the first
     # Bigger than the screen: drag to move round it, pinch (or the mouse's wheel) to zoom.
     zooms: bool = False
     # How far a zooming game draws past its edge all round (a rim), in its units: kept on
