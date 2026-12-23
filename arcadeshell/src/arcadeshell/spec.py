@@ -160,6 +160,7 @@ class GameSpec(Generic[G]):
     choose: Callable[[G, str], None] | None = None
     # ----- the desktop -----
     controls: str = ""  # how to play, such as "Arrow keys steer"
+    # Keys by name; "Right click" and "Middle click" are the mouse's, held as a key is.
     keys: Mapping[str, Control] = field(default_factory=lambda: DEFAULT_KEYS)
     # The keys as they are now, asked at each key (the player's bindings); None: ``keys``.
     live_keys: Callable[[], Mapping[str, Control]] | None = None

@@ -20,7 +20,10 @@ except ImportError:  # the Qt back end is optional
 from menukit.flow import Flow
 from menukit.loading import Line, Loading
 from menukit.menu import Item, Menu
+from menukit.options import OptionsScreen
 from menukit.screen import Quit, Screen, Swap
+from settingskit.options import KeyBind
+from settingskit.sheet import Sheet
 
 sys.path.insert(0, str(Path(__file__).parent))
 from menu_sketches import THEME
@@ -53,6 +56,21 @@ class ViewTests(unittest.TestCase):
         view.flow.apply(Swap(menu()))
         image = view.grab().toImage()
         self.assertEqual(image.pixelColor(2, 2), QColor(THEME.bg))
+
+    def test_a_listening_binding_takes_the_mouse_s_other_buttons(self) -> None:
+        from menukit.qt.view import FlowView
+
+        sheet = Sheet("keys", (KeyBind("use", "Use", "E"),))
+        screen = OptionsScreen("Controls", sheet.defaults())
+        view = FlowView(Flow(screen), THEME)
+        right = self.mouse(
+            QMouseEvent.Type.MouseButtonPress, QPointF(5, 5), Qt.MouseButton.RightButton
+        )
+        view.mousePressEvent(right)
+        self.assertEqual(screen.settings["use"], "E", "not listening")
+        screen.key("Enter")
+        view.mousePressEvent(right)
+        self.assertEqual((screen.settings["use"], screen.listening), ("Right click", None))
 
     def test_the_clock_keys_and_clicks_reach_the_flow(self) -> None:
         from menukit.qt.view import FlowView
