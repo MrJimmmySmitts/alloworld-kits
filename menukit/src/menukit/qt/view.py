@@ -4,7 +4,8 @@
 :class:`~sketchkit.qt.sketch.QtSketch`, its stage fitted to the widget, over the screen's
 backdrop from edge to edge. Its clock ticks the flow about 60 times a second, by the real
 time gone. Keys go to the flow by their names (:func:`key_name`); the pointer and left
-clicks by where they are on the stage. Once a screen quits, ``finished`` hears the status.
+clicks by where they are on the stage (while a key binding listens, the other buttons
+are keys to bind). Once a screen quits, ``finished`` hears the status.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent
 from PySide6.QtWidgets import QWidget
 
 from menukit.flow import Flow
+from menukit.options import OptionsScreen
 from sketchkit.fit import Fit
 from sketchkit.palette import Palette
 from sketchkit.qt.sketch import QtSketch
@@ -25,6 +27,12 @@ TICK_MS = 16
 LONGEST_TICK = 0.25
 """The most time one tick may count, in seconds (after a stall, the flow doesn't leap)."""
 NAMES = {Qt.Key.Key_Return: "Enter", Qt.Key.Key_Enter: "Enter", Qt.Key.Key_Backtab: "Up"}
+
+MOUSE_NAMES = {
+    Qt.MouseButton.RightButton: "Right click",
+    Qt.MouseButton.MiddleButton: "Middle click",
+}
+"""The mouse's other buttons, as a key binding names them (as arcadeshell's keys do)."""
 
 
 def key_name(key: int) -> str:
@@ -128,7 +136,13 @@ class FlowView(QWidget):
         self.update()
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Hand a left click to the flow."""
+        """Hand a left click to the flow; another button, to a key binding listening for one."""
+        screen = self.flow.screen
+        name = MOUSE_NAMES.get(event.button())
+        if name and isinstance(screen, OptionsScreen) and screen.listening is not None:
+            self.flow.key(name)
+            self._after()
+            return
         if event.button() != Qt.MouseButton.LeftButton:
             return
         spot = event.position()

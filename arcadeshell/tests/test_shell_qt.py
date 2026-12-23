@@ -219,6 +219,37 @@ class QtTests(unittest.TestCase):
         QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=middle)
         self.assertFalse(game.held(Control.ACTION))
 
+    def test_the_keys_may_name_the_mouse_s_other_buttons_held_as_keys_are(self) -> None:
+        keys = {"Right click": Control.BOOST, "Space": Control.ALT}
+        for named in (spec(keys=keys), spec(live_keys=lambda: keys)):
+            self.page.play(named, seed=3)
+            self.app.processEvents()
+            view = self.page.view
+            game = view.game
+            assert game is not None
+            middle = view.rect().center()
+            QTest.mousePress(view, Qt.MouseButton.RightButton, pos=middle)
+            self.assertTrue(game.held(Control.BOOST))
+            self.assertIsNotNone(game.pointer, "aimed where it was pressed")
+            self.assertEqual(self.alts(), [], "held, not clicked")
+            QTest.mouseRelease(view, Qt.MouseButton.RightButton, pos=middle)
+            self.assertFalse(game.held(Control.BOOST))
+            QTest.mouseClick(view, Qt.MouseButton.MiddleButton, pos=middle)
+            self.assertEqual(len(self.alts()), 1, "one they don't name still clicks")
+
+    def test_a_button_bound_anew_while_held_lets_go_of_what_it_held(self) -> None:
+        keys = {"Right click": Control.BOOST}
+        self.page.play(spec(live_keys=lambda: keys), seed=3)
+        self.app.processEvents()
+        view = self.page.view
+        game = view.game
+        assert game is not None
+        middle = view.rect().center()
+        QTest.mousePress(view, Qt.MouseButton.RightButton, pos=middle)
+        keys["Right click"] = Control.DASH
+        QTest.mouseRelease(view, Qt.MouseButton.RightButton, pos=middle)
+        self.assertFalse(game.held(Control.BOOST))
+
     def flagging(self) -> None:
         self.page.play(spec(tap_flags=True), seed=3)
         self.app.processEvents()

@@ -42,9 +42,9 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from arcadekit.core import ArcadeGame, Phase
+from arcadekit.core import ArcadeGame, Control, Phase
 from arcadeshell.play import Play
-from arcadeshell.qt.keys import qt_key, qt_key_set, qt_keys
+from arcadeshell.qt.keys import MOUSE_NAMES, qt_key, qt_key_set, qt_keys
 from arcadeshell.qt.offer_panel import OfferPanel
 from arcadeshell.spec import AGAIN_KEYS, MAP_KEY, GameSpec
 from sketchkit.fit import Fit
@@ -90,6 +90,7 @@ class GameView(QWidget):
         self.menu: FlowView | None = None  # the pause menu, while it's open
         self.offer = OfferPanel(self.choose, self)
         self._keys: dict[Qt.Key, Any] = {}
+        self._mouse_held: dict[Qt.MouseButton, Control] = {}  # by the button holding each
         self._clock = QElapsedTimer()
         self._timer = QTimer(self)
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
@@ -135,6 +136,7 @@ class GameView(QWidget):
         self.play = Play(spec, seed, variant, player, margin=MARGIN)
         self._sized()
         self._keys = qt_keys(spec.keys)
+        self._mouse_held.clear()
         self.setMouseTracking(spec.follows_mouse)
         if spec.hides_cursor:
             self.setCursor(Qt.CursorShape.BlankCursor)
@@ -321,6 +323,13 @@ class GameView(QWidget):
                 continue
         return keys
 
+    def _mouse_control(self, button: Qt.MouseButton) -> Control | None:
+        """Return what the spec's keys have ``button`` hold, if it's one they name."""
+        assert self.play is not None
+        spec = self.play.spec
+        keys = spec.keys if spec.live_keys is None else spec.live_keys()
+        return keys.get(MOUSE_NAMES.get(button, ""))
+
     def keyReleaseEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
         """Let a mapped key go."""
         if self.play is None or event.isAutoRepeat():
@@ -344,6 +353,13 @@ class GameView(QWidget):
         if held is not None and event.button() == Qt.MouseButton.LeftButton:
             self.play.aim(x, y)  # (aimed where it's pressed, then held)
             self.play.press(held)
+            self.update()
+            return
+        control = self._mouse_control(event.button())
+        if control is not None:
+            self.play.aim(x, y)
+            self._mouse_held[event.button()] = control
+            self.play.press(control)
             self.update()
             return
         if self.play.spec.tap_flags:
@@ -376,8 +392,14 @@ class GameView(QWidget):
         self._pressed_at = None
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Let go: of the control the main button holds, or of a click that waited for it."""
-        if self.play is None or event.button() != Qt.MouseButton.LeftButton:
+        """Let go: of the control the button holds, or of a click that waited for it."""
+        if self.play is None:
+            return
+        bound = self._mouse_held.pop(event.button(), None)
+        if bound is not None:  # (as it was when it was pressed)
+            self.play.release(bound)
+            return
+        if event.button() != Qt.MouseButton.LeftButton:
             return
         dragged, self._dragging, self._drag_from = self._dragging, False, None
         if dragged:
