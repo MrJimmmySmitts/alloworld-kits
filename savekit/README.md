@@ -7,10 +7,10 @@ A small app's save on the device, kept safe. No dependencies.
   the phone's app storage (Flet's `FLET_APP_STORAGE_DATA`); then `%APPDATA%/<windows>` on
   Windows, or `$XDG_DATA_HOME/<other>` (`~/.local/share/<other>`) elsewhere.
 - `jsonfile.write(path, data)` writes JSON whole, through a temporary file, so a crash
-  can't leave half of one; `jsonfile.read(path, most_bytes)` refuses a file too big or not
-  JSON; `jsonfile.load(path, parse, fresh, most_bytes)` reads and parses a save, and if it's
-  damaged, puts it aside as `<name>.damaged` (never deleted) and returns a fresh one with
-  why.
+  can't leave half of one; `jsonfile.read(path, most_bytes)` refuses a file too big, not
+  JSON, nested too deeply or with too long a number; `jsonfile.load(path, parse, fresh,
+  most_bytes)` reads and parses a save, and if it's damaged, puts it aside as
+  `<name>.damaged` (never deleted) and returns a fresh one with why.
 - `check`: whole numbers in range, short text, a choice from a list, short tables and
   lists. A wrong value raises `DamagedError`, saying what's wrong.
 

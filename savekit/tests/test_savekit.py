@@ -41,13 +41,13 @@ class FileTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "deep" / "save.json"
 
-    def load(self) -> tuple[dict[str, int], str]:
+    def load(self, most_bytes: int = 200) -> tuple[dict[str, int], str]:
         def parse(data: object) -> dict[str, int]:
             if not isinstance(data, dict):
                 raise DamagedError("not a save")
             return check.counts(data, "best", 4, 100)
 
-        return jsonfile.load(self.path, parse, dict, most_bytes=200)
+        return jsonfile.load(self.path, parse, dict, most_bytes)
 
     def test_no_file_is_a_fresh_save(self) -> None:
         self.assertIsNone(jsonfile.read(self.path, 10))
@@ -72,14 +72,28 @@ class FileTests(unittest.TestCase):
         }
         for name, content in cases.items():
             with self.subTest(name):
-                self.path.parent.mkdir(parents=True, exist_ok=True)
-                self.path.write_bytes(content)
-                save, why = self.load()
-                self.assertEqual(save, {})
-                self.assertTrue(why)
-                self.assertFalse(self.path.exists())
-                aside = self.path.with_name("save.json.damaged")
-                self.assertEqual(aside.read_bytes(), content, "kept, not deleted")
+                self.assert_put_aside(content)
+
+    def test_json_python_cant_take_in_is_put_aside(self) -> None:
+        deep = 200_000
+        cases: dict[str, bytes] = {
+            "lists nested too deeply": b"[" * deep + b"]" * deep,
+            "tables nested too deeply": b'{"a":' * deep + b"1" + b"}" * deep,
+            "too long a number": b'{"best": {"a": ' + b"9" * 5000 + b"}}",
+        }
+        for name, content in cases.items():
+            with self.subTest(name):
+                self.assert_put_aside(content, most_bytes=len(content))
+
+    def assert_put_aside(self, content: bytes, most_bytes: int = 200) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_bytes(content)
+        save, why = self.load(most_bytes)
+        self.assertEqual(save, {})
+        self.assertTrue(why)
+        self.assertFalse(self.path.exists())
+        aside = self.path.with_name("save.json.damaged")
+        self.assertEqual(aside.read_bytes(), content, "kept, not deleted")
 
 
 class CheckTests(unittest.TestCase):
