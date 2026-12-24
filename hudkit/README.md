@@ -1,16 +1,24 @@
 # hudkit
 
-A game's HUD as a thing of its own, apart from the world it's drawn over. No toolkit: it
-draws on any `sketchkit` sketch, so it works with Qt and Flet.
+What's on a game's screen, apart from the world it's drawn over. No toolkit: it
+draws on any `sketchkit` sketch, so it works with Qt and Flet. Needs `arcadekit` (for `Element`, the root of everything in a game)
+and `sketchkit`.
+
+Everything on the screen is a piece, as on a web page, and a page is a piece that holds pieces:
+
+- `hudkit.pieces`: a `Piece(key, place, draw, shown)`, made from a function or a class of its
+  own, which can answer a press (`press`) or let the pointer through (`takes`). A `Page` draws
+  the pieces that show, each in its box, and hands a press to the one it landed on: what's seen
+  and what can be pressed are the same.
 
 A game's screen has a fixed size, in units of its own, and two layers that know nothing of
 each other:
 
 - `hudkit.place`: `Screen(width, height)`, and `Place(anchor, width, height, across, down)`,
   held to a corner, an edge or the middle, so a screen of another size moves it.
-  `screen.put(place)` is its `Box`.
-- `hudkit.hud`: `Hud` of `Piece(key, place, draw, shown)`s: draws those that show, each in
-  its box, and says which one the pointer is on (`at`).
+  `screen.put(place)` is its `Box`; `Place.fixed(box)` is always there.
+- `hudkit.hud`: `Hud`, the page over the play: it draws its pieces on a `Screen` and says which
+  one the pointer is on (`at`).
 - `hudkit.view`: `View(port, corner, scale)`, the part of the world on the screen.
   `view.through(sketch)` is a sketch in the world's units; `view.to_world(point)` is where
   in the world the pointer is.

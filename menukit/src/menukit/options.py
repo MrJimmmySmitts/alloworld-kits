@@ -17,8 +17,10 @@ drawn comes from it).
 
 from __future__ import annotations
 
-from menukit.menu import BUTTON_HEIGHT, BUTTON_WIDTH, Item
-from menukit.screen import CHOOSE, DOWN, LEAVE, LEFT, RIGHT, UP, Back, Box, Move, Screen, Stage
+from hudkit.pieces import Page
+from menukit.menu import BUTTON_HEIGHT, BUTTON_WIDTH, Button, Item
+from menukit.pieces import Control, Controls, Heading
+from menukit.screen import CHOOSE, DOWN, LEAVE, LEFT, RIGHT, UP, Back, Box, Move, Stage
 from settingskit.options import KeyBind
 from settingskit.sheet import Settings
 from sketchkit.sketch import Point, Sketch
@@ -28,10 +30,40 @@ ROW_HEIGHT = 72.0
 ROW_GAP = 14.0
 BUTTON_GAP = 18.0
 ROWS_FROM = 0.32  # of the stage's height down: where the rows start
+VALUE_FROM = 0.5  # of a row's width across: where its value starts
+VALUE_MIDDLE = 0.74
 BOTTOM = 0.03  # of the stage's height, kept clear under the last button
 
 
-class OptionsScreen(Screen):
+class Row(Control["OptionsScreen"]):
+    """A setting as a piece: its label, and its value to step or bind."""
+
+    def __init__(self, setting: str, index: int, box: Box) -> None:
+        """Make the row of the setting called ``setting``."""
+        super().__init__(f"row {setting}", index, box)
+        self.setting = setting
+
+    def draw(self, sketch: Sketch, box: Box, game: OptionsScreen) -> None:
+        """Draw it in its screen's look."""
+        key = self.setting
+        if game.binds(key):
+            value = "Press a key…" if key == game.listening else f"[  {game.shown(key)}  ]"
+        else:
+            value = f"‹  {game.shown(key)}  ›"
+        label = game.settings.sheet.option(key).label
+        game.styled.row(sketch, box, label, value, focused=self.index == game.focus)
+
+    def press(self, at: Point, box: Box, game: OptionsScreen) -> Move | None:
+        """Listen for a key to bind, or step the value: back on its left half, on on its right."""
+        if game.binds(self.setting):
+            game.listening = self.setting
+            return None
+        if at.x < box.x + box.width * VALUE_FROM:
+            return None
+        return game.step(self.setting, -1 if at.x < box.x + box.width * VALUE_MIDDLE else 1)
+
+
+class OptionsScreen(Controls):
     """``title`` over the rows of ``settings``, then the ``extra`` buttons and Back."""
 
     def __init__(
@@ -85,22 +117,16 @@ class OptionsScreen(Screen):
             y += BUTTON_HEIGHT + BUTTON_GAP
         return boxes
 
-    def draw(self, sketch: Sketch, stage: Stage) -> None:
-        """Draw the title, each setting's row and the buttons."""
-        styled = self.styled
-        styled.heading(sketch, stage, self.title, self.subtitle, stage.height * 0.14)
+    def layout(self, stage: Stage) -> Page[OptionsScreen]:
+        """Return the title, each setting's row and the buttons."""
         boxes = self.boxes(stage)
-        for index, key in enumerate(self.keys):
-            label = self.settings.sheet.option(key).label
-            if self._binds(key):
-                value = "Press a key…" if key == self.listening else f"[  {self.shown(key)}  ]"
-            else:
-                value = f"‹  {self.shown(key)}  ›"
-            styled.row(sketch, boxes[index], label, value, focused=index == self.focus)
-        for offset, item in enumerate(self.buttons):
-            index = len(self.keys) + offset
-            styled.button(sketch, boxes[index], item.label, focused=index == self.focus,
-                          enabled=item.enabled)  # fmt: skip
+        rows = len(self.keys)
+        return Page((
+            Heading(self.title, self.subtitle, stage.height * 0.14, stage),
+            *(Row(key, index, boxes[index]) for index, key in enumerate(self.keys)),
+            *(Button(item, index, boxes[index], stays=True)
+              for index, item in enumerate(self.buttons, rows)),
+        ))  # fmt: skip
 
     def step(self, key: str, by: int) -> Move | None:
         """Step the setting ``key`` by ``by`` (-1 back, 1 on); every change comes here.
@@ -119,12 +145,13 @@ class OptionsScreen(Screen):
         settings = self.settings
         old = settings[key]
         for other in self.keys:
-            if other != key and self._binds(other) and settings[other] == name:
+            if other != key and self.binds(other) and settings[other] == name:
                 settings.set(other, old)
         settings.set(key, name)
         return None
 
-    def _binds(self, key: str) -> bool:
+    def binds(self, key: str) -> bool:
+        """Return whether the setting ``key`` is a key to bind."""
         return isinstance(self.settings.sheet.option(key), KeyBind)
 
     def key(self, name: str) -> Move | None:
@@ -150,47 +177,19 @@ class OptionsScreen(Screen):
         elif name in RIGHT and on_row:
             return self.step(self.keys[self.focus], 1)
         elif name in CHOOSE:
-            if on_row and self._binds(self.keys[self.focus]):
+            if on_row and self.binds(self.keys[self.focus]):
                 self.listening = self.keys[self.focus]
                 return None
             if on_row:
                 return self.step(self.keys[self.focus], 1)
-            return self._press(self.focus)
+            item = self.buttons[self.focus - len(self.keys)]
+            return item.act() if item.enabled else None
         elif name in LEAVE:
             return Back()
         return None
 
-    def _press(self, index: int) -> Move | None:
-        item = self.buttons[index - len(self.keys)]
-        return item.act() if item.enabled else None
-
-    def _over(self, at: Point, stage: Stage) -> tuple[int, Box] | None:
-        for index, box in enumerate(self.boxes(stage)):
-            if box.holds(at):
-                return index, box
-        return None
-
-    def point(self, at: Point, stage: Stage) -> None:
-        """Focus the row or button the pointer is over."""
-        over = self._over(at, stage)
-        if over is not None:
-            self.focus = over[0]
-
     def press(self, at: Point, stage: Stage) -> Move | None:
-        """Step a setting clicked on its value, or press a button clicked."""
-        over = self._over(at, stage)
-        if over is None:
-            return None
-        index, box = over
-        self.focus = index
-        self.listening = None
-        if index >= len(self.keys):
-            return self._press(index)
-        if self._binds(self.keys[index]):
-            self.listening = self.keys[index]
-            return None
-        value_from = box.x + box.width * 0.5
-        if at.x >= value_from:
-            by = -1 if at.x < box.x + box.width * 0.74 else 1
-            return self.step(self.keys[index], by)
-        return None
+        """Press the row or button clicked; a binding listening leaves off."""
+        if self.control_at(at, stage) is not None:
+            self.listening = None
+        return super().press(at, stage)

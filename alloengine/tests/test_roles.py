@@ -10,8 +10,8 @@ from alloengine.play import Vec, open_world
 
 
 class RoleTests(unittest.TestCase):
-    def test_every_role_of_the_world_is_an_element(self) -> None:
-        for role in (roles.Entity, roles.Behaviour, roles.Action, roles.Effect):
+    def test_every_role_is_an_element(self) -> None:
+        for role in (roles.Entity, roles.Behaviour, roles.Action, roles.Effect, roles.Piece):
             self.assertTrue(issubclass(role, roles.Element))
 
     def test_a_behaviour_steers_an_entity_where_there_are_no_walls(self) -> None:

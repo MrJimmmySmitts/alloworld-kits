@@ -1,4 +1,7 @@
-"""hudkit: a game's HUD, a thing of its own, apart from the world it's drawn over (no toolkit).
+"""hudkit: what's on a game's screen, apart from the world it's drawn over (no toolkit).
+
+Everything on it is a :class:`~hudkit.pieces.Piece`, and a :class:`~hudkit.pieces.Page` is a
+piece that holds pieces (:mod:`hudkit.pieces`): a HUD, and menukit's menus and settings.
 
 A game's screen is a :class:`~hudkit.place.Screen` of a fixed size, in units of its own.
 On it are two layers, neither knowing where the other is:

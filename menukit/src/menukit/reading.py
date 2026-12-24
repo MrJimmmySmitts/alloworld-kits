@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from hudkit.pieces import Page
 from menukit import look
-from menukit.menu import BUTTON_HEIGHT, BUTTON_WIDTH, GAP
-from menukit.screen import CHOOSE, LEAVE, Back, Box, Move, Screen, Stage
-from sketchkit.sketch import Point, Sketch
+from menukit.menu import BUTTON_HEIGHT, BUTTON_WIDTH, GAP, Button, Item
+from menukit.pieces import Controls, Heading, Words
+from menukit.screen import CHOOSE, LEAVE, Back, Box, Move, Stage
 
 LINE = 30.0
 """A line's height, in the stage's units, when there's room for it."""
@@ -22,7 +23,7 @@ HEADING = 0.2
 """How far down the heading is, as a share of the stage's height."""
 
 
-class Reading(Screen):
+class Reading(Controls):
     """``title`` over ``lines`` of words, then a Back button."""
 
     def __init__(
@@ -60,21 +61,16 @@ class Reading(Screen):
         wide = min(look.fitted(line, LINE, stage.width * 0.9) for line in self.lines)
         return min(LINE, tall, wide)
 
-    def draw(self, sketch: Sketch, stage: Stage) -> None:
-        """Draw the heading, the lines and Back."""
-        self.styled.heading(sketch, stage, self.title, self.subtitle, stage.height * HEADING)
-        size = self.line_size(stage)
-        points = sketch.points(size)
-        top = self.top(stage)
-        for index, line in enumerate(self.lines):
-            y = top + index * size * LEADING
-            sketch.text(stage.middle, y, line, colour=sketch.colours.text, points=points)
-        self.styled.button(sketch, self.button(stage), self.back_label, focused=True)
+    def layout(self, stage: Stage) -> Page[Controls]:
+        """Return the heading, the lines and Back."""
+        size, top = self.line_size(stage), self.top(stage)
+        return Page((
+            Heading(self.title, self.subtitle, stage.height * HEADING, stage),
+            *(Words(f"line {index}", line, top + index * size * LEADING, stage, size=size)
+              for index, line in enumerate(self.lines)),
+            Button(Item(self.back_label, Back), 0, self.button(stage)),
+        ))  # fmt: skip
 
     def key(self, name: str) -> Move | None:
         """Go back on Enter, Space or Escape."""
         return Back() if name in CHOOSE | LEAVE else None
-
-    def press(self, at: Point, stage: Stage) -> Move | None:
-        """Go back if Back is clicked (a click elsewhere does nothing)."""
-        return Back() if self.button(stage).holds(at) else None

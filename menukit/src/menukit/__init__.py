@@ -3,6 +3,8 @@
 * :mod:`menukit.screen`: a :class:`~menukit.screen.Screen` and the moves it makes
   (:class:`~menukit.screen.Push`, :class:`~menukit.screen.Swap`,
   :class:`~menukit.screen.Reset`, :class:`~menukit.screen.Back`, :class:`~menukit.screen.Quit`).
+* :mod:`menukit.pieces`: what the screens are made of, as pieces of a hudkit page: words, and
+  the controls a player presses.
 * :mod:`menukit.flow`: the :class:`~menukit.flow.Flow` of screens, one over another, and the
   game's safety net: every call into a screen guarded, its input kept sane.
 * :mod:`menukit.faults`: a failure nobody planned (:class:`~menukit.faults.Fault`), and the
