@@ -1,0 +1,134 @@
+# AlloEngine
+
+AlloWorld's 2D game engine: the kits brought together by the roles a game's parts play. No
+toolkit, except the window (`alloengine[qt]`).
+
+Everything in a game is an `Element`, and plays one of five roles. A game inherits from the
+roles, and the engine does the rest.
+
+| Role | What it is | You write |
+| --- | --- | --- |
+| `Entity` | Something that's there | its `position` and `radius` |
+| `Behaviour` | Where an entity goes next | `aim` |
+| `Action` | Something done, whoever does it | `land` |
+| `Effect` | On someone for a while | its `key`, and `act` if it does something |
+| `Piece` | A part of the screen over the play | how it's drawn |
+
+(`Piece` is hudkit's, and doesn't inherit from `Element`: it's a role by what it does.)
+
+## An entity
+
+```python
+from dataclasses import dataclass
+
+from alloengine.play import Vec
+from alloengine.roles import Entity, in_reach
+
+
+@dataclass
+class Coin(Entity):
+    position: Vec
+    radius: float = 0.3
+
+
+coins = [Coin(Vec(1, 1)), Coin(Vec(9, 9))]
+assert in_reach(coins, Vec(1.5, 1), 0.5) == coins[:1]
+```
+
+One that fights and shoots is a `Shooter` (`alloengine.shooter`): a player and an enemy alike.
+
+## A behaviour
+
+```python
+import random
+
+from alloengine.play import open_world
+from alloengine.roles import Behaviour
+
+
+class Fall(Behaviour):
+    def aim(self, here, world):
+        return here + Vec(0, 1)
+
+
+world = open_world(20, 15, random.Random(1))
+coins[0].position += Fall().steer(coins[0], world, 0.25)
+assert coins[0].position == Vec(1, 1.25)
+```
+
+## An action
+
+```python
+from alloengine.fight import Launcher, Load, Shoot
+from alloengine.shooter import Shooter
+
+SPIT = Shoot(key="spit", name="Spit")
+CANNON = Shoot(key="cannon", name="Cannon", load=Load(damage=3, speed=0.5))
+
+hero = Shooter(Vec(5, 9), 0.4, 3, team="us", launcher=Launcher(speed=12), way=Vec(0, -1))
+(shot,) = hero.does(CANNON)
+assert shot.damage == 3
+```
+
+`does` waits out the launcher's wait itself; call `hero.tick()` once a step.
+
+## An effect
+
+```python
+from alloengine.fight import Shield, Status, hurt
+
+hero.fighter.effects.put(Shield.until_hit())
+hurt(hero.fighter, 1)
+assert hero.fighter.health == 3 and not hero.fighter.effects.on(Status.SHIELDED)
+```
+
+One that only needs to be on or off needs no class: `effects.start("quick", steps(8))`.
+
+## A piece
+
+```python
+from alloengine.roles import Piece
+from alloengine.screen import Anchor, Hud, Place
+
+
+def health(sketch, box, game):
+    sketch.text(*box.centre, str(game.hero.fighter.health))
+
+
+HUD = Hud([Piece("health", Place(Anchor.TOP_LEFT, 2, 0.5, 0.2, 0.2), health)])
+```
+
+## The game, and its window
+
+A game is an `ArcadeGame` (`alloengine.play`) moved on by `update`, 120 times a second. Its
+`GameSpec` says how it's made, drawn and played, and `alone` makes an app of that, with its
+records kept:
+
+```python
+from alloengine.alone import GameSpec, alone
+from alloengine.play import ArcadeGame
+
+
+class Tiny(ArcadeGame):
+    width, height = 20, 15
+
+    def update(self):
+        self.score += 1
+
+
+SPEC = GameSpec(
+    "tiny", "Tiny", lambda seed, variant, player: Tiny(seed), lambda sketch, game: None
+)
+```
+
+Then `run(alone(SPEC, LIGHT, DARK))`, with `run` from `alloengine.qt` and the game's two
+`Palette`s. `<KEY>_HOME` in the environment puts the save elsewhere, to try the game.
+
+Slime Invaders is a whole game made of nothing else.
+
+## Not in it
+
+What only some games need stays in its own kit, used beside the engine: dungeon floors and paths
+(`arcadekit`), sprites (`sketchkit`), title menus (`menukit`), settings (`settingskit`), sound
+(`soundkit`), cards (`cardkit`) and tower defence (`defensekit`). Rules and numbers with limits
+aren't roles: a second game hasn't needed them yet.
