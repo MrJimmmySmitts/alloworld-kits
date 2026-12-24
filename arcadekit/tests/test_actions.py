@@ -36,6 +36,26 @@ class Someone:
         self.shot.append(action.launcher(self))
 
 
+@dataclass
+class Lamp:
+    """Someone who can't aim or shoot, only be lit."""
+
+    oil: int = 1
+    lit: bool = False
+
+
+class Light(Action[Lamp, str]):
+    """Lights a lamp."""
+
+    def ready(self, by: Lamp) -> bool:
+        """Return whether it has oil."""
+        return by.oil > 0
+
+    def land(self, by: Lamp) -> None:
+        """Light it."""
+        by.oil, by.lit = by.oil - 1, True
+
+
 class ActionTests(unittest.TestCase):
     """What an action is, and doing one."""
 
@@ -46,6 +66,12 @@ class ActionTests(unittest.TestCase):
         shoot: Shoot[Doer[str], str] = Shoot(key="shoot", name="Shoot")
         with self.assertRaises(FrozenInstanceError):
             shoot.key = "other"  # type: ignore[misc]
+
+    def test_anyone_can_do_one_that_asks_only_what_they_can_do(self) -> None:
+        light, lamp = Light(key="light", name="Light"), Lamp()
+        self.assertTrue(light.ready(lamp))
+        light.land(lamp)
+        self.assertEqual((lamp, light.ready(lamp)), (Lamp(oil=0, lit=True), False))
 
     def test_shooting_needs_something_to_aim_at_and_goes_as_its_doer_is_strong(self) -> None:
         by = Someone()
