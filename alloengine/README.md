@@ -3,7 +3,7 @@
 AlloWorld's 2D game engine: the kits brought together by the roles a game's parts play. No
 toolkit, except the window (`alloengine[qt]`).
 
-Everything in a game is an `Element`, and plays one of five roles. A game inherits from the
+Everything in a game is an `Element`, and plays one of six roles. A game inherits from the
 roles, and the engine does the rest.
 
 | Role | What it is | You write |
@@ -12,6 +12,7 @@ roles, and the engine does the rest.
 | `Behaviour` | Where an entity goes next | `aim` |
 | `Action` | Something done, whoever does it | `land` |
 | `Effect` | On someone for a while | its `key`, and `act` if it does something |
+| `Rule` | In force, and told of each moment | what it does at its moments |
 | `Piece` | A part of what's on the screen | how it's drawn |
 
 ## An entity
@@ -81,6 +82,42 @@ assert hero.fighter.health == 3 and not hero.fighter.effects.on(Status.SHIELDED)
 ```
 
 One that only needs to be on or off needs no class: `effects.start("quick", steps(8))`.
+
+## A rule
+
+What a game's moments are is its own to say: a class of its own from `Rule`, with a method for
+each that does nothing. Each rule inherits from that, and says only what it does. The game tells
+them all, and never asks which they are.
+
+```python
+from alloengine.roles import Rule, Rules
+
+
+class Upgrade(Rule):
+    def hatched(self, hero):
+        """The hero's just begun."""
+
+    def luck(self):
+        return 0
+
+
+class Tough(Upgrade):
+    def hatched(self, hero):
+        hero.fighter.health += 2
+
+
+class Clover(Upgrade):
+    def luck(self):
+        return 5
+
+
+taken = Rules([Tough(), Clover(), Clover()])
+taken.tell(Upgrade.hatched, hero)
+assert hero.fighter.health == 5
+assert sum(taken.ask(Upgrade.luck)) == 10
+```
+
+`any(taken.ask(...))` stops at the first that says yes.
 
 ## A piece
 
@@ -167,5 +204,5 @@ the game, between marks. The rest asks for the maker's own words, and those are 
 
 What only some games need stays in its own kit, used beside the engine: dungeon floors and paths
 (`arcadekit`), sprites (`sketchkit`), title menus (`menukit`), settings (`settingskit`), sound
-(`soundkit`), cards (`cardkit`) and tower defence (`defensekit`). Rules and numbers with limits
-aren't roles: a second game hasn't needed them yet.
+(`soundkit`), cards (`cardkit`) and tower defence (`defensekit`). Numbers with limits
+aren't a role: a second game hasn't needed them yet.

@@ -4,7 +4,7 @@ A game is made of elements (:class:`~alloengine.roles.Element`), and each plays 
 entity, or it says where one goes, or it's something done, or something on someone for a while,
 or a piece of the screen. A game inherits from the roles, and the engine does the rest.
 
-* :mod:`alloengine.roles` - the root, and the five roles.
+* :mod:`alloengine.roles` - the root, and the six roles.
 * :mod:`alloengine.play` - the game itself: fixed steps, chance, controls, vectors.
 * :mod:`alloengine.fight` - fighters, hits, shots, and the usual effects of a fight.
 * :mod:`alloengine.shooter` - an entity that fights, and can do any action that shoots.

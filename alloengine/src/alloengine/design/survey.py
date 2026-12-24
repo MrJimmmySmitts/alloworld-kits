@@ -17,11 +17,11 @@ from pkgutil import iter_modules
 from types import ModuleType
 from typing import Any
 
-from alloengine.roles import Action, Behaviour, Effect, Element, Entity, Page, Piece
+from alloengine.roles import Action, Behaviour, Effect, Element, Entity, Page, Piece, Rule
 from arcadeshell.spec import GameSpec
 from sketchkit.palette import Palette
 
-ROLES: tuple[type[Element], ...] = (Entity, Behaviour, Action, Effect, Piece)
+ROLES: tuple[type[Element], ...] = (Entity, Behaviour, Action, Effect, Rule, Piece)
 KITS = (
     "alloengine", "arcadekit", "sketchkit", "hudkit", "arcadeshell", "recordkit", "savekit",
     "menukit", "settingskit", "soundkit", "defensekit", "cardkit", "glitchkit", "sealbox",

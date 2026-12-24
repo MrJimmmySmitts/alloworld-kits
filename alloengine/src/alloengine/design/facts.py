@@ -10,6 +10,7 @@ ROLE_SAYS = {
     "Behaviour": "Where they go next",
     "Action": "What's done",
     "Effect": "What's on someone for a while",
+    "Rule": "What's in force, told of each moment",
     "Piece": "What's on the screen",
 }
 
