@@ -21,6 +21,8 @@ from arcadekit.behaviours import (
     velocity,
 )
 from arcadekit.core import steps
+from arcadekit.element import Element
+from arcadekit.loot import Pickup
 from arcadekit.paths import Grid, cell_of
 from arcadekit.vector import Vec
 
@@ -153,7 +155,25 @@ class PatrolTests(unittest.TestCase):
         self.assertEqual(one.aim(Vec(1.5, 1.5), world), Vec(1.5, 1.5))
 
 
+class SteerTests(unittest.TestCase):
+    def test_it_steers_any_entity_at_its_speed_and_never_past_the_spot(self) -> None:
+        world = World(ROOM, Vec(3.5, 1.5), random.Random(1))
+        gem = Pickup(Vec(1.5, 1.5), "gem")
+        self.assertEqual(Chase().steer(gem, world, 0.5), Vec(0.5, 0))
+        self.assertEqual(Chase().steer(gem, world, 9.0), Vec(1.0, 0), "the next cell")
+
+    def test_a_behaviour_is_an_element_and_must_say_where_to_go(self) -> None:
+        self.assertIsInstance(Wander(), Element)
+        with self.assertRaises(TypeError):
+            Behaviour()  # type: ignore[abstract]  # that's the point
+
+
 class ChaseFleeTests(unittest.TestCase):
+    def test_a_chase_told_to_keep_off_stands_once_it_s_near_enough(self) -> None:
+        target = Vec(7.5, 1.5)
+        end = walk(Chase(keep=2.0), Vec(1.5, 1.5), target=target)[-1]
+        self.assertAlmostEqual((target - end).length, 2.0, delta=SPEED)
+
     def test_it_chases_round_the_walls_to_the_target(self) -> None:
         target = Vec(1.5, 3.5)
         trail = walk(Chase(), Vec(1.6, 1.5), target=target, count=400)

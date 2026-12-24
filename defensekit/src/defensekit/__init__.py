@@ -3,6 +3,8 @@ r"""defensekit: a tower defence's rules, with no toolkit (on arcadekit's steps a
 * :mod:`defensekit.track` - the road: a :class:`~defensekit.track.Track` through
   points, a distance along it turned into a spot and a heading, how far a spot is
   from it, and the same road stood upright (:meth:`~defensekit.track.Track.transposed`).
+* :mod:`defensekit.following` - going along it: a :class:`~defensekit.following.Follow`,
+  the behaviour of whatever walks the road.
 * :mod:`defensekit.foes` - foes in layers: a :class:`~defensekit.foes.Rank` (speed,
   toughness, what it becomes when beaten), a :class:`~defensekit.foes.Ladder` of them
   (each rank's harm and hits), and the :class:`~defensekit.foes.Horde` walking the

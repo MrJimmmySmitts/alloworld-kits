@@ -86,6 +86,11 @@ class Track:
         index = self._piece(distance)
         return (self.points[index + 1] - self.points[index]).normalised()
 
+    def corner_after(self, distance: float) -> float:
+        """Return how far along the next of its points past ``distance`` is (at most its end)."""
+        index = bisect.bisect_right(self._starts, distance)
+        return self._starts[min(index, len(self._starts) - 1)]
+
     def _closest(self, spot: Vec) -> tuple[float, float]:
         """Return (how far from the road ``spot`` is, how far along its nearest point lies)."""
         best = (float("inf"), 0.0)

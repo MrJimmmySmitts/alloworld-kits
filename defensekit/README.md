@@ -8,6 +8,8 @@ game built on it replays exactly and plays the same on the desktop and a phone.
   a spot is from the road and `nearest(spot)` how far along its nearest point lies (to
   drop something on it). `transposed()` swaps across and down (a wide map stood upright
   on a phone) and `moved(by)` puts it where its field is drawn.
+- `defensekit.following`: `Follow`, arcadekit's `Behaviour` for going along a `Track`: a
+  foe's, on rails (`along`), or anything's that's steered and may be knocked off it (`aim`).
 - `defensekit.foes`: foes in layers. A `Rank` has a speed, a `toughness` (hits it takes)
   and what it `becomes` when they're spent, with `tags` of the game's own (hidden,
   fireproof). A `Ladder` holds the ranks, refusing one that becomes a rank not there or

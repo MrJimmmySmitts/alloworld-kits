@@ -1,17 +1,19 @@
-"""How enemies move: wander, pace, patrol, chase, flee, and noticing a target (no toolkit).
+"""Where entities go next: wander, pace, patrol, chase, flee, and noticing a target (no toolkit).
 
-Each behaviour answers one question a step, :meth:`Behaviour.aim`: where to head
-for now (a spot, or ``None`` to stand still), given where the enemy is and what it
+A :class:`Behaviour` answers one question a step, :meth:`Behaviour.aim`: where to head
+for now (a spot, or ``None`` to stand still), given where the entity is and what it
 can know (:class:`World`: the room's :class:`~arcadekit.paths.Grid`, the target,
 the game's seeded randomness). It goes cell by cell round the walls, so any of them
 works for a game on a grid as well as one where enemies move freely:
-:func:`velocity` turns the spot into a step's movement at the enemy's speed.
+:meth:`Behaviour.steer` turns the spot into a step's movement for any
+:class:`~arcadekit.entities.Entity`, at its speed. A game makes its own by inheriting from it.
 
 * :class:`Wander` roams from cell to cell, at random, rarely doubling back.
 * :class:`Pace` walks straight until something's in the way, then turns back (or right,
   to follow the walls round).
 * :class:`Patrol` walks a route of spots in turn, round again or back along it.
-* :class:`Chase` heads for the target by the shortest way round the walls.
+* :class:`Chase` heads for the target by the shortest way round the walls, all the way or
+  till it's near enough.
 * :class:`Flee` heads away from it.
 * :class:`Hunter` sets one of those (its ``idle``) about its business until its
   :class:`Senses` notice the target; then it chases, keeping its distance if told to
@@ -26,12 +28,14 @@ seeded randomness, so a game replays exactly.
 from __future__ import annotations
 
 import random
+from abc import abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Protocol
 
 from arcadekit.core import steps
+from arcadekit.element import Element
+from arcadekit.entities import Entity
 from arcadekit.paths import Cell, Grid, cell_of, centre
 from arcadekit.vector import Vec
 
@@ -48,12 +52,16 @@ class World:
     rng: random.Random
 
 
-class Behaviour(Protocol):
-    """Where an enemy heads for, step by step."""
+class Behaviour(Element):
+    """Where an entity heads for, step by step."""
 
+    @abstractmethod
     def aim(self, here: Vec, world: World) -> Vec | None:
         """Return the spot to head for from ``here`` (``None``: stand still)."""
-        ...  # pragma: no cover - a protocol
+
+    def steer(self, entity: Entity, world: World, speed: float) -> Vec:
+        """Return ``entity``'s movement this step, at ``speed`` units a step at most."""
+        return velocity(entity.position, self.aim(entity.position, world), speed)
 
 
 def velocity(here: Vec, spot: Vec | None, speed: float) -> Vec:
@@ -79,7 +87,7 @@ def _beside(here: Cell, to: Cell) -> bool:
 
 
 @dataclass
-class Wander:
+class Wander(Behaviour):
     """Roam a cell at a time, at random, doubling back only when there's nothing else.
 
     On reaching each cell there's a ``rest_chance`` of standing for ``rest`` seconds.
@@ -126,7 +134,7 @@ class Turn(Enum):
 
 
 @dataclass
-class Pace:
+class Pace(Behaviour):
     """Walk straight along ``way`` (a cell step, such as ``(1, 0)``); turn when blocked."""
 
     way: Cell = (1, 0)
@@ -155,7 +163,7 @@ class Pace:
 
 
 @dataclass
-class Patrol:
+class Patrol(Behaviour):
     """Walk ``route`` (spots) in turn, the shortest way between them.
 
     At the end it goes round again (``loop``) or back along the route.
@@ -200,17 +208,20 @@ def _by_way_of(here: Vec, goal: Vec, grid: Grid) -> Vec | None:
 
 
 @dataclass
-class Chase:
+class Chase(Behaviour):
     """Head for the target by the shortest way round the walls.
 
     From the next cell over, with nothing in between, it goes straight at it (farther
-    off, a straight line could snag a wide body on a wall's corner).
+    off, a straight line could snag a wide body on a wall's corner). With ``keep`` above 0,
+    it stands once it's that near: to keep by a friend, say.
     """
+
+    keep: float = 0.0
 
     def aim(self, here: Vec, world: World) -> Vec | None:
         """Head for the target (stand still if there's none, or no way to it)."""
         target = world.target
-        if target is None:
+        if target is None or (self.keep > 0 and (target - here).length <= self.keep):
             return None
         if _beside(cell_of(here), cell_of(target)) and world.grid.sees(here, target):
             return target
@@ -218,7 +229,7 @@ class Chase:
 
 
 @dataclass
-class Flee:
+class Flee(Behaviour):
     """Head away from the target, round the walls, until cornered."""
 
     def aim(self, here: Vec, world: World) -> Vec | None:
@@ -258,7 +269,7 @@ class Mood(Enum):
 
 
 @dataclass
-class Hunter:
+class Hunter(Behaviour):
     """Go about ``idle`` until ``senses`` notice the target; then chase it.
 
     With ``keep`` above 0, it stops that far off while the target's in sight (to

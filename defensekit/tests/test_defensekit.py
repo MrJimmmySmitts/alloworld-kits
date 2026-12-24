@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import random
 import unittest
 
+from arcadekit.behaviours import Behaviour, World
+from arcadekit.collide import Ball
+from arcadekit.combat import Fighter, moved
 from arcadekit.conditions import Status
 from arcadekit.core import STEPS_A_SECOND, steps
 from arcadekit.entities import Entity, in_reach
 from arcadekit.loot import Pickup
+from arcadekit.paths import Grid
 from arcadekit.vector import Vec
 from defensekit.foes import SPREAD, Horde, Ladder, Rank
+from defensekit.following import Follow
 from defensekit.placing import Blocked, blocked
 from defensekit.targeting import Aim, chain, pick
 from defensekit.tiers import Paths, Shut, Tier
@@ -40,7 +46,55 @@ class ReachTests(unittest.TestCase):
         self.assertEqual(near.spot, near.position)  # (what games called it first)
 
 
+class FollowTests(unittest.TestCase):
+    """The same behaviour a foe walks by, steering something that isn't one."""
+
+    def setUp(self) -> None:
+        self.world = World(Grid.of(20, 20, set()), None, random.Random(1))
+        self.walker = Fighter(Ball(ELL.start, Vec(), 0.3), 3)
+
+    def step(self, walk: Follow, count: int) -> None:
+        for _ in range(count):
+            moved(self.walker, walk.steer(self.walker, self.world, 0.1), ())
+            self.walker.effects.step(self.walker)
+
+    def test_a_fighter_goes_round_the_corner_to_the_end_and_stands(self) -> None:
+        walk = Follow(ELL)
+        self.step(walk, 50)
+        self.assertAlmostEqual(self.walker.position.x, 5.0)
+        self.assertAlmostEqual(walk.distance, 5.0, delta=0.11)
+        self.step(walk, 75)
+        self.assertAlmostEqual(self.walker.position.x, 10.0)
+        self.assertAlmostEqual(self.walker.position.y, 2.5, delta=0.11)
+        self.step(walk, 50)
+        self.assertTrue(walk.done)
+        self.assertLessEqual((self.walker.position - ELL.end).length, 0.05)
+        self.assertEqual(walk.steer(self.walker, self.world, 0.1), Vec())
+
+    def test_knocked_off_or_stunned_it_goes_on_from_where_it_is(self) -> None:
+        walk = Follow(ELL)
+        self.step(walk, 50)
+        self.walker.push = Vec(-0.05, 0.1)
+        self.walker.effects.start(Status.STUNNED, 60)
+        self.step(walk, 60)
+        self.assertGreater(self.walker.position.y, 1.0)
+        self.assertLess(walk.distance, 5.2, "it got no farther")
+        self.step(walk, 200)
+        self.assertTrue(walk.done)
+
+    def test_a_foe_walks_by_it(self) -> None:
+        horde = Horde(ELL, ladder())
+        page = horde.add("page", 3.0)
+        self.assertIsInstance(page.walk, Behaviour)
+        page.distance = 4.0
+        self.assertEqual((page.walk.distance, page.walk.spot), (4.0, Vec(4, 0)))
+
+
 class TrackTests(unittest.TestCase):
+    def test_the_corner_after_a_distance_is_the_next_point_or_the_end(self) -> None:
+        corners = [ELL.corner_after(far) for far in (-1.0, 0.0, 9.9, 10.0, 15.0, 99.0)]
+        self.assertEqual(corners, [0.0, 10.0, 10.0, 15.0, 15.0, 15.0])
+
     def test_a_distance_along_is_a_spot_on_the_road(self) -> None:
         self.assertEqual(ELL.length, 15)
         self.assertEqual(ELL.at(5), Vec(5, 0))
