@@ -1,7 +1,7 @@
 """Fights: what can be hurt, hits that knock back, and a melee arc (no toolkit).
 
 Anything that can be hurt is a :class:`Fighter`: a ball to collide with, its health,
-its team (a hit never lands on its own side), its timed effects (:mod:`arcadekit.effects`)
+its team (a hit never lands on its own side), its effects (:mod:`arcadekit.conditions`)
 and a push that knocks it back and fades step by step.
 
 * :func:`hurt` lands a hit unless the fighter is guarded or already down; its
@@ -9,7 +9,7 @@ and a push that knocks it back and fades step by step.
   it can then be guarded (nothing more lands for a moment), stunned (it can't move
   of its own accord) and set burning.
 * :func:`critical` rolls a crit, from the game's own random (so replays are exact).
-* :func:`smoulder`, once a step, hurts a burning fighter every :data:`BURN_EVERY`.
+* :func:`smoulder`, once a step, hurts a burning fighter every half second.
 * :func:`heal` gives health back, up to the fighter's most.
 * :func:`moved` moves a fighter one step: its own way (unless stunned) plus its push,
   through the walls (:func:`arcadekit.collide.move`).
@@ -28,11 +28,16 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Hashable, Iterable
 from dataclasses import dataclass, field
-from enum import Enum
 
 from arcadekit.collide import Ball, Solid, move
+from arcadekit.conditions import (
+    BURN_EVERY,  # noqa: F401 - it was here first: games may still ask for it here
+    Burn,
+    Status,
+    effects,
+)
 from arcadekit.core import per_step, steps
 from arcadekit.effects import Effects
 from arcadekit.vector import Vec
@@ -43,10 +48,8 @@ STILL = 1e-3
 """A push slower than this (units a step) is over."""
 CRIT_TIMES = 2.0
 """What a crit multiplies a hit's damage by."""
-BURN_EVERY = 0.5
-"""Seconds between the hurts of a burning fighter."""
 BURN_DAMAGE = 1
-"""What each of those hurts takes: past guard and armour (it's already alight)."""
+"""What each hurt of a burn takes, unless the fighter says (:attr:`Fighter.burns`)."""
 
 
 Pay = Callable[[int], bool]
@@ -57,14 +60,6 @@ def free(cost: int) -> bool:
     """Pay nothing, always: for something that costs nothing (or a game with no ammo)."""
     del cost
     return True
-
-
-class Status(Enum):
-    """The timed effects a hit leaves."""
-
-    GUARD = "guarded"  # just hurt: nothing more lands for a moment
-    STUNNED = "stunned"  # knocked back: it can't move of its own accord
-    BURNING = "burning"  # hurt a little every BURN_EVERY until it's out
 
 
 @dataclass
@@ -80,8 +75,9 @@ class Fighter:
     team: str = ""
     most: int = 0
     armour: int = 0  # taken off each hit (less the hit's penetration)
-    effects: Effects[Status] = field(default_factory=Effects)
+    effects: Effects[Hashable] = field(default_factory=effects)
     push: Vec = field(default_factory=Vec)  # units a step, fading
+    burns: int = BURN_DAMAGE  # what each of a burn's hurts takes, past guard and armour
 
     def __post_init__(self) -> None:
         """Take the health it starts with as its most, unless a most was given."""
@@ -108,6 +104,11 @@ class Fighter:
         """Return whether it's alight."""
         return self.effects.on(Status.BURNING)
 
+    @property
+    def shielded(self) -> bool:
+        """Return whether something will take the next hit for it."""
+        return self.effects.on(Status.SHIELDED)
+
 
 def hurt(
     fighter: Fighter,
@@ -118,6 +119,7 @@ def hurt(
     stun: float = 0.0,
     penetration: int = 0,
     burn: float = 0.0,
+    by: object = None,
 ) -> bool:
     """Land a hit of ``damage`` on ``fighter``, knocking it by ``push``; return whether it did.
 
@@ -125,10 +127,14 @@ def hurt(
     guarded fighter, or one already down, takes nothing. Its armour, less the hit's
     ``penetration``, comes off the damage, though a hit always does at least 1.
     After a hit it's guarded for ``guard`` seconds, stunned for ``stun`` and alight
-    for ``burn`` (:func:`smoulder`).
+    for ``burn``, which is ``by`` whoever the game says. A shield
+    (:class:`~arcadekit.conditions.Shield`) takes the hit instead: it still lands, but
+    leaves nothing except the moment's guard.
     """
     if not fighter.alive or fighter.guarded:
         return False
+    if fighter.effects.use(Status.SHIELDED):
+        damage, push, stun, burn = 0, None, 0.0, 0.0
     fighter.health = max(fighter.health - taken(fighter, damage, penetration), 0)
     fighter.push = push if push is not None else Vec()
     if guard > 0:
@@ -136,7 +142,7 @@ def hurt(
     if stun > 0:
         fighter.effects.start(Status.STUNNED, steps(stun))
     if burn > 0 and fighter.alive:
-        fighter.effects.start(Status.BURNING, steps(burn))
+        fighter.effects.replace(Burn(steps(burn), by=by))
     return True
 
 
@@ -160,17 +166,14 @@ def critical(
 
 
 def smoulder(fighter: Fighter) -> bool:
-    """Hurt ``fighter`` by :data:`BURN_DAMAGE` if it's alight and a hurt is due; return if so.
+    """Hurt ``fighter`` if it's alight and a hurt is due; return if so.
 
-    Call it once a step, before its effects tick: a fire of ``burn`` seconds hurts
-    every :data:`BURN_EVERY` of them, the first after one wait.
+    Call it once a step, before its effects tick, for a game that only counts them down:
+    :meth:`Effects.step <arcadekit.effects.Effects.step>` does this and every other effect.
     """
-    if not fighter.alive or not fighter.burning:
+    burn = fighter.effects.get(Status.BURNING)
+    if burn is None or not burn.act(fighter):
         return False
-    left = fighter.effects.left[Status.BURNING]
-    if left % steps(BURN_EVERY) != 1:
-        return False
-    fighter.health = max(fighter.health - BURN_DAMAGE, 0)
     if not fighter.alive:
         fighter.effects.end(Status.BURNING)
     return True

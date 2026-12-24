@@ -17,10 +17,12 @@ far along keep a steady order. No toolkit.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Hashable, Iterable
 from dataclasses import dataclass, field
 
+from arcadekit.conditions import Slow, Status, Stun, effects, pace
 from arcadekit.core import per_step
+from arcadekit.effects import Effects
 from arcadekit.vector import Vec
 from defensekit.track import Track
 
@@ -102,9 +104,7 @@ class Foe:
     health: int
     spot: Vec
     number: int
-    slow: float = 1.0  # the share of its speed it walks at while slowed
-    slow_left: int = 0  # steps
-    stun_left: int = 0  # steps
+    effects: Effects[Hashable] = field(default_factory=effects)
 
     @property
     def key(self) -> str:
@@ -114,24 +114,30 @@ class Foe:
     @property
     def stunned(self) -> bool:
         """Return whether it's standing stunned."""
-        return self.stun_left > 0
+        return self.effects.on(Status.STUNNED)
 
     @property
     def slowed(self) -> bool:
-        """Return whether it's walking slowed."""
-        return self.slow_left > 0
+        """Return whether it's slowed (or will be, once it isn't stunned)."""
+        return self.effects.on(Status.SLOWED)
+
+    @property
+    def pace(self) -> float:
+        """Return the share of its speed it walks at now: none of it, stunned."""
+        return 0.0 if self.stunned else pace(self.effects)
+
+    @property
+    def slow(self) -> float:
+        """Return the share of its speed it's slowed to (1: it isn't), stunned or not."""
+        return pace(self.effects)
 
     def slow_down(self, share: float, steps: int) -> None:
         """Slow it to ``share`` of its speed for ``steps`` (the stronger slow wins)."""
-        share = min(max(share, 0.0), 1.0)
-        if not self.slowed or share < self.slow:
-            self.slow, self.slow_left = share, steps
-        elif share == self.slow:
-            self.slow_left = max(self.slow_left, steps)
+        self.effects.put(Slow(steps, share))
 
     def stun(self, steps: int) -> None:
         """Stand it still for ``steps`` (a longer stun already on stays)."""
-        self.stun_left = max(self.stun_left, steps)
+        self.effects.put(Stun(steps))
 
     def has(self, tag: str) -> bool:
         """Return whether its rank is marked ``tag``."""
@@ -168,13 +174,11 @@ class Horde:
         """Walk every foe a step; return the ones that reached the end (no longer here)."""
         through = []
         for foe in self.foes:
-            if foe.stun_left > 0:
-                foe.stun_left -= 1
+            if foe.stunned:
+                foe.effects.tick(Status.STUNNED)  # (a slow waits till it walks again)
                 continue
-            share = foe.slow if foe.slow_left > 0 else 1.0
-            if foe.slow_left > 0:
-                foe.slow_left -= 1
-            foe.distance += per_step(foe.rank.speed) * share
+            foe.distance += per_step(foe.rank.speed) * foe.pace
+            foe.effects.tick()
             if foe.distance >= self.track.length:
                 through.append(foe)
             else:
@@ -205,8 +209,7 @@ class Horde:
             under = self.add(key, max(foe.distance - n * SPREAD, 0.0))
             self.foes.pop()  # (it goes where the beaten foe was, below)
             self.foes.insert(index + n, under)
-            under.slow, under.slow_left = foe.slow, foe.slow_left
-            under.stun_left = foe.stun_left
+            under.effects = foe.effects.copied()
             left.append(under)
         if left and extra:
             deeper = self.hit(left[0], extra)

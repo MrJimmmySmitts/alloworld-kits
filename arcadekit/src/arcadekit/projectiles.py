@@ -189,11 +189,13 @@ class Ammo:
 
 @dataclass(frozen=True)
 class Landed:
-    """A shot that landed, the fighter it landed on, and whether it was a crit."""
+    """A shot that landed: on whom, whether it was a crit, and what it took off them."""
 
     shot: Shot
     fighter: Fighter
     crit: bool = False
+    lost: int = 0
+    blocked: bool = False  # a shield took it
 
 
 def _off_the_wall(here: Vec, ahead: Vec, solid: Callable[[Vec], bool]) -> Vec:
@@ -249,11 +251,12 @@ def advance(
                 continue
             shot.struck.add(id(fighter))
             damage, crit = critical(shot.damage, shot.crit_chance, rng)
+            had, shielded = fighter.health, fighter.shielded
             if hurt(
                 fighter, damage, shot.knock(), guard=shot.guard, stun=shot.stun,
                 penetration=shot.penetration, burn=shot.burn,
             ):  # fmt: skip
-                landed.append(Landed(shot, fighter, crit))
+                landed.append(Landed(shot, fighter, crit, had - fighter.health, shielded))
         if not shot.spent:
             flying.append(shot)
     return flying, landed
