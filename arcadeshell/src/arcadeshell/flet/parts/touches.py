@@ -2,8 +2,9 @@
 
 :class:`PlayAreaTouches` is the part of the game screen that passes the play
 area's gestures to the game as its spec says. Where the spec says, a tap once
-the game is over starts again (and plays on). A game bigger than the screen is
-dragged around and pinched to zoom; the next frame draws it, as touches can
+the game is over starts again (and plays on). A game whose things are dragged (the
+spec's ``drags``) has a finger that moves pick up what it first touched. A game bigger
+than the screen is dragged around and pinched to zoom; the next frame draws it, as touches can
 come faster than frames.
 """
 
@@ -53,6 +54,28 @@ class PlayAreaTouches(GameState):
         position = event.local_position
         if position is not None:
             self.play.tap(position.x, position.y)
+
+    def _touched(self, event: ft.DragDownEvent[Any]) -> None:
+        """Note where a finger came down: a drag picks up what's there, not where it began."""
+        self._touched_at = event.local_position
+
+    def _grabbed(self, event: ft.DragStartEvent[Any]) -> None:
+        if self._resumed():
+            return
+        start = self._touched_at or event.local_position
+        if start is not None:
+            self.play.grab(start.x, start.y)
+            self.play.drag(event.local_position.x, event.local_position.y)
+
+    def _carried(self, event: ft.DragUpdateEvent[Any]) -> None:
+        self.play.drag(event.local_position.x, event.local_position.y)
+        # (The next frame draws it, as with a pinch.)
+
+    def _dropped(self, event: ft.DragEndEvent[Any]) -> None:
+        self.play.drop(event.local_position.x, event.local_position.y)
+
+    def _let_fall(self, _event: ft.Event[Any]) -> None:
+        self.play.game.lose()
 
     def _held(self, event: ft.LongPressStartEvent[Any]) -> None:
         if self._resumed():

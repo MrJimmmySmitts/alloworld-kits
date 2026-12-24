@@ -18,7 +18,7 @@ try:
 except ImportError:  # the Qt back end is optional
     QApplication = None  # type: ignore[assignment,misc]
 
-from shell_toy import App, BigToy, spec
+from shell_toy import App, BigToy, Draggable, spec
 
 from arcadekit.core import Control
 
@@ -358,6 +358,37 @@ class QtTests(unittest.TestCase):
         QTest.mouseRelease(self.view, Qt.MouseButton.LeftButton, pos=middle + QPoint(7, 7))
         self.assertEqual((play.camera.left, play.camera.top), (left, top), "not moved")
         self.assertEqual(len(self.alts()), 1, "clicked")
+
+    def test_a_press_that_moves_drags_things_and_one_that_doesnt_clicks(self) -> None:
+        self.page.play(spec(make=Draggable, drags=True), seed=3)
+        self.app.processEvents()
+        game, left = self.view.game, Qt.MouseButton.LeftButton
+        assert isinstance(game, Draggable)
+        middle, fit = self.view.rect().center(), self.view.fit()
+        to = middle + QPoint(round(3 * fit.scale), 0)
+        QTest.mousePress(self.view, left, pos=middle)
+        QTest.mouseMove(self.view, middle + QPoint(2, 0))
+        self.assertEqual(game.drags, [], "a hand slips a little")
+        QTest.mouseMove(self.view, to)
+        QTest.mouseRelease(self.view, left, pos=to)
+        self.assertEqual(game.drags, ["grabbed 5 5", "dropped 8 5"])
+        self.assertAlmostEqual(game.aims[-1][0], 8, places=1)
+        self.assertEqual(game.clicks, [], "a drag isn't a click")
+        QTest.mouseClick(self.view, left, pos=middle)
+        self.assertEqual(len(game.clicks), 1)
+
+    def test_a_drag_is_let_go_if_play_pauses_midway(self) -> None:
+        self.page.play(spec(make=Draggable, drags=True), seed=3)
+        self.app.processEvents()
+        game, left = self.view.game, Qt.MouseButton.LeftButton
+        assert isinstance(game, Draggable)
+        middle = self.view.rect().center()
+        QTest.mousePress(self.view, left, pos=middle)
+        QTest.mouseMove(self.view, middle + QPoint(40, 0))
+        self.view.set_paused(True)
+        QTest.mouseRelease(self.view, left, pos=middle + QPoint(40, 0))
+        self.assertEqual(game.drags, ["grabbed 5 5", "lost"])
+        self.assertEqual(game.clicks, [])
 
     def test_centred_notes_sit_in_the_middle_of_the_view(self) -> None:
         self.looking(zooms=True, make=BigToy, says=lambda _game: "News", centred_notes=True)

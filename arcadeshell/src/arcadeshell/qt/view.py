@@ -20,6 +20,10 @@ just because its clock runs. A game that zooms is dragged round with the mouse
 clicks count as the button's let go) and zoomed with the wheel. One with a map
 shows it in place of the game (``M``, or the page's Map button); a click there
 moves the view to that place, and Esc closes it.
+
+A game whose things are dragged (the spec's ``drags``) has the main button's press wait
+in the same way: moved past :data:`GRAB` pixels it picks up what was under the press;
+let go sooner, it was a click.
 """
 
 from __future__ import annotations
@@ -58,6 +62,7 @@ if TYPE_CHECKING:
 FRAME_MS = 16
 HOLD_MS = 500  # a click held this long is a press and hold (as Flutter's long press)
 DRAG = 12.0  # pixels a pressed mouse moves before it's a drag, not a click (6 caught clicks)
+GRAB = 5.0  # pixels a press moves before it picks a thing up (it's meant, so sooner)
 WHEEL_ZOOM = 1.0015  # the zoom for each eighth of a degree the wheel turns (a notch: 1.2)
 BANNER_ALPHA = 0.94
 BANNER_DROP = 16  # pixels below the top of the play area
@@ -102,6 +107,7 @@ class GameView(QWidget):
         self._pressed_at: tuple[float, float] | None = None
         self._drag_from: tuple[float, float] | None = None  # where a drag may start, or is
         self._dragging = False
+        self._carry_from: tuple[float, float] | None = None  # a press that may pick a thing up
         self._painted: Hashable | None = None  # how it looked when last painted
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -368,6 +374,9 @@ class GameView(QWidget):
         if self._drag_from is not None and event.button() == Qt.MouseButton.LeftButton:
             self._pressed_at = (x, y)  # (it may be a drag: a click once it's let go)
             return
+        if self.play.spec.drags and event.button() == Qt.MouseButton.LeftButton:
+            self._carry_from = (x, y)
+            return
         alt = event.button() == Qt.MouseButton.RightButton
         if self.play.click(x, y, alt=alt):
             self.update()
@@ -390,6 +399,7 @@ class GameView(QWidget):
     def _drop_press(self) -> None:
         self._hold.stop()
         self._pressed_at = None
+        self._carry_from = None
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Let go: of the control the button holds, or of a click that waited for it."""
@@ -400,6 +410,9 @@ class GameView(QWidget):
             self.play.release(bound)
             return
         if event.button() != Qt.MouseButton.LeftButton:
+            return
+        if self.play.spec.drags:
+            self._put_down(event)
             return
         dragged, self._dragging, self._drag_from = self._dragging, False, None
         if dragged:
@@ -414,6 +427,28 @@ class GameView(QWidget):
         self._drop_press()
         if self.play.click(*at, alt=self.play.spec.tap_flags):
             self.update()
+
+    def _put_down(self, event: QMouseEvent) -> None:
+        """Drop what's carried where the mouse is, or, with nothing picked up, click there."""
+        assert self.play is not None
+        start, self._carry_from = self._carry_from, None
+        if self.play.game.dragging:
+            self.play.drop(event.position().x(), event.position().y())
+        elif start is not None:
+            self.play.click(*start)
+        self.update()
+
+    def _carry(self, x: float, y: float) -> None:
+        """Pick up what was under the press, once the mouse has moved enough; then carry it."""
+        assert self.play is not None
+        if self._carry_from is not None:
+            dx, dy = x - self._carry_from[0], y - self._carry_from[1]
+            if dx * dx + dy * dy < GRAB * GRAB:
+                return
+            self.play.grab(*self._carry_from)
+            self._carry_from = None
+        self.play.drag(x, y)
+        self.update()
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Start a new game once one is over; while playing, it's another click."""
@@ -431,6 +466,9 @@ class GameView(QWidget):
         x, y = event.position().x(), event.position().y()
         if self._drag_from is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self._drag(x, y)
+            return
+        if self.play.spec.drags and event.buttons() & Qt.MouseButton.LeftButton:
+            self._carry(x, y)
             return
         if self.play.spec.follows_mouse:
             self.play.aim(x, y)

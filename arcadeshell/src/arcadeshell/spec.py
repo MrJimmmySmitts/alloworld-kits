@@ -158,6 +158,10 @@ class GameSpec(Generic[G]):
     # taking one by its key. The game stands still by its own rules while there's an offer.
     offer: Callable[[G], Offer | None] | None = None
     choose: Callable[[G, str], None] | None = None
+    # Things in the play area are dragged (cards, say): a press that moves grabs what's under
+    # it, aims as it goes and drops it, on both screens; one that doesn't is still a click
+    # or a tap. Not for a game that zooms, where a drag moves the view.
+    drags: bool = False
     # ----- the desktop -----
     controls: str = ""  # how to play, such as "Arrow keys steer"
     # Keys by name; "Right click" and "Middle click" are the mouse's, held as a key is.

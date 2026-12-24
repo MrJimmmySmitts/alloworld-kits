@@ -15,6 +15,9 @@ Flet screen. The game's rules come from `arcadekit` and its drawing from `sketch
   `join_variant` and `split_variant`; a mode keyed `""` is the variant alone, so a
   game's records from before it had modes carry on as that mode's), counter, a
   figure of its own (`status`, such as lives left) and prizes.
+- **Dragging.** A game with `drags` has its things (cards, pieces) picked up and put down
+  by the mouse or a finger: a press that moves calls the game's `grabbed`, `aimed` as it
+  goes and `dropped` (or `lost`, if play pauses midway); one that doesn't is a click or tap.
 - **The map.** A game that `zooms` with an `overview` gets a Map button (M on the
   keyboard): the whole game in place of the play, the part in view outlined. A tap
   or click there centres the view on it and goes back to play; Back (Esc) goes back

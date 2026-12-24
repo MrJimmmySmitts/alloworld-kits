@@ -175,6 +175,58 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(stepper.advance(STEP / 2), 0)
 
 
+class Mover(ArcadeGame):
+    """Notes what a drag does to it."""
+
+    def __init__(self, seed: int) -> None:
+        super().__init__(seed)
+        self.did: list[tuple[str, float, float]] = []
+
+    def grabbed(self, x: float, y: float) -> None:
+        self.start()
+        self.did.append(("grabbed", x, y))
+
+    def aimed(self, x: float, y: float) -> None:
+        self.did.append(("aimed", x, y))
+
+    def dropped(self, x: float, y: float) -> None:
+        self.did.append(("dropped", x, y))
+
+    def lost(self) -> None:
+        self.did.append(("lost", 0, 0))
+
+
+class DragTests(unittest.TestCase):
+    def test_a_drag_picks_up_moves_and_puts_down_and_is_replayed(self) -> None:
+        live = Mover(1)
+        live.drop(9, 9)  # (nothing carried: nothing happens)
+        live.grab(1, 2)
+        live.grab(5, 5)  # (one at a time)
+        self.assertTrue(live.dragging)
+        live.step()
+        live.aim(3, 4)
+        live.drop(5, 6)
+        self.assertFalse(live.dragging)
+        live.grab(7, 7)
+        live.lose()
+        live.lose()
+        self.assertEqual(live.did, [("grabbed", 1, 2), ("aimed", 3, 4), ("dropped", 5, 6),
+                                    ("grabbed", 7, 7), ("lost", 0, 0)])  # fmt: skip
+        again = replay(Mover, 1, live.inputs, live.ticks)
+        self.assertEqual(again.did, live.did)
+
+    def test_pausing_lets_a_drag_go_and_a_game_thats_over_starts_none(self) -> None:
+        game = Mover(1)
+        game.grab(1, 1)
+        game.let_go()
+        self.assertEqual(game.did[-1][0], "lost")
+        game.grab(1, 1)
+        game.end()
+        self.assertFalse(game.dragging)
+        game.grab(2, 2)
+        self.assertEqual(len(game.did), 3)
+
+
 class VectorTests(unittest.TestCase):
     def test_vector_sums(self) -> None:
         a, b = Vec(3, 4), Vec(1, -2)
