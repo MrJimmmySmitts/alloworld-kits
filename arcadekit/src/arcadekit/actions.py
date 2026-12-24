@@ -1,8 +1,8 @@
 """What can be done in a game, by whoever does it (no toolkit).
 
 An :class:`Action` is one thing whole: its key, its name, its tags, and what doing it does. It
-never changes, and never knows who's doing it, only a :class:`Doer`: so a player, an enemy and a
-tower can all do the same one, each as hard as they are strong (:class:`Strength`).
+never changes, and never knows who's doing it, only what it asks of them: so a player, an enemy
+and a tower can all do the same one, each as hard as they are strong (:class:`Strength`).
 
 * To do one, ask whether there's any point now (:meth:`Action.ready`), then
   :meth:`~Action.land` it. When it may be done again is its doer's to say.
@@ -11,8 +11,9 @@ tower can all do the same one, each as hard as they are strong (:class:`Strength
 * A :class:`Shoot` is the plainest: it looses its doer's shots, loaded its way.
 
 A game's own actions say what they need of a doer: its type is the first of the two an action is
-of, and must be a :class:`Doer` at least. One that asks less can be done by anyone who'd do for one
-that asks more. The second is its tags' (:mod:`arcadekit.tags`).
+of. Shooting needs a :class:`Doer`, who aims; in a game with nothing to aim at, it's whoever can do
+what the action asks (a puzzle, say, with a charm used on it). One that asks less can be done by
+anyone who'd do for one that asks more. The second is its tags' (:mod:`arcadekit.tags`).
 """
 
 from __future__ import annotations
@@ -68,7 +69,7 @@ class Strength(Protocol[T_contra]):
 
 
 class Doer(Strength[T_contra], Protocol[T_contra]):
-    """Whoever's doing it: the least any can be asked."""
+    """Whoever's doing it, in a game where they aim: the least one who shoots can be asked."""
 
     @property
     def position(self) -> Vec:
@@ -86,11 +87,12 @@ class Doer(Strength[T_contra], Protocol[T_contra]):
         """Shoot, as ``action`` loads their launcher, the way they aim."""
 
 
-D_contra = TypeVar("D_contra", bound=Doer[Any], contravariant=True)
+By_contra = TypeVar("By_contra", contravariant=True)
+Aims_contra = TypeVar("Aims_contra", bound=Doer[Any], contravariant=True)
 
 
 @dataclass(frozen=True, kw_only=True)
-class Action(Element, Generic[D_contra, T]):
+class Action(Element, Generic[By_contra, T]):
     """Something that can be done, whoever does it."""
 
     key: str
@@ -102,24 +104,24 @@ class Action(Element, Generic[D_contra, T]):
         """Return the launcher of whoever it's ``by``, loaded with it."""
         return by.armed(self.load, self.tags)
 
-    def ready(self, by: D_contra) -> bool:
+    def ready(self, by: By_contra) -> bool:
         """Return whether there's any point doing it now (always, unless it says)."""
         del by
         return True
 
     @abstractmethod
-    def land(self, by: D_contra) -> None:
+    def land(self, by: By_contra) -> None:
         """Do it."""
 
 
 @dataclass(frozen=True, kw_only=True)
-class Shoot(Action[D_contra, T]):
+class Shoot(Action[Aims_contra, T]):
     """Shots, the way their doer aims."""
 
-    def ready(self, by: D_contra) -> bool:
+    def ready(self, by: Aims_contra) -> bool:
         """Return whether there's anything to shoot at."""
         return by.aimed
 
-    def land(self, by: D_contra) -> None:
+    def land(self, by: Aims_contra) -> None:
         """Loose them."""
         by.loose(self)
