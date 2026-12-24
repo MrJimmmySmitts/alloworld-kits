@@ -83,6 +83,25 @@ class SealTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             KeyFile.from_json("{", TEST)
 
+    def test_a_key_file_python_cant_take_in_is_damaged(self) -> None:
+        keys, _, _ = KeyFile.create("abc", "correct horse", CHEAP, TEST)
+        cost = f'"n": {CHEAP.n}'
+        self.assertIn(cost, keys.to_json())
+        deep = 200_000
+        cases = {
+            "not JSON": "{",
+            "lists nested too deeply": "[" * deep + "]" * deep,
+            "tables nested too deeply": '{"a":' * deep + "1" + "}" * deep,
+            "too long a number": keys.to_json().replace(cost, '"n": ' + "9" * 5000),
+            "an infinite number": keys.to_json().replace(cost, '"n": 1e999'),
+        }
+        for name, text in cases.items():
+            with (
+                self.subTest(name),
+                self.assertRaisesRegex(ValueError, r"^The key file is damaged\.$"),
+            ):
+                KeyFile.from_json(text, TEST)
+
 
 class FormatTests(unittest.TestCase):
     def test_a_blob_opens_only_in_its_own_format(self) -> None:

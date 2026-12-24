@@ -175,6 +175,9 @@ class KeyFile:
         """Read a key file in ``fmt``; raises ``ValueError`` if it's damaged or unsupported."""
         try:
             raw = json.loads(text)
+        except (ValueError, RecursionError) as error:  # not JSON, too long a number, too deep
+            raise ValueError("The key file is damaged.") from error
+        try:
             if raw["format"] != KEYFILE_FORMAT or raw["kdf"]["name"] != "scrypt":
                 raise ValueError("This key file was made by a newer version.")
             kdf = raw["kdf"]
@@ -193,7 +196,7 @@ class KeyFile:
                 _unb64(raw["recovery_key"]),
                 fmt,
             )
-        except (KeyError, TypeError, binascii.Error, json.JSONDecodeError) as error:
+        except (KeyError, TypeError, OverflowError, binascii.Error) as error:
             raise ValueError("The key file is damaged.") from error
 
 
