@@ -21,6 +21,7 @@ MODULE_OF = {
     "PySide6-Essentials": "PySide6",
     "cryptography": "cryptography",
     "flet-audio": "flet_audio",
+    "markdown-it-py": "markdown_it",
     "pillow": "PIL",
 }
 

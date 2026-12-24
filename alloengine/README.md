@@ -144,6 +144,25 @@ Then `run(alone(SPEC, LIGHT, DARK))`, with `run` from `alloengine.qt` and the ga
 
 Slime Invaders is a whole game made of nothing else.
 
+## Its design document
+
+Every game's design document keeps one pattern: what it is, the world, how it plays, what's in
+it, what it's made of, how it looks and sounds, what was decided, where it stands, what's next.
+
+```
+python -m alloengine.design mygame
+```
+
+writes `docs/design.md`. The controls, every element by its role, and the kits used are read from
+the game, between marks. The rest asks for the maker's own words, and those are never touched.
+
+* Run it again after a change. `--check`, among the game's checks, fails if it's out of date.
+* `--page design.html` also makes a web page of it, in the game's colours
+  (`alloengine[design]`).
+* What a class says is its docstring's first paragraph, so a good one is worth writing.
+* It imports the whole game, and sees what's at the top of its modules: an action or a piece made
+  inside a function isn't listed.
+
 ## Not in it
 
 What only some games need stays in its own kit, used beside the engine: dungeon floors and paths

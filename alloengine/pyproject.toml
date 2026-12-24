@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "alloengine"
-version = "0.1.1"
+version = "0.2.0"
 description = "AlloEngine: AlloWorld's 2D game engine, its kits brought together by the roles a game's parts play."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 qt = ["arcadeshell[qt]>=0.9.13"]  # the window (alloengine.qt)
+design = ["markdown-it-py>=3,<5"]  # a design document as a web page (alloengine.design.page)
 
 [tool.setuptools.packages.find]
 where = ["src"]
