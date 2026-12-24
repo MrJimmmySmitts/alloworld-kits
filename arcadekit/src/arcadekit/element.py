@@ -6,6 +6,7 @@ own, and a game's own things inherit from a role:
 * :class:`~arcadekit.effects.Effect` is on someone for a while.
 * :class:`~arcadekit.entities.Entity` is somewhere, and can be met.
 * :class:`~arcadekit.behaviours.Behaviour` says where an entity goes next.
+* :class:`~arcadekit.actions.Action` is something that can be done, whoever does it.
 
 It says nothing about its elements itself: what each has (a key, a place) is its role's to say.
 """

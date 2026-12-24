@@ -29,6 +29,8 @@
 * :mod:`arcadekit.effects` - what's on someone for a while (buffs, poisons), counted in
   steps, some with charges to use; :mod:`arcadekit.conditions` - the usual ones: guarded,
   stunned, burning, slowed and shielded.
+* :mod:`arcadekit.actions` - what can be done, whoever does it: a player, an enemy or a tower;
+  :mod:`arcadekit.tags` - what a thing's tags are for, and what gives it more.
 
 A UI only draws a game and passes it the player's input; see ``sketchkit`` for
 drawing one.
