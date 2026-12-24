@@ -23,6 +23,9 @@
 * :mod:`arcadekit.upgrades` - level-ups in a run, and three upgrades offered at each.
 * :mod:`arcadekit.interactables` - chests, levers and pressure plates, locked or not,
   linked to the targets they power.
+* :mod:`arcadekit.element` - the one root of the roles a game's elements play.
+* :mod:`arcadekit.entities` - what's there, with a place and a size, and who's within reach;
+  :mod:`arcadekit.combatants` - one with a fighter for its body.
 * :mod:`arcadekit.effects` - what's on someone for a while (buffs, poisons), counted in
   steps, some with charges to use; :mod:`arcadekit.conditions` - the usual ones: guarded,
   stunned, burning, slowed and shielded.

@@ -6,6 +6,9 @@ A small core for 2D arcade games: no toolkit, no dependencies.
 - `arcadekit.vector`: `Vec`.
 - `arcadekit.collide`: `Ball`, `Wall`, `Box`, `Post` and `move()`, which never lets a fast ball pass through a thin wall; `boxes_of()` joins a tiled room's wall cells into a few boxes.
 - `arcadekit.flipper`: a pinball `Flipper`.
+- `arcadekit.element`: `Element`, the one root of the roles a game's elements play: an `Effect` and an `Entity` so far.
+- `arcadekit.entities`: `Entity`, the abstract something that's there, with a place and a size (a `Fighter`, a `Shot`, a `Pickup`, a `Device`); `in_reach()`, which of any of them are within reach of a spot, and `nearest()`.
+- `arcadekit.combatants`: `Combatant`, an entity with a `Fighter` for its body: a hero, an enemy.
 - `arcadekit.effects`: `Effect`, the abstract something on someone for a while (what it does each step, and which stays when two of a kind meet), `Wearing`, one that takes health now and then, and `Effects`, all that's on them, counted in fixed steps, some with charges to use.
 - `arcadekit.conditions`: the usual effects: `Guard`, `Stun`, `Burn`, `Slow` (the stronger wins) and `Shield` (it takes the next hit), and `pace()`, how fast the slowed go.
 - `arcadekit.combat`: `Fighter` (a ball with health, armour, a team and timed effects), `hurt()` (damage through armour, less its penetration but always 1, and knockback, then a moment guarded, stunned or burning), `critical()` (a crit rolled from the game's own random), `smoulder()` (a burning fighter's hurt each half second), `heal()`, `moved()` (its own way plus the push, through walls) `Arc`, a melee swing that strikes each fighter in it once, and `Dash`, a burst of distance (a push, so walls stop it) with a moment guarded and a wait before the next, and `Boost`, a power for a while: paid for (`Pay`, as a weapon is), on for a time, then a wait. `core.steps()` and `core.per_step()` turn seconds and speeds into steps.

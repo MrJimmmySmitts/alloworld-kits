@@ -40,6 +40,7 @@ from arcadekit.conditions import (
 )
 from arcadekit.core import per_step, steps
 from arcadekit.effects import Effects
+from arcadekit.entities import Entity
 from arcadekit.vector import Vec
 
 PUSH_FADE = 0.93
@@ -63,7 +64,7 @@ def free(cost: int) -> bool:
 
 
 @dataclass
-class Fighter:
+class Fighter(Entity):
     """Something that can be hurt: where it is, its health and its side.
 
     ``most`` is the health it can be healed to (0: as much as it starts with).
@@ -83,6 +84,24 @@ class Fighter:
         """Take the health it starts with as its most, unless a most was given."""
         if self.most <= 0:
             self.most = self.health
+
+    @property
+    def position(self) -> Vec:
+        """Return where it is: its body's middle."""
+        return self.body.position
+
+    @position.setter
+    def position(self, spot: Vec) -> None:
+        self.body.position = spot
+
+    @property
+    def radius(self) -> float:
+        """Return how big its body is."""
+        return self.body.radius
+
+    @radius.setter
+    def radius(self, radius: float) -> None:
+        self.body.radius = radius
 
     @property
     def alive(self) -> bool:

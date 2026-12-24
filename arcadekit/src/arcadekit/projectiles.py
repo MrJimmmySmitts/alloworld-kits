@@ -24,11 +24,12 @@ from dataclasses import dataclass, field
 
 from arcadekit.combat import Fighter, Pay, critical, free, hurt
 from arcadekit.core import per_step, steps
+from arcadekit.entities import Entity
 from arcadekit.vector import Vec
 
 
 @dataclass
-class Shot:
+class Shot(Entity):
     """A shot in flight: where it is, its way (length 1), and what it does on landing."""
 
     position: Vec

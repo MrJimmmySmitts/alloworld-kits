@@ -15,7 +15,7 @@ game built on it replays exactly and plays the same on the desktop and a phone.
   `hits` (every hit to beat it all). A `Horde` is the foes on a track: `add` one, `step`
   them all (returning those through), `hit` one (a hit's extra damage goes on into the
   rank beneath; what it becomes walks on from where it fell, a little apart), `within` a
-  reach of a spot, and each `Foe` can be slowed (`slow_down`) or stunned (`stun`).
+  reach of a spot, and each `Foe` (an arcadekit `Entity`) can be slowed (`slow_down`) or stunned (`stun`).
 - `defensekit.waves`: a `Wave` of `Group`s (so many of a rank, so many seconds apart,
   from so far in); `schedule()` lays it out in steps, and a `Spawner` sends it in.
 - `defensekit.targeting`: `Aim` (`FIRST`, `LAST`, `STRONG`, `CLOSE`; `next()` cycles),
