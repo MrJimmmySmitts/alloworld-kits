@@ -139,6 +139,9 @@ class GameSpec(Generic[G]):
     status_caption: str = ""  # a figure of the game's own after the time, such as "LIVES"
     status: Callable[[G], str] | None = None  # what it shows (None: no such figure)
     over_banner: bool = True  # say "Game over" over the play (False: leave the field in sight)
+    # Open the records over a game that wins or places (False: it sums itself up as it ends;
+    # they're kept all the same).
+    pops_records: bool = True
     banner_at: float | None = None  # how far down the play its notes sit (None: near the top)
     # Its notes sit in the middle of the play area, zoomed or not (over ``banner_at``): for
     # news the player should see wherever they're looking, such as a big puzzle's.

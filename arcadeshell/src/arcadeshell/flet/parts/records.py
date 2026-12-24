@@ -78,7 +78,7 @@ class GameRecords(GameState):
             self.host.say(said)
         self.show_shut()  # (a win may open another)
         self.records = board
-        if shows_after(entry, place):
+        if spec.pops_records and shows_after(entry, place):
             self.standings = StandingsPopup(
                 self.host.page,
                 spec,
