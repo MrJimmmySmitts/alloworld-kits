@@ -25,6 +25,7 @@ from arcadekit.core import per_step
 from arcadekit.effects import Effects
 from arcadekit.entities import Entity, in_reach
 from arcadekit.vector import Vec
+from defensekit.following import Follow
 from defensekit.track import Track
 
 SPREAD = 0.35
@@ -98,14 +99,23 @@ class Ladder:
 
 @dataclass(eq=False)
 class Foe(Entity):
-    """One foe on the road: its rank, how far along it is, and the hits it has left."""
+    """One foe on the road: its rank, its walk along it, and the hits it has left."""
 
     rank: Rank
-    distance: float
+    walk: Follow
     health: int
     position: Vec
     number: int
     effects: Effects[Hashable] = field(default_factory=effects)
+
+    @property
+    def distance(self) -> float:
+        """Return how far along the road it is."""
+        return self.walk.distance
+
+    @distance.setter
+    def distance(self, distance: float) -> None:
+        self.walk.distance = distance
 
     @property
     def spot(self) -> Vec:
@@ -172,7 +182,8 @@ class Horde:
         """Put a foe of rank ``key`` on the road, ``distance`` along (its start, by default)."""
         rank = self.ladder[key]
         self._count += 1
-        foe = Foe(rank, distance, rank.toughness, self.track.at(distance), self._count)
+        walk = Follow(self.track, distance)
+        foe = Foe(rank, walk, rank.toughness, walk.spot, self._count)
         self.foes.append(foe)
         return foe
 
@@ -183,12 +194,12 @@ class Horde:
             if foe.stunned:
                 foe.effects.tick(Status.STUNNED)  # (a slow waits till it walks again)
                 continue
-            foe.distance += per_step(foe.rank.speed) * foe.pace
+            spot = foe.walk.along(per_step(foe.rank.speed) * foe.pace)
             foe.effects.tick()
-            if foe.distance >= self.track.length:
+            if foe.walk.done:
                 through.append(foe)
             else:
-                foe.position = self.track.at(foe.distance)
+                foe.position = spot
         if through:
             self.foes = [foe for foe in self.foes if foe not in through]
         return through
