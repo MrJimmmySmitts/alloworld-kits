@@ -14,6 +14,10 @@ Besides buttons, a game can be played with two thumb sticks (:class:`Stick`):
 one to move, one to aim, each tilted any way and any amount. A game reads them
 with :meth:`ArcadeGame.steering` and :meth:`ArcadeGame.aiming`, which fall back on
 the arrow keys and the mouse, so the same game plays on a keyboard and a phone.
+
+Things can be dragged, too (a card, a chess piece): :meth:`ArcadeGame.grab` picks up
+what's at a point, :meth:`ArcadeGame.aim` moves it, and :meth:`ArcadeGame.drop` puts it
+down. A drag that can't finish (the play paused, the mouse lost) is let go, not dropped.
 """
 
 from __future__ import annotations
@@ -76,10 +80,12 @@ class Phase(Enum):
 class Input:
     """One input, and the step it arrived on.
 
-    ``kind`` is ``press``, ``release``, ``point``, ``aim`` or ``tilt``. For a
+    ``kind`` is ``press``, ``release``, ``point``, ``aim``, ``tilt``, ``grab``, ``drop``
+    or ``lose`` (a drag let go, not dropped). For a
     press or release, ``control`` says which; a ``point`` (a click, in the game's
     own units) has ``x``, ``y`` and ``alt`` (the second mouse button); an ``aim``
-    (the mouse moving, for games steered by it) has ``x`` and ``y``; a ``tilt``
+    (the mouse moving, for games steered by it), a ``grab`` and a ``drop`` have ``x`` and
+    ``y``; a ``tilt``
     has the ``stick`` and how far it leans, ``x`` and ``y``, each -1 to 1.
     """
 
@@ -117,6 +123,7 @@ class ArcadeGame:
         self._held: set[Control] = set()
         self._tilts: dict[Stick, Vec] = {}
         self.pointer: Vec | None = None  # where the mouse was last aimed, in the game's units
+        self.dragging = False  # between a grab and its drop
 
     @property
     def over(self) -> bool:
@@ -162,6 +169,32 @@ class ArcadeGame:
         self.inputs.append(Input(self.ticks, "aim", x=x, y=y))
         self.pointer = Vec(x, y)
         self.aimed(x, y)
+
+    def grab(self, x: float, y: float) -> None:
+        """Start a drag at (``x``, ``y``), in the game's units: pick up what's there."""
+        if self.over or self.dragging:
+            return
+        self.inputs.append(Input(self.ticks, "grab", x=x, y=y))
+        self.pointer = Vec(x, y)
+        self.dragging = True
+        self.grabbed(x, y)
+
+    def drop(self, x: float, y: float) -> None:
+        """End the drag at (``x``, ``y``): put down what's carried."""
+        if not self.dragging:
+            return
+        self.inputs.append(Input(self.ticks, "drop", x=x, y=y))
+        self.pointer = Vec(x, y)
+        self.dragging = False
+        self.dropped(x, y)
+
+    def lose(self) -> None:
+        """Let the drag go without dropping it anywhere: what's carried goes back."""
+        if not self.dragging:
+            return
+        self.inputs.append(Input(self.ticks, "lose"))
+        self.dragging = False
+        self.lost()
 
     def tilt(self, stick: Stick, x: float, y: float) -> None:
         """Lean ``stick`` by (``x``, ``y``), each -1 to 1 (0, 0: let go); no further than 1."""
@@ -217,7 +250,8 @@ class ArcadeGame:
             self.phase = Phase.PLAYING
 
     def let_go(self) -> None:
-        """Let every held control go (when play is paused, keys let go unseen)."""
+        """Let every held control go, and any drag (when play is paused, keys let go unseen)."""
+        self.lose()
         for control in list(Control):
             self.release(control)
         for stick in list(self._tilts):
@@ -226,6 +260,7 @@ class ArcadeGame:
     def end(self) -> None:
         """End the game (it can't be played on)."""
         self.phase = Phase.OVER
+        self.dragging = False
         self._held.clear()
         self._tilts.clear()
 
@@ -245,6 +280,15 @@ class ArcadeGame:
 
     def aimed(self, x: float, y: float) -> None:
         """React to the mouse moving to (``x``, ``y``) (most games ignore it)."""
+
+    def grabbed(self, x: float, y: float) -> None:
+        """React to a drag starting at (``x``, ``y``)."""
+
+    def dropped(self, x: float, y: float) -> None:
+        """React to the drag ending at (``x``, ``y``)."""
+
+    def lost(self) -> None:
+        """React to the drag being let go, dropped nowhere."""
 
     def tilted(self, stick: Stick, lean: Vec) -> None:
         """React at once to ``stick`` leaning by ``lean`` (most games read it each step)."""
@@ -275,6 +319,12 @@ def _apply(game: ArcadeGame, entry: Input) -> None:
         game.point(entry.x, entry.y, alt=entry.alt)
     elif entry.kind == "aim":
         game.aim(entry.x, entry.y)
+    elif entry.kind == "grab":
+        game.grab(entry.x, entry.y)
+    elif entry.kind == "drop":
+        game.drop(entry.x, entry.y)
+    elif entry.kind == "lose":
+        game.lose()
     elif entry.kind == "tilt" and entry.stick is not None:
         game.tilt(entry.stick, entry.x, entry.y)
     elif entry.control is not None and entry.kind == "press":

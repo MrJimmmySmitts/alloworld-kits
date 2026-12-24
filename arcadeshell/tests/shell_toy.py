@@ -52,6 +52,24 @@ class Toy(ArcadeGame):
             self.end()
 
 
+class Draggable(Toy):
+    """The toy with things to drag: it notes each drag."""
+
+    def __init__(self, seed: int, variant: str = "", player: Any = None) -> None:
+        super().__init__(seed, variant, player)
+        self.drags: list[str] = []
+
+    def grabbed(self, x: float, y: float) -> None:
+        self.start()
+        self.drags.append(f"grabbed {x:.0f} {y:.0f}")
+
+    def dropped(self, x: float, y: float) -> None:
+        self.drags.append(f"dropped {x:.0f} {y:.0f}")
+
+    def lost(self) -> None:
+        self.drags.append("lost")
+
+
 class BigToy(Toy):
     """The toy at a hundred by a hundred: too big to click whole, so a zooming one zooms."""
 

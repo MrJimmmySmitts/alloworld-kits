@@ -12,7 +12,7 @@ try:
 except ImportError:  # the Flet back end is optional
     ft = None  # type: ignore[assignment]  # (the tests skip)
 
-from shell_toy import App, spec
+from shell_toy import App, Draggable, spec
 
 from arcadekit.core import Control, Stick
 from arcadekit.vector import Vec
@@ -152,6 +152,27 @@ class GameScreenTests(unittest.TestCase):
         screen._tapped(Tap())
         self.assertIsNot(screen.play.game, first)
         self.assertEqual(screen.play.game.score, 2, "and the tap played on")
+
+    def test_a_finger_drags_what_it_first_touched(self) -> None:
+        def at(x: float) -> Any:
+            return mock.Mock(local_position=mock.Mock(x=x, y=180.0))
+
+        screen = self.screen(make=Draggable, drags=True)
+        check(screen.control)
+        game = screen.play.game
+        screen.touch.on_pan_down(at(180.0))
+        screen.touch.on_pan_start(at(200.0))  # (Flutter tells of a drag once it's under way)
+        screen.touch.on_pan_update(at(250.0))
+        screen.touch.on_pan_end(at(283.2))
+        self.assertEqual(game.drags, ["grabbed 5 5", "dropped 8 5"])
+        self.assertEqual(len(game.aims), 2)
+        screen.touch.on_pan_down(at(180.0))
+        screen.touch.on_pan_cancel(None)
+        self.assertEqual(len(game.drags), 2, "a tap: nothing was picked up")
+        screen.play.set_paused(True)
+        screen.touch.on_pan_start(at(200.0))
+        self.assertFalse(screen.play.paused, "the touch only carried on")
+        self.assertEqual(len(game.drags), 2)
 
     def test_centred_notes_sit_in_the_middle_of_the_screen_zoomed_or_not(self) -> None:
         import flet.canvas as cv

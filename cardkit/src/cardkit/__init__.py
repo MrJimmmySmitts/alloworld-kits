@@ -1,0 +1,12 @@
+"""cardkit: a card game's parts, with no toolkit and no dependencies.
+
+* :mod:`cardkit.cards` - a :class:`~cardkit.cards.Card`, its :class:`~cardkit.cards.Suit`
+  (red or black) and rank, and a whole :func:`~cardkit.cards.deck`.
+* :mod:`cardkit.dealing` - :func:`~cardkit.dealing.shuffled`: a deck in the order its
+  number says, the same on every device and every version of Python.
+* :mod:`cardkit.piles` - a :class:`~cardkit.piles.Pile` (some of its cards face down),
+  never changed but replaced, so a game keeps old ones to undo with.
+* :mod:`cardkit.runs` - which cards go on which: in suit going up, or down in turns of
+  red and black, and how long a run is.
+* :mod:`cardkit.fan` - where each card of a column sits, squeezed to fit its room.
+"""

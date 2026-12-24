@@ -105,6 +105,18 @@ class GameScreen(GameClock, GameRecords, GamePickers, PlayAreaTouches, GameContr
                 on_scale_start=self._pinched,  # (a scale gesture is a drag, too)
                 on_scale_update=self._pinching,
             )
+        elif spec.drags:  # (no long press: a finger that rests, then moves, is a drag too)
+            self._touched_at = None
+            self.touch = ft.GestureDetector(
+                content=board,
+                expand=True,
+                on_tap_up=self._tapped,
+                on_pan_down=self._touched,
+                on_pan_start=self._grabbed,
+                on_pan_update=self._carried,
+                on_pan_end=self._dropped,
+                on_pan_cancel=self._let_fall,
+            )
         else:
             self.touch = ft.GestureDetector(
                 content=board,

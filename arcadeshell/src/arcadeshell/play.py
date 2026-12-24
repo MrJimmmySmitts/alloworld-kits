@@ -334,6 +334,26 @@ class Play:
             at = self.fit().to_game(x, y)
             self.game.aim(at.x, at.y)
 
+    # ----- dragging (the mouse, or a finger) -----
+
+    def grab(self, x: float, y: float) -> bool:
+        """Pick up what's at the pixel (``x``, ``y``) if the spec drags; say if it was asked."""
+        if self.paused or not self.spec.drags:
+            return False
+        at = self.fit().to_game(x, y)
+        self.game.grab(at.x, at.y)
+        return self.game.dragging
+
+    def drag(self, x: float, y: float) -> None:
+        """Move what's carried to the pixel (``x``, ``y``)."""
+        if self.game.dragging:
+            self.aim(x, y)
+
+    def drop(self, x: float, y: float) -> None:
+        """Put down what's carried at the pixel (``x``, ``y``)."""
+        at = self.fit().to_game(x, y)
+        self.game.drop(at.x, at.y)
+
     def press(self, control: Control) -> None:
         """Hold ``control`` down (a key, a finger on a half of the table or a button)."""
         if not self.paused:

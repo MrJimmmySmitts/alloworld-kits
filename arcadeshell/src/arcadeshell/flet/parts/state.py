@@ -49,5 +49,6 @@ class GameState:
     strip_width: float
     thumb_sticks: list[ThumbStick]  # only a game with sticks has them
     _pinch: float  # the pinch's scale so far
+    _touched_at: ft.Offset | None  # where the finger on the play area came down
     _running: bool
     _prizes: int  # the prizes the game has earned and were kept
