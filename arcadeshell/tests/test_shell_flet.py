@@ -131,6 +131,15 @@ class GameScreenTests(unittest.TestCase):
         self.host.page.pop_dialog.assert_called()
         self.assertIsNot(screen.play.game, first)
 
+    def test_a_game_that_sums_itself_up_pops_up_no_records_but_keeps_them(self) -> None:
+        screen = self.screen(pops_records=False)
+        screen.play.tap(180, 180)
+        screen.play.tap(180, 180)
+        screen.frame(1 / 60)
+        self.assertTrue(screen.play.game.won)
+        self.assertIsNone(screen.standings)
+        self.assertEqual(len(self.host.kept), 1)
+
     def test_a_tap_once_its_over_starts_again_where_the_spec_says(self) -> None:
         screen = self.screen(restarts=True)
         screen.play.tap(180, 180)

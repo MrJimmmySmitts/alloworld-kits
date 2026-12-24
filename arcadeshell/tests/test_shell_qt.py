@@ -130,6 +130,15 @@ class QtTests(unittest.TestCase):
         self.view.tick(0.1)
         self.assertIsNone(self.page.standings)
 
+    def test_a_game_that_sums_itself_up_opens_no_records_but_keeps_them(self) -> None:
+        self.page.play(spec(pops_records=False), seed=3)
+        for _ in range(3):
+            self.key(Qt.Key.Key_Right)
+        self.view.tick(0.1)
+        self.assertTrue(self.view.game.won)  # type: ignore[union-attr]
+        self.assertIsNone(self.page.standings)
+        self.assertEqual(len(self.host.kept), 1)
+
     def test_each_prize_earned_goes_to_the_app_once(self) -> None:
         self.key(Qt.Key.Key_Right)
         self.key(Qt.Key.Key_Right)  # two points: a prize
