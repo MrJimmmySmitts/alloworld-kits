@@ -3,7 +3,7 @@
 * :func:`write` writes through a temporary file beside it and swaps it in, so a
   crash can't leave half of one.
 * :func:`read` refuses a file bigger than the save could be, or one that isn't
-  JSON, before it's parsed any further.
+  JSON Python can take in, before it's parsed any further.
 * :func:`load` reads and parses a save; if that fails, the file is put aside
   (``<name>.damaged``, so nothing is lost) and the app starts afresh, told why.
 """
@@ -28,7 +28,8 @@ def read(path: Path, most_bytes: int) -> object | None:
     """Return the JSON at ``path`` (``None`` if there's no file).
 
     Raises:
-        DamagedError: if it's bigger than ``most_bytes``, or isn't JSON.
+        DamagedError: if it's bigger than ``most_bytes``, isn't JSON, or is JSON
+            Python can't take in (nested too deeply, or a number of thousands of digits).
     """
     try:
         size = path.stat().st_size
@@ -40,6 +41,8 @@ def read(path: Path, most_bytes: int) -> object | None:
         return json.loads(path.read_text(encoding="utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise DamagedError(f"not JSON: {error}") from error
+    except (RecursionError, ValueError) as error:  # ValueError: Python's limit on digits
+        raise DamagedError(f"JSON nested too deeply, or too long a number: {error}") from error
 
 
 def write(path: Path, data: object) -> None:
