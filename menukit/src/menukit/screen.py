@@ -5,13 +5,20 @@ A :class:`Screen` draws itself through a sketchkit :class:`~sketchkit.sketch.Ske
 :class:`Move` for its :class:`~menukit.flow.Flow` (or ``None``, to stay). Keys come by the
 names on them: ``"Up"``, ``"Down"``, ``"Left"``, ``"Right"``, ``"Enter"``, ``"Space"``,
 ``"Escape"``, ``"Tab"`` and letters (``"W"``).
+
+What it shows is a :class:`~hudkit.pieces.Page` of pieces, its :meth:`Screen.layout`. (It isn't
+a page itself: it has a flow under it, a clock and the keys, which a page knows nothing of.)
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
+from arcadekit.element import Element
+from hudkit import place
+from hudkit.pieces import Page
+from hudkit.place import Box as Box  # noqa: PLC0414 - a screen's boxes are a HUD's
 from sketchkit.sketch import Point, Sketch
 
 if TYPE_CHECKING:
@@ -26,7 +33,7 @@ LEAVE = frozenset({"Escape", "Backspace"})
 
 
 @dataclass(frozen=True)
-class Stage:
+class Stage(place.Screen):
     """The units every screen of a flow draws in; a back end fits them to its window."""
 
     width: float = 1600.0
@@ -38,26 +45,7 @@ class Stage:
         return self.width / 2
 
 
-@dataclass(frozen=True)
-class Box:
-    """A rectangle on the stage, for drawing in and for telling what the pointer is over."""
-
-    x: float
-    y: float
-    width: float
-    height: float
-
-    def holds(self, at: Point) -> bool:
-        """Return whether ``at`` is inside."""
-        return self.x <= at.x <= self.x + self.width and self.y <= at.y <= self.y + self.height
-
-    @property
-    def centre_y(self) -> float:
-        """Return how far down its middle is."""
-        return self.y + self.height / 2
-
-
-class Screen:
+class Screen(Element):
     """A screen that does nothing until a kind of screen says otherwise.
 
     ``backdrop`` is the colour behind it, edge to edge of the window (``None``: the
@@ -75,8 +63,14 @@ class Screen:
 
         return self.look or PLAIN
 
+    def layout(self, stage: Stage) -> Page[Any]:
+        """Return its pieces, each in its place on ``stage`` (a plain screen: none)."""
+        del stage
+        return Page(())
+
     def draw(self, sketch: Sketch, stage: Stage) -> None:
-        """Draw the screen on ``stage``."""
+        """Draw its pieces on ``stage``."""
+        self.layout(stage).draw(sketch, stage.box, self)
 
     def tick(self, seconds: float) -> Move | None:
         """Note that ``seconds`` have gone by."""

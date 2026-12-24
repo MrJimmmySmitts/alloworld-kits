@@ -37,6 +37,11 @@ class Box:
         return XY(self.x + self.width / 2, self.y + self.height / 2)
 
     @property
+    def centre_y(self) -> float:
+        """Return how far down its middle is."""
+        return self.y + self.height / 2
+
+    @property
     def area(self) -> Area:
         """Return its left, top, right and bottom, as :mod:`sketchkit.hud` takes them."""
         return self.x, self.y, self.right, self.bottom
@@ -49,6 +54,20 @@ class Box:
     def holds(self, at: Point) -> bool:
         """Return whether ``at`` is inside it, or on its edge."""
         return self.x <= at.x <= self.right and self.y <= at.y <= self.bottom
+
+    def put(self, place: Place | None) -> Box:
+        """Return where on it ``place`` is (``None``: all of it)."""
+        if place is None:
+            return self
+        over, along = place.anchor.value
+        across = -place.across if over == 1.0 else place.across
+        down = -place.down if along == 1.0 else place.down
+        return Box(
+            self.x + (self.width - place.width) * over + across,
+            self.y + (self.height - place.height) * along + down,
+            place.width,
+            place.height,
+        )
 
 
 class Anchor(Enum):
@@ -79,6 +98,11 @@ class Place:
     across: float = 0.0
     down: float = 0.0
 
+    @classmethod
+    def fixed(cls, box: Box) -> Place:
+        """Return the place that's always ``box``, on whatever it's put (from its top left)."""
+        return cls(Anchor.TOP_LEFT, box.width, box.height, box.x, box.y)
+
 
 @dataclass(frozen=True)
 class Screen:
@@ -94,12 +118,4 @@ class Screen:
 
     def put(self, place: Place) -> Box:
         """Return where on it ``place`` is."""
-        over, along = place.anchor.value
-        across = -place.across if over == 1.0 else place.across
-        down = -place.down if along == 1.0 else place.down
-        return Box(
-            (self.width - place.width) * over + across,
-            (self.height - place.height) * along + down,
-            place.width,
-            place.height,
-        )
+        return self.box.put(place)

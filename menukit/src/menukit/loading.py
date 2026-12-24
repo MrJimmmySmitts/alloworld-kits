@@ -12,6 +12,9 @@ import random
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from hudkit.pieces import Page, Piece
+from hudkit.place import Box, Place
+from menukit.pieces import Words
 from menukit.screen import Move, Screen, Stage
 from sketchkit.sketch import Sketch
 
@@ -70,6 +73,19 @@ def fitful(seed: int, lurches: int = 6) -> Pace:
     return pace
 
 
+class Bar(Piece["Loading"]):
+    """The bar of a loading screen, filled as far as it's got."""
+
+    def draw(self, sketch: Sketch, box: Box, game: Loading) -> None:
+        """Draw the track, and what's filled of it."""
+        colours, round_by = sketch.colours, box.height / 2
+        sketch.box(*box.sides, fill=colours.track, radius=round_by)
+        filled = box.width * game.progress
+        if filled > 0:
+            sketch.box(box.x, box.y, max(filled, box.height), box.height,
+                       fill=colours.primary, radius=round_by)  # fmt: skip
+
+
 class Loading(Screen):
     """``lines`` over a filling bar for ``seconds``; then the move ``then()`` gives."""
 
@@ -110,22 +126,16 @@ class Loading(Screen):
             return self.then()
         return None
 
-    def draw(self, sketch: Sketch, stage: Stage) -> None:
-        """Draw the words in the middle, one under another, and the bar below."""
-        tall = sum(line.size * 1.6 for line in self.lines)
-        y = stage.height * 0.45 - tall / 2
-        for line in self.lines:
+    def layout(self, stage: Stage) -> Page[Loading]:
+        """Return the words in the middle, one under another, and the bar below."""
+        y = stage.height * 0.45 - sum(line.size * 1.6 for line in self.lines) / 2
+        pieces: list[Piece[Loading]] = []
+        for index, line in enumerate(self.lines):
             y += line.size * 0.8
-            sketch.text(stage.middle, y, line.words, colour=line.colour or sketch.colours.text,
-                        points=sketch.points(line.size), bold=line.bold)  # fmt: skip
+            pieces.append(Words(f"line {index}", line.words, y, stage, size=line.size,
+                                colour=line.colour, bold=line.bold))  # fmt: skip
             y += line.size * 0.8
         if self.bar:
-            left = stage.middle - BAR_WIDTH / 2
-            top = y + 60.0
-            colours = sketch.colours
-            sketch.box(left, top, BAR_WIDTH, BAR_HEIGHT, fill=colours.track,
-                       radius=BAR_HEIGHT / 2)  # fmt: skip
-            filled = BAR_WIDTH * self.progress
-            if filled > 0:
-                sketch.box(left, top, max(filled, BAR_HEIGHT), BAR_HEIGHT,
-                           fill=colours.primary, radius=BAR_HEIGHT / 2)  # fmt: skip
+            box = Box(stage.middle - BAR_WIDTH / 2, y + 60.0, BAR_WIDTH, BAR_HEIGHT)
+            pieces.append(Bar("bar", Place.fixed(box)))
+        return Page(pieces)

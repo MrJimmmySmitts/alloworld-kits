@@ -12,9 +12,7 @@ roles, and the engine does the rest.
 | `Behaviour` | Where an entity goes next | `aim` |
 | `Action` | Something done, whoever does it | `land` |
 | `Effect` | On someone for a while | its `key`, and `act` if it does something |
-| `Piece` | A part of the screen over the play | how it's drawn |
-
-(`Piece` is hudkit's, and doesn't inherit from `Element`: it's a role by what it does.)
+| `Piece` | A part of what's on the screen | how it's drawn |
 
 ## An entity
 
@@ -97,6 +95,26 @@ def health(sketch, box, game):
 
 HUD = Hud([Piece("health", Place(Anchor.TOP_LEFT, 2, 0.5, 0.2, 0.2), health)])
 ```
+
+A piece that answers a press is a class of its own, and a `Page` is a piece made of pieces:
+
+```python
+from alloengine.roles import Page, Piece
+from alloengine.screen import Anchor, Place
+
+
+class Done(Piece):
+    def draw(self, sketch, box, game):
+        sketch.text(*box.centre, "Done")
+
+    def press(self, at, box, game):
+        game.open = False
+
+
+BAG = Page([Done("done", Place(Anchor.BOTTOM, 3, 1, 0, 0.5))], shown=lambda game: game.open)
+```
+
+`BAG.press(at, box, game)` hands a press to the piece it landed on.
 
 ## The game, and its window
 

@@ -2,12 +2,15 @@
 
 The screens around play: a title menu, a loading screen that takes as long as it's told,
 a settings screen. Drawn through `sketchkit` in a stage of the game's own units (1600 by
-900 by default), so they fit any window; no toolkit in the core. Needs `sketchkit` and
-`settingskit`; `menukit[qt]` for the window.
+900 by default), so they fit any window; no toolkit in the core. Needs `arcadekit`, `hudkit`,
+`sketchkit` and `settingskit`; `menukit[qt]` for the window.
 
 - `screen`: a `Screen` draws on a `Stage` and answers the clock, keys (by their names:
   `"Up"`, `"Enter"`, `"Escape"`, `"W"`) and the pointer with a move: `Push(screen)`,
   `Swap(screen)`, `Back()` or `Quit(status)`.
+  It draws its `layout(stage)`, a hudkit `Page` of pieces.
+- `pieces`: what the screens are made of: a `Heading`, `Words`, and `Control`s (a menu's
+  `Button`, a setting's `Row`), which a `Controls` screen gives the focus and presses.
 - `flow.Flow`: the screens, one over another, from the first; it makes their moves.
   `Back` from the last one quits.
 - **The safety net** (`flow`, `faults`, `recovery`): every call into a screen is guarded.

@@ -4,11 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hudkit"
-version = "0.1.0"
-description = "A game's HUD, apart from its world: a screen of its own, pieces anchored to its edges, and the world seen through a view."
+version = "0.1.1"
+description = "What's on a game's screen: pieces, pages of them, the HUD over the play, and the world seen through a view."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
-dependencies = ["sketchkit>=0.4.9"]
+# The other kits, by name: an app pins them all to one release of alloworld-kits.
+dependencies = ["arcadekit>=0.4.25", "sketchkit>=0.4.9"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

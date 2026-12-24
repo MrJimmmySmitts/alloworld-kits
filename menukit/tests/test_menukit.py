@@ -13,6 +13,7 @@ from menukit.loading import Line, Loading, fitful, steady
 from menukit.look import PLAIN, Look
 from menukit.menu import Item, Menu
 from menukit.options import OptionsScreen
+from menukit.pieces import Control
 from menukit.reading import LINE, Reading
 from menukit.screen import Back, Box, Move, Push, Quit, Screen, Stage, Swap
 from settingskit.options import Choice, KeyBind, Steps, Toggle
@@ -29,6 +30,27 @@ SHEET = Sheet("toy", (Choice("theme", "Theme", ("Dark", "Light")), Toggle("full"
 
 def middle(box: Box, across: float = 0.5) -> XY:
     return XY(box.x + box.width * across, box.centre_y)
+
+
+class PieceTests(unittest.TestCase):
+    def test_a_screen_s_controls_are_pieces_where_its_boxes_are(self) -> None:
+        items = (Item("Play", Quit), Item("Gone", Quit, enabled=False))
+        for screen in (Menu("T", items), OptionsScreen("S", SHEET.defaults(), extra=items)):
+            with self.subTest(type(screen).__name__):
+                page = screen.layout(STAGE)
+                controls = [piece for piece in page.pieces if isinstance(piece, Control)]
+                places = [page.box_of(piece.key, STAGE.box) for piece in controls]
+                self.assertEqual(places, screen.boxes(STAGE))
+
+    def test_a_button_that_can_t_be_used_does_nothing(self) -> None:
+        for screen, focused in (
+            (Menu("T", (Item("Play", Quit), Item("Gone", Quit, enabled=False))), 0),
+            (OptionsScreen("S", SHEET.defaults(), extra=(Item("Gone", Quit, enabled=False),)), 3),
+        ):
+            with self.subTest(type(screen).__name__):
+                box = screen.boxes(STAGE)[1 if focused == 0 else 3]
+                self.assertIsNone(screen.press(middle(box), STAGE))
+                self.assertEqual(screen.focus, focused)
 
 
 class FlowTests(unittest.TestCase):

@@ -10,7 +10,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from menukit.screen import CHOOSE, DOWN, LEAVE, UP, Back, Box, Move, Screen, Stage
+from hudkit.pieces import Page
+from menukit.pieces import Control, Controls, Heading
+from menukit.screen import CHOOSE, DOWN, LEAVE, UP, Back, Box, Move, Stage
 from sketchkit.sketch import Point, Sketch
 
 BUTTON_WIDTH = 520.0
@@ -35,7 +37,35 @@ class Item:
     enabled: bool = True
 
 
-class Menu(Screen):
+class Button(Control[Controls]):
+    """An :class:`Item` as a piece, in its screen's look, raised while it has the focus.
+
+    One that can't be used is faint, and lets the pointer through unless it ``stays``.
+    """
+
+    def __init__(self, item: Item, index: int, box: Box, *, stays: bool = False) -> None:
+        """Make it."""
+        super().__init__(f"button {index}", index, box)
+        self.item = item
+        self.stays = stays
+
+    def draw(self, sketch: Sketch, box: Box, game: Controls) -> None:
+        """Draw it in its screen's look."""
+        game.styled.button(sketch, box, self.item.label, focused=self.index == game.focus,
+                           enabled=self.item.enabled)  # fmt: skip
+
+    def takes(self, game: Controls) -> bool:
+        """Return whether the pointer finds it."""
+        del game
+        return self.item.enabled or self.stays
+
+    def press(self, at: Point, box: Box, game: Controls) -> Move | None:
+        """Do what its item does, if it can be used."""
+        del at, box, game
+        return self.item.act() if self.item.enabled else None
+
+
+class Menu(Controls):
     """``title`` over a column of ``items``; the first that can be used has the focus."""
 
     def __init__(
@@ -77,15 +107,16 @@ class Menu(Screen):
             Box(left, top + index * (height + gap), BUTTON_WIDTH, height) for index in range(count)
         ]
 
-    def draw(self, sketch: Sketch, stage: Stage) -> None:
-        """Draw the title and the buttons."""
+    def layout(self, stage: Stage) -> Page[Controls]:
+        """Return the title and the buttons."""
         boxes = self.boxes(stage)
         lift = stage.height * TOP - boxes[0].y  # (0, unless there are too many)
         top = stage.height * HEADING - lift
-        self.styled.heading(sketch, stage, self.title, self.subtitle, top)
-        for index, (item, box) in enumerate(zip(self.items, boxes, strict=True)):
-            self.styled.button(sketch, box, item.label, focused=index == self.focus,
-                        enabled=item.enabled)  # fmt: skip
+        buttons = zip(self.items, boxes, strict=True)
+        return Page((
+            Heading(self.title, self.subtitle, top, stage),
+            *(Button(item, index, box) for index, (item, box) in enumerate(buttons)),
+        ))  # fmt: skip
 
     def move_focus(self, by: int) -> None:
         """Move the focus ``by`` buttons, going round, past those that can't be used."""
@@ -107,23 +138,3 @@ class Menu(Screen):
         elif name in LEAVE:
             return self.leave
         return None
-
-    def _over(self, at: Point, stage: Stage) -> int | None:
-        for index, box in enumerate(self.boxes(stage)):
-            if box.holds(at) and self.items[index].enabled:
-                return index
-        return None
-
-    def point(self, at: Point, stage: Stage) -> None:
-        """Focus the button the pointer is over."""
-        over = self._over(at, stage)
-        if over is not None:
-            self.focus = over
-
-    def press(self, at: Point, stage: Stage) -> Move | None:
-        """Press the button clicked (a click elsewhere does nothing)."""
-        over = self._over(at, stage)
-        if over is None:
-            return None
-        self.focus = over
-        return self.items[over].act()

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "alloengine"
-version = "0.1.0"
+version = "0.1.1"
 description = "AlloEngine: AlloWorld's 2D game engine, its kits brought together by the roles a game's parts play."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
@@ -12,7 +12,7 @@ license = "LicenseRef-Proprietary"
 dependencies = [
     "arcadekit>=0.4.25",
     "sketchkit>=0.4.9",
-    "hudkit>=0.1",
+    "hudkit>=0.1.1",
     "arcadeshell>=0.9.13",
     "recordkit>=0.1",
     "savekit>=0.1.2",
