@@ -261,7 +261,7 @@ class GamePage(QWidget):
         self._show_shut()  # (a win may open another)
         self.records = board
         self.show_play()
-        if shows_after(entry, place):
+        if spec.pops_records and shows_after(entry, place):
             self.standings = StandingsDialog(
                 spec,
                 variant,
