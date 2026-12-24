@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 
+from arcadekit.conditions import Status
 from arcadekit.core import STEPS_A_SECOND, steps
 from arcadekit.vector import Vec
 from defensekit.foes import SPREAD, Horde, Ladder, Rank
@@ -98,6 +99,14 @@ class HordeTests(unittest.TestCase):
         self.assertEqual(through, [page])
         self.assertTrue(horde.clear)
 
+    def test_a_foes_pace_is_its_slow_or_none_of_it_stunned(self) -> None:
+        page = self.horde().add("page")
+        self.assertEqual((page.slow, page.pace), (1.0, 1.0))
+        page.slow_down(0.5, 10)
+        self.assertEqual((page.slow, page.pace), (0.5, 0.5))
+        page.stun(5)
+        self.assertEqual((page.slow, page.pace), (0.5, 0.0))
+
     def test_slowed_and_stunned(self) -> None:
         horde = self.horde()
         page = horde.add("page")
@@ -118,7 +127,7 @@ class HordeTests(unittest.TestCase):
         page.slow_down(0.5, 10)
         page.slow_down(0.5, 30)
         page.slow_down(0.5, 5)
-        self.assertEqual(page.slow_left, 30)
+        self.assertEqual(page.effects.left[Status.SLOWED], 30)
 
     def test_a_beaten_foe_becomes_its_ranks_where_it_fell(self) -> None:
         horde = self.horde()
@@ -131,8 +140,8 @@ class HordeTests(unittest.TestCase):
         self.assertEqual([foe.key for foe in struck.left], ["knight", "page"])
         self.assertEqual([foe.distance for foe in struck.left], [6.0, 6.0 - SPREAD])
         self.assertEqual([foe.key for foe in horde.foes], ["knight", "page"])
-        self.assertTrue(all(foe.slow_left == 40 for foe in horde.foes))
-        self.assertTrue(all(foe.stun_left == 12 for foe in horde.foes))
+        self.assertTrue(all(foe.effects.left[Status.SLOWED] == 40 for foe in horde.foes))
+        self.assertTrue(all(foe.effects.left[Status.STUNNED] == 12 for foe in horde.foes))
 
     def test_extra_damage_carries_into_the_rank_beneath(self) -> None:
         horde = self.horde()

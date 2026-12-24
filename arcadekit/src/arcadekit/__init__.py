@@ -23,8 +23,9 @@
 * :mod:`arcadekit.upgrades` - level-ups in a run, and three upgrades offered at each.
 * :mod:`arcadekit.interactables` - chests, levers and pressure plates, locked or not,
   linked to the targets they power.
-* :mod:`arcadekit.effects` - timed effects (buffs, shields, stuns) counted in steps,
-  some with charges to use.
+* :mod:`arcadekit.effects` - what's on someone for a while (buffs, poisons), counted in
+  steps, some with charges to use; :mod:`arcadekit.conditions` - the usual ones: guarded,
+  stunned, burning, slowed and shielded.
 
 A UI only draws a game and passes it the player's input; see ``sketchkit`` for
 drawing one.
