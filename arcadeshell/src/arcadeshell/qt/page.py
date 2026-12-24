@@ -53,7 +53,9 @@ class GamePage(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(12)
 
-        top = QHBoxLayout()
+        self.top = QWidget()
+        top = QHBoxLayout(self.top)
+        top.setContentsMargins(0, 0, 0, 0)
         top.setSpacing(14)
         self.back = QPushButton(back_text)
         set_kind(self.back, kind="secondary")
@@ -68,7 +70,7 @@ class GamePage(QWidget):
         """Where an app puts its own buttons, at the top right."""
         self.extras.setSpacing(8)
         top.addLayout(self.extras)
-        outer.addLayout(top)
+        outer.addWidget(self.top)
 
         self.bar = ScoreBar()
         outer.addWidget(self.bar)
@@ -76,6 +78,7 @@ class GamePage(QWidget):
         outer.addWidget(self.view, 1)
         self.tools = ToolRow(self.use_tool)
         outer.addWidget(self.tools)
+        self.alone = False  # the game fills the page (fill)
         self.controls = QLabel("")
         self.controls.setObjectName("faint")
         self.controls.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -107,6 +110,13 @@ class GamePage(QWidget):
             event.accept()
         else:
             super().keyPressEvent(event)
+
+    def fill(self) -> None:
+        """Give the game the whole page: nothing round it (its own HUD and menus say it all)."""
+        self.alone = True
+        for widget in (self.top, self.bar, self.tools, self.controls):
+            widget.hide()
+        self.view.margin = 0.0
 
     def play(self, spec: GameSpec[Any], seed: int | None = None) -> None:
         """Put a new game of ``spec`` on the page (from ``seed``, or a random one)."""
@@ -230,7 +240,8 @@ class GamePage(QWidget):
                 status=spec.status(game) if spec.status is not None else "",
                 mapping=play.mapping,
             )
-            self.tools.show_tools(play.tools())
+            if not self.alone:  # (showing them would show their row)
+                self.tools.show_tools(play.tools())
 
     def _keep_prizes(self) -> None:
         """Hand the app each prize the game has earned since the last look (a new game: none)."""

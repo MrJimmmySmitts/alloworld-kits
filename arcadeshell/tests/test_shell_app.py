@@ -259,6 +259,64 @@ class TitledWindowTests(unittest.TestCase):
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+class FullWindowTests(unittest.TestCase):
+    """A game with its window to itself."""
+
+    def setUp(self) -> None:
+        from arcadeshell.qt.app import GameWindow
+
+        self.qt = QApplication.instance() or QApplication([])
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        app = replace(PAUSED_APP, full_window=True)
+        self.window = GameWindow(app, Path(folder.name) / "save.json", seed=1)
+        self.window.show()
+        self.addCleanup(self.window.close)
+
+    def play(self) -> Any:
+        self.window.play()
+        self.qt.processEvents()
+        return self.window.page
+
+    def test_the_game_fills_it_with_nothing_round_it(self) -> None:
+        page = self.play()
+        self.assertEqual(page.view.size(), self.window.size())
+        self.assertEqual(page.view.fit().left * page.view.fit().top, 0, "no margin")
+        page.view.tick(0.1)
+        page.show_play()
+        for widget in (page.top, page.bar, page.tools, page.controls):
+            self.assertFalse(widget.isVisible())
+
+    def test_what_the_host_says_shows_over_it_and_goes(self) -> None:
+        toast = self.window.toast
+        assert toast is not None
+        self.assertEqual((toast.text(), toast.isVisible()), ("hello", True), "said at once")
+        self.play()
+        self.window.say("A long message, " * 40)
+        inside = self.window.stack.rect()
+        self.assertTrue(inside.contains(toast.geometry()), "it wraps")
+        self.window.resize(700, 500)
+        self.qt.processEvents()
+        self.assertTrue(self.window.stack.rect().contains(toast.geometry()), "it follows")
+        toast.say("", 0)
+        self.assertFalse(toast.isVisible())
+        toast.say("gone soon", 1)
+        QTest.qWait(30)
+        self.assertFalse(toast.isVisible())
+
+    def test_the_pause_menu_wears_a_theme_picked_in_it(self) -> None:
+        page = self.play()
+        page.view.open_menu()
+        self.window.set_light(True)
+        self.assertIs(page.view.menu.colours, LIGHT)
+
+    def test_it_needs_its_menus(self) -> None:
+        for app in (TOY_APP, TITLED_APP):
+            with self.assertRaises(ValueError):
+                replace(app, full_window=True)
+
+
+@unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class PauseMenuTests(unittest.TestCase):
     def setUp(self) -> None:
         from arcadeshell.qt.app import GameWindow

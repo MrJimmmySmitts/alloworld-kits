@@ -105,6 +105,12 @@ class App(Generic[H]):
     size: tuple[int, int] = (1000, 800)
     """The window's starting width and height."""
     back_tip: str = "Close the game (Esc)"
+    full_window: bool = False
+    """The game fills its window on the desktop: no title, score bar, help line, buttons or
+    status bar round it, so its own HUD and menus say all they did. It needs a
+    :attr:`menu` and a :attr:`pause_menu`: they're the only way out, and to the records,
+    the theme (:attr:`Frame.light`) and a new game. What its host says shows over the foot
+    of the window a while."""
     menu: Callable[[H, Frame], Flow] | None = None
     """Makes the title menu shown before the game (``None``: straight into the game)."""
     pause_menu: Callable[[H, Frame], Flow] | None = None
@@ -123,6 +129,11 @@ class App(Generic[H]):
     """Returns the game's own controls for beside the title, after the level: given its host
     and the phone's :class:`~arcadeshell.flet.app.PhoneHost` (its ``page``, ``say``, and
     ``screen``, the game screen while one's up), each time a game screen is made."""
+
+    def __post_init__(self) -> None:
+        """Refuse a full window with no menus: there'd be no way out of the game."""
+        if self.full_window and (self.menu is None or self.pause_menu is None):
+            raise ValueError(f"{self.title}: a full window needs a title and a pause menu")
 
     def played(self, host: H) -> GameSpec[Any]:
         """Return the game to put on the page for ``host`` now."""

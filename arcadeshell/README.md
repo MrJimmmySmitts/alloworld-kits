@@ -90,7 +90,10 @@ phone code of its own: describe it with an `App` and the frames build the rest.
   title menu (a menukit `Flow`, made afresh each time from the host and a `Frame`
   that says whether it's on a touch screen, how to fill the screen and which theme to
   use); quitting it with `PLAY` starts a game, and the back button (Esc, or Menu on
-  the phone) goes back to it. With a `pause_menu` (made the same way), Esc on the
+  the phone) goes back to it. With `full_window` (and both menus), the desktop's game fills its
+  window: no title, score bar, help line or status bar, so its HUD and menus say what they
+  did, and what the host says shows over the foot of the window a while.
+  With a `pause_menu` (made the same way), Esc on the
   desktop pauses and opens it over the game, any time: quitting it with `RESUME`
   (or going back) carries on, `PLAY` starts a new game, `TO_MENU` goes to the title
   menu. Tab is the game's on the desktop: it never moves focus to the page's buttons.

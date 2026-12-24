@@ -5,7 +5,8 @@ window, with beside the title the player's level (a label named ``level``), the
 records button and the theme button; what the game says shows in the status bar.
 An app with a title menu opens on it (menukit's :class:`~menukit.qt.view.FlowView`),
 and goes back to it from the game. One with a pause menu opens it over the game on Esc:
-carry on, start a new game, or leave for the title menu. :func:`main` opens it, with
+carry on, start a new game, or leave for the title menu. A ``full_window`` one has none of
+that round it, just the game. :func:`main` opens it, with
 ``--light`` and ``--seed N`` on the command line.
 """
 
@@ -32,6 +33,7 @@ from PySide6.QtWidgets import (
 from arcadeshell.app import PLAY, TO_MENU, App, AppHost, Frame
 from arcadeshell.qt.page import GamePage
 from arcadeshell.qt.style import set_kind
+from arcadeshell.qt.toast import Toast
 from arcadeshell.qt.tour.game import tour_page
 from arcadeshell.qt.tour.tour import SpotlightTour
 from sketchkit.palette import Palette, mix
@@ -47,7 +49,7 @@ def stylesheet(p: Palette, name: str) -> str:
     """Return the stylesheet for theme ``p``, for a window whose background is named ``name``.
 
     It styles arcadeshell's widgets (``#pageTitle``, ``#card``, ``#faint``, ``#tiny``,
-    ``#coinCount``, and buttons by ``kind`` and ``size``), a tour's card (``#heading``,
+    ``#coinCount``, ``#toast``, and buttons by ``kind`` and ``size``), a tour's card (``#heading``,
     ``#subtitle``, ``#small``) and the window's ``#level``. All text has a colour here, so
     anything drawn on a background of its own (a drop-down, its list, a dialog) needs that
     set too: left out, it's the computer's, light or dark whatever the theme is.
@@ -63,6 +65,10 @@ def stylesheet(p: Palette, name: str) -> str:
     QLabel#heading {{ font-size: 12pt; font-weight: 600; }}
     QLabel#subtitle {{ color: {p.muted}; }}
     QLabel#small {{ color: {p.muted}; font-size: 9pt; }}
+    QLabel#toast {{
+        background: {p.raised}; border: 1px solid {p.border}; border-radius: 12px;
+        padding: 10px 20px; font-weight: 600;
+    }}
     QLabel#level {{ color: {p.muted}; font-size: 9pt; }}
     QPushButton {{
         border-radius: 10px; padding: 8px 16px; font-weight: 600; border: 1px solid transparent;
@@ -114,20 +120,24 @@ class GameWindow(QMainWindow):
         self.app = app
         self.setWindowTitle(app.title)
         self.resize(*app.size)  # (fitted to its screen as it's placed: place())
-        self.statusBar()  # (the host may have something to say at once)
+        self.stack = QStackedWidget()
+        self.stack.setObjectName(app.name)
+        self.toast = Toast(self.stack) if app.full_window else None
+        if self.toast is None:
+            self.statusBar()  # (the host may have something to say at once)
         self.host: AppHost = app.make_host(
             path, app.light if light else app.dark, self.say, self.show_level
         )
         self.inside = QWidget()
         self.inside.setObjectName(app.name)
         layout = QVBoxLayout(self.inside)
-        layout.setContentsMargins(20, 16, 20, 8)
+        layout.setContentsMargins(*((0, 0, 0, 0) if app.full_window else (20, 16, 20, 8)))
         titled = app.menu is not None
         self.page = GamePage(self.host, self.quit, "‹ Menu" if titled else "Quit")
         self.page.back.setToolTip("Back to the menu (Esc)" if titled else app.back_tip)
+        if app.full_window:
+            self.page.fill()
         layout.addWidget(self.page)
-        self.stack = QStackedWidget()
-        self.stack.setObjectName(app.name)
         self.stack.addWidget(self.inside)
         self.setCentralWidget(self.stack)
         self.menu: Any = None  # the title menu's view, while it's shown
@@ -238,7 +248,10 @@ class GameWindow(QMainWindow):
         self.show_title()
 
     def say(self, message: str) -> None:
-        """Show ``message`` in the status bar for a while."""
+        """Show ``message`` for a while: in the status bar, or over a full window."""
+        if self.toast is not None:
+            self.toast.say(message, SAID_MS)
+            return
         self.statusBar().showMessage(message, SAID_MS)
 
     def show_level(self) -> None:
@@ -265,9 +278,10 @@ class GameWindow(QMainWindow):
         self.theme.setText("Dark" if colours is self.app.light else "Light")
         self.theme.setToolTip(f"Use the {self.theme.text().lower()} theme")
         self.page.view.update()
-        if self.menu is not None:
-            self.menu.colours = colours
-            self.menu.update()
+        for menu in (self.menu, self.page.view.menu):
+            if menu is not None:
+                menu.colours = colours
+                menu.update()
 
     def place(self, screen: QScreen | None = None) -> None:
         """Size the window to fit ``screen`` and centre it there.

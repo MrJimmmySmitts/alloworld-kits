@@ -50,6 +50,7 @@ class IndependenceTests(unittest.TestCase):
     def test_the_libraries_are_here(self) -> None:
         expected = {"arcadekit", "sketchkit", "sealbox", "arcadeshell", "savekit", "soundkit"}
         expected |= {"recordkit", "settingskit", "menukit", "glitchkit", "defensekit", "cardkit"}
+        expected |= {"hudkit"}
         self.assertTrue(expected <= set(LIBRARIES))
 
     def test_each_library_imports_only_what_it_declares(self) -> None:
