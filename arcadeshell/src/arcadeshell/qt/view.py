@@ -90,6 +90,7 @@ class GameView(QWidget):
         super().__init__(parent)
         self.host = host
         self.play: Play | None = None
+        self.margin: float = MARGIN  # pixels kept clear round the game
         self._pause_menu: Callable[[], Flow] | None = None
         self._menu_done: Callable[[int], None] = lambda _status: None
         self.menu: FlowView | None = None  # the pause menu, while it's open
@@ -139,7 +140,7 @@ class GameView(QWidget):
         self, spec: GameSpec[Any], seed: int | None = None, variant: str = "", player: Any = None
     ) -> None:
         """Start a game of ``spec`` at ``variant`` for ``player`` (from ``seed``, or random)."""
-        self.play = Play(spec, seed, variant, player, margin=MARGIN)
+        self.play = Play(spec, seed, variant, player, margin=self.margin)
         self._sized()
         self._keys = qt_keys(spec.keys)
         self._mouse_held.clear()
@@ -518,7 +519,7 @@ class GameView(QWidget):
         """Return how the game's units sit on the view."""
         self._sized()
         if self.play is None:
-            return Fit.of(1.0, 1.0, self.width(), self.height(), MARGIN)
+            return Fit.of(1.0, 1.0, self.width(), self.height(), self.margin)
         return self.play.fit()
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name

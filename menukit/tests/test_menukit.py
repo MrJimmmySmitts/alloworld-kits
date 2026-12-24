@@ -6,10 +6,11 @@ import itertools
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from menukit.flow import Flow
 from menukit.loading import Line, Loading, fitful, steady
-from menukit.look import Look
+from menukit.look import PLAIN, Look
 from menukit.menu import Item, Menu
 from menukit.options import OptionsScreen
 from menukit.reading import LINE, Reading
@@ -122,6 +123,22 @@ class MenuTests(unittest.TestCase):
         menu, _ = self.make()
         for box in menu.boxes(STAGE):
             self.assertTrue(box.y > 0 and box.y + box.height < STAGE.height)
+
+    def test_too_many_for_its_half_start_higher_and_push_the_heading_up(self) -> None:
+        few, nine = (
+            Menu("Many", tuple(Item(str(n), lambda: None) for n in range(k))) for k in (3, 9)
+        )
+        boxes = nine.boxes(STAGE)
+        self.assertLess(boxes[0].y, few.boxes(STAGE)[0].y)
+        self.assertLess(boxes[-1].y + boxes[-1].height, STAGE.height)
+        tops = []
+        for menu in (few, nine):
+            heading = mock.Mock(wraps=PLAIN)
+            menu.look = heading
+            menu.draw(Notes(), STAGE)
+            tops.append(heading.heading.call_args.args[-1])
+        self.assertLess(tops[1], tops[0])
+        self.assertGreater(tops[1], 48, "the heading is still on the stage")
 
     def test_many_buttons_shrink_to_fit_on_the_stage(self) -> None:
         from menukit.menu import BUTTON_HEIGHT, LEAST_HEIGHT

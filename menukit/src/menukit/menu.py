@@ -20,6 +20,8 @@ LEAST_HEIGHT = 48.0
 """The least a button shrinks to, when there are many (its words are :data:`look.LABEL`)."""
 TOP = 0.42
 """How far down the column may start, as a share of the stage's height."""
+HEADING = 0.2
+"""How far down the heading is, unless the buttons need the room."""
 BOTTOM = 0.92
 """Where it ends, at the most."""
 
@@ -59,14 +61,17 @@ class Menu(Screen):
         """Return where each button is: a column under the title, in the lower half.
 
         Too many to fit there at full height, and the buttons and gaps shrink together
-        (never below :data:`LEAST_HEIGHT`) so the last still ends on the stage.
+        (never below :data:`LEAST_HEIGHT`); too many even then, and the column starts higher
+        (the heading going up with it), so the last still ends on the stage.
         """
         count = len(self.items)
         tall = count * BUTTON_HEIGHT + (count - 1) * GAP
         room = stage.height * (BOTTOM - TOP)
         scale = max(min(1.0, room / tall), LEAST_HEIGHT / BUTTON_HEIGHT)
         height, gap = BUTTON_HEIGHT * scale, GAP * scale
-        top = max(stage.height * TOP, stage.height * BOTTOM - tall * scale)
+        top = stage.height * TOP
+        if tall * scale > room:
+            top = stage.height * BOTTOM - tall * scale
         left = stage.middle - BUTTON_WIDTH / 2
         return [
             Box(left, top + index * (height + gap), BUTTON_WIDTH, height) for index in range(count)
@@ -74,8 +79,11 @@ class Menu(Screen):
 
     def draw(self, sketch: Sketch, stage: Stage) -> None:
         """Draw the title and the buttons."""
-        self.styled.heading(sketch, stage, self.title, self.subtitle, stage.height * 0.2)
-        for index, (item, box) in enumerate(zip(self.items, self.boxes(stage), strict=True)):
+        boxes = self.boxes(stage)
+        lift = stage.height * TOP - boxes[0].y  # (0, unless there are too many)
+        top = stage.height * HEADING - lift
+        self.styled.heading(sketch, stage, self.title, self.subtitle, top)
+        for index, (item, box) in enumerate(zip(self.items, boxes, strict=True)):
             self.styled.button(sketch, box, item.label, focused=index == self.focus,
                         enabled=item.enabled)  # fmt: skip
 

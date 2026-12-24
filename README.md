@@ -17,6 +17,7 @@ README and tests, and none imports any app.
 | [`menukit`](menukit) | The screens around play: title menus, loading screens that take as long as they're told, and a settings screen over `settingskit`, drawn through `sketchkit`; a window for them with Qt, and a canvas on the phone with Flet | `sketchkit`, `settingskit`; `[qt]` or `[flet]` for a back end |
 | [`defensekit`](defensekit) | A tower defence's rules: a road through points, foes in layers that walk it (slowed, stunned, struck down a rank at a time), waves sent in step by step, aiming (first, last, strong, close, and a bolt that leaps), upgrade paths with only one taken far, and where a tower may stand | `arcadekit` |
 | [`cardkit`](cardkit) | A card game's parts: cards and suits, a deck dealt the same from the same number, piles with some cards face down, runs, and fanning a column to fit | nothing |
+| [`hudkit`](hudkit) | A game's HUD, apart from its world: a screen of its own, pieces held to its edges and corners, and the world seen through a view that can move and scale | `sketchkit` |
 | [`glitchkit`](glitchkit) | Breaks a game stages on purpose: fixed-size numbers that wrap round and say they overflowed, a player's typed number read safely, and a meter for button spam | none |
 | [`soundkit`](soundkit) | Sound effects: notes made into WAV files, a volume for players without one, a player for the desktop and (`[flet]`) the phone | nothing; `[flet]` for the phone |
 
