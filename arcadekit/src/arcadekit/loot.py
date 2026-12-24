@@ -18,6 +18,7 @@ import random
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
+from arcadekit.entities import Entity
 from arcadekit.vector import Vec
 
 REACH = 0.55
@@ -44,7 +45,7 @@ class Drops:
 
 
 @dataclass
-class Pickup:
+class Pickup(Entity):
     """Something on the floor: where, of what ``kind``, and how much."""
 
     position: Vec
@@ -101,5 +102,5 @@ def gather(
     taken: list[Pickup] = []
     left: list[Pickup] = []
     for pickup in pickups:
-        (taken if (pickup.position - position).length <= reach else left).append(pickup)
+        (taken if pickup.in_reach(position, reach) else left).append(pickup)
     return taken, left

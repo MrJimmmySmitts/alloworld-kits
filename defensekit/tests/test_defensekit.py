@@ -6,6 +6,8 @@ import unittest
 
 from arcadekit.conditions import Status
 from arcadekit.core import STEPS_A_SECOND, steps
+from arcadekit.entities import Entity, in_reach
+from arcadekit.loot import Pickup
 from arcadekit.vector import Vec
 from defensekit.foes import SPREAD, Horde, Ladder, Rank
 from defensekit.placing import Blocked, blocked
@@ -26,6 +28,16 @@ def ladder() -> Ladder:
             Rank("ghost", 1.0, tags=frozenset({"hidden"})),
         ]
     )
+
+
+class ReachTests(unittest.TestCase):
+    def test_a_foe_answers_the_question_everything_else_does(self) -> None:
+        horde = Horde(ELL, ladder())
+        near, far = horde.add("knight", 4.0), horde.add("page", 9.0)
+        gem = Pickup(Vec(5, 1), "gem")
+        there: list[Entity] = [far, gem, near]
+        self.assertEqual(in_reach(there, Vec(5, 0), 1.0), [gem, near])
+        self.assertEqual(near.spot, near.position)  # (what games called it first)
 
 
 class TrackTests(unittest.TestCase):
@@ -92,7 +104,7 @@ class HordeTests(unittest.TestCase):
         for _ in range(STEPS_A_SECOND):
             self.assertEqual(horde.step(), [])
         self.assertAlmostEqual(page.distance, 2.0)
-        self.assertAlmostEqual(page.spot.x, 2.0)
+        self.assertAlmostEqual(page.position.x, 2.0)
         through = []
         for _ in range(steps(7)):
             through += horde.step()

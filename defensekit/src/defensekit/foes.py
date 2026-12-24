@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from arcadekit.conditions import Slow, Status, Stun, effects, pace
 from arcadekit.core import per_step
 from arcadekit.effects import Effects
+from arcadekit.entities import Entity, in_reach
 from arcadekit.vector import Vec
 from defensekit.track import Track
 
@@ -96,15 +97,20 @@ class Ladder:
 
 
 @dataclass(eq=False)
-class Foe:
+class Foe(Entity):
     """One foe on the road: its rank, how far along it is, and the hits it has left."""
 
     rank: Rank
     distance: float
     health: int
-    spot: Vec
+    position: Vec
     number: int
     effects: Effects[Hashable] = field(default_factory=effects)
+
+    @property
+    def spot(self) -> Vec:
+        """Return its position, by the name games had for it first."""
+        return self.position
 
     @property
     def key(self) -> str:
@@ -182,7 +188,7 @@ class Horde:
             if foe.distance >= self.track.length:
                 through.append(foe)
             else:
-                foe.spot = self.track.at(foe.distance)
+                foe.position = self.track.at(foe.distance)
         if through:
             self.foes = [foe for foe in self.foes if foe not in through]
         return through
@@ -223,7 +229,7 @@ class Horde:
 
     def within(self, spot: Vec, reach: float) -> list[Foe]:
         """Return the foes ``reach`` or nearer to ``spot``, the farthest along first."""
-        near = [foe for foe in self.foes if (foe.spot - spot).length <= reach]
+        near = in_reach(self.foes, spot, reach)
         return sorted(near, key=lambda foe: (-foe.distance, foe.number))
 
     @property

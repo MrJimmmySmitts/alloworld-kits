@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
+from arcadekit.entities import Entity
 from arcadekit.vector import Vec
 
 CHEST, LEVER, PLATE = "chest", "lever", "plate"
@@ -42,7 +43,7 @@ class Need(Enum):
 
 
 @dataclass
-class Device:
+class Device(Entity):
     """A thing to use: its name, kind and spot, whether it's on, and what it's linked to."""
 
     name: str
@@ -56,7 +57,7 @@ class Device:
 
     def within(self, spot: Vec, radius: float = 0.0) -> bool:
         """Return whether something ``radius`` round ``spot`` can reach it."""
-        return (self.position - spot).length <= self.reach + radius
+        return self.in_reach(spot, self.reach + radius)
 
     @property
     def spent(self) -> bool:

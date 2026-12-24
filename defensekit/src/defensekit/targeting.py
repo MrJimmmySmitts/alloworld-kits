@@ -58,7 +58,7 @@ def pick(
         return min(near, key=lambda foe: (foe.distance, -foe.number))
     if aim is Aim.STRONG:
         return max(near, key=lambda foe: (horde.strength(foe), foe.distance, -foe.number))
-    return min(near, key=lambda foe: ((foe.spot - origin).length, -foe.distance, foe.number))
+    return min(near, key=lambda foe: ((foe.position - origin).length, -foe.distance, foe.number))
 
 
 def chain(
@@ -76,9 +76,10 @@ def chain(
     while len(struck) <= leaps:
         last = struck[-1]
         near = [
-            foe for foe in horde.within(last.spot, reach) if foe not in struck and sees(foe)
+            foe for foe in horde.within(last.position, reach) if foe not in struck and sees(foe)
         ]  # fmt: skip
         if not near:
             break
-        struck.append(min(near, key=lambda foe: ((foe.spot - last.spot).length, foe.number)))
+        here = last.position
+        struck.append(min(near, key=lambda foe: ((foe.position - here).length, foe.number)))
     return struck

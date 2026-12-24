@@ -18,7 +18,7 @@ enum member, say) and :meth:`Effects.start`.
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from copy import copy
 from dataclasses import dataclass, field
@@ -26,6 +26,7 @@ from types import MappingProxyType
 from typing import ClassVar, Generic, Protocol, TypeVar
 
 from arcadekit.core import STEPS_A_SECOND
+from arcadekit.element import Element
 
 K = TypeVar("K", bound=Hashable)
 
@@ -51,7 +52,7 @@ class Worn:
 
 
 @dataclass
-class Effect(ABC):
+class Effect(Element):
     """Something on someone for a while."""
 
     turn: ClassVar[int] = 0  # when in a step it acts, among the others on them: lowest first
