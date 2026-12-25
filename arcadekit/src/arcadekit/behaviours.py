@@ -8,6 +8,10 @@ works for a game on a grid as well as one where enemies move freely:
 :meth:`Behaviour.steer` turns the spot into a step's movement for any
 :class:`~arcadekit.entities.Entity`, at its speed. A game makes its own by inheriting from it.
 
+A game on squares, where things jump from one to the next, can say so:
+``Behaviour[Cell, Sight]`` answers with a square, given what that game's own ``Sight`` knows,
+and is asked only when a move is due. Said nothing, it's ``Behaviour[Vec, World]``, as here.
+
 * :class:`Wander` roams from cell to cell, at random, rarely doubling back.
 * :class:`Pace` walks straight until something's in the way, then turns back (or right,
   to follow the walls round).
@@ -32,6 +36,7 @@ from abc import abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import TYPE_CHECKING, Generic
 
 from arcadekit.core import steps
 from arcadekit.element import Element
@@ -52,14 +57,26 @@ class World:
     rng: random.Random
 
 
-class Behaviour(Element):
-    """Where an entity heads for, step by step."""
+if TYPE_CHECKING:  # (a default is only typing's from Python 3.13: the type checker has its own)
+    from typing_extensions import TypeVar
+
+    Place = TypeVar("Place", default=Vec)
+    Known = TypeVar("Known", default=World)
+else:
+    from typing import TypeVar
+
+    Place = TypeVar("Place")
+    Known = TypeVar("Known")
+
+
+class Behaviour(Element, Generic[Place, Known]):
+    """Where an entity heads for: a ``Place``, by what's ``Known`` (a spot, by a World)."""
 
     @abstractmethod
-    def aim(self, here: Vec, world: World) -> Vec | None:
-        """Return the spot to head for from ``here`` (``None``: stand still)."""
+    def aim(self, here: Place, world: Known) -> Place | None:
+        """Return the place to head for from ``here`` (``None``: stand still)."""
 
-    def steer(self, entity: Entity, world: World, speed: float) -> Vec:
+    def steer(self: Behaviour[Vec, World], entity: Entity, world: World, speed: float) -> Vec:
         """Return ``entity``'s movement this step, at ``speed`` units a step at most."""
         return velocity(entity.position, self.aim(entity.position, world), speed)
 
