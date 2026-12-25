@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cache
 from importlib import resources
 
 ACROSS = 15  # numbers to a line
@@ -37,11 +38,17 @@ class Proven:
     @classmethod
     def shipped(cls, package: str, name: str) -> Proven:
         """Return those in the file ``name`` that ``package`` ships."""
-        return cls.read(resources.files(package).joinpath(name).read_text("utf-8"))
+        return cls(_listed(package, name))
 
     def pick(self, seed: int) -> int:
         """Return the deal ``seed`` picks: the same one each time."""
         return self.numbers[seed % len(self.numbers)]
+
+
+@cache
+def _listed(package: str, name: str) -> tuple[int, ...]:
+    """Return the numbers in a file ``package`` ships, read only once."""
+    return Proven.read(resources.files(package).joinpath(name).read_text("utf-8")).numbers
 
 
 def written(numbers: Sequence[int]) -> str:

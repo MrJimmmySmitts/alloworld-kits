@@ -210,6 +210,9 @@ Then `run(alone(SPEC, LIGHT, DARK))`, with `run` from `alloengine.qt` and the ga
 
 Slime Invaders is a whole game made of nothing else.
 
+A solitaire needs less: `card_spec("yukon", "Yukon", make)`, from `alloengine.cards`, is the spec
+of a `cardkit.game.SolitaireGame`, all but its name and how to play.
+
 ### What it keeps between games
 
 `alone` keeps the records and the last variant by itself. For more, a `Progression` says what's

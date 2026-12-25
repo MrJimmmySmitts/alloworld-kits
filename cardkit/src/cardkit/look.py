@@ -23,6 +23,10 @@ class CardLook(Element):
     round = 0.08
     """How round a card's corners are, of its width."""
 
+    def cloth(self, colours: Palette) -> str:
+        """Return the colour of the table under the cards."""
+        return colours.surface
+
     def face(self, sketch: Sketch, card: Card, box: Box, *, covered: bool) -> None:
         """Draw ``card`` face up in ``box`` (only its top shows, if the next has it covered)."""
         colours = sketch.colours

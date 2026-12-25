@@ -9,4 +9,7 @@
 * :mod:`cardkit.runs` - which cards go on which: in suit going up, or down in turns of
   red and black, and how long a run is.
 * :mod:`cardkit.fan` - where each card of a column sits, squeezed to fit its room.
+* :mod:`cardkit.solitaire` - a solitaire described by the rules on its piles
+  (:mod:`cardkit.placing`), and a round of one.
+* :mod:`cardkit.game` - a deal of one, played: all a game needs but its look.
 """

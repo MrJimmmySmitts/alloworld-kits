@@ -39,11 +39,13 @@ class Button(Piece[G_contra]):
         shown: Callable[[G_contra], bool] = always,
         size: float = 0.0,
         radius: float | None = None,
+        dims: Callable[[Palette], str] | None = None,
     ) -> None:
         """Make it: ``does`` is called when it's pressed while it's ``live``.
 
         ``size`` is how tall its words are and ``radius`` how round its corners, in the
-        game's units (by its height, unless they're given).
+        game's units (by its height, unless they're given); ``dims`` says what it's filled with
+        while it can do nothing.
         """
         super().__init__(key, place, shown=shown)
         self.words = words
@@ -51,6 +53,7 @@ class Button(Piece[G_contra]):
         self._live = live
         self._size = size
         self._radius = radius
+        self._dims = dims
 
     # ----- what it is now -----
 
@@ -82,7 +85,7 @@ class Button(Piece[G_contra]):
 
     def dimmed(self, colours: Palette) -> str:
         """Return what it's filled with while it can do nothing."""
-        return colours.surface
+        return colours.surface if self._dims is None else self._dims(colours)
 
     def draw(self, sketch: Sketch, box: Box, game: G_contra) -> None:
         """Draw it: bright if it stands out, dimmed if it can do nothing."""

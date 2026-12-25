@@ -7,8 +7,7 @@ what may move where, every move there is, and whether it's won. Klondike is::
         kinds=(
             Kind("stock", rules=(Closed(), Lifts(0))),
             Kind("waste", rules=(Closed(), Lifts(1))),
-            Kind("home", 4, home=True,
-                 rules=(Takes(1), OwnSuit(SUITS), Builds(next_in_suit), Starts(ACE), Lifts(1))),
+            homes(),
             Kind("column", 7, turns_up=True,
                  rules=(Builds(alternates), Starts(KING), LiftsRun(alternates))),
         ),
@@ -30,10 +29,11 @@ from typing import Any
 from arcadekit.actions import Action
 from arcadekit.rules import Rules
 from arcadekit.turns import Turns
-from cardkit.cards import Card
+from cardkit.cards import ACE, Card, Suit
 from cardkit.dealing import shuffled
 from cardkit.piles import Pile
-from cardkit.placing import PileRule
+from cardkit.placing import Builds, Lifts, OwnSuit, PileRule, Starts, Takes
+from cardkit.runs import next_in_suit
 from cardkit.table import Spot, Table
 
 STOCK = Spot("stock")
@@ -63,6 +63,12 @@ class Kind:
         """Return how many cards lift together off the pile at ``spot``."""
         showing = len(table[spot]) - table[spot].down
         return min(self.asked.ask(PileRule.most, table, spot), default=showing) if showing else 0
+
+
+def homes(suits: tuple[Suit, ...] = tuple(Suit)) -> Kind:
+    """Return the usual homes: a pile for each of ``suits`` in turn, built up from its ace."""
+    rules = (Takes(1), OwnSuit(suits), Builds(next_in_suit), Starts(ACE), Lifts(1))
+    return Kind("home", len(suits), rules, home=True)
 
 
 @dataclass(frozen=True)

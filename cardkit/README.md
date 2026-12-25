@@ -101,7 +101,30 @@ Each is listed only once its solution has been played through the game's own rul
 tries a spread of them again after a rule changes. Nothing's written for a new solitaire: the
 solver (`cardkit.solving`) goes by its description.
 
-`task table` plays one made of nothing else.
+## A whole game
+
+`cardkit.game` puts all of that together. A `Setup` is one solitaire ready to play (its rules, its
+rows of seats, its deals, its advice), and a `SolitaireGame` a deal of it: taps, drags, keys,
+Undo, Hint, Restart, Finish, the clock and winning.
+
+```python
+SETUP = Setup(
+    FREECELL,
+    ("cell " * 4 + "home " * 4, "column " * 8),
+    partial(Proven.shipped, "mygame.data", "freecell.txt"),
+    Advice((*USUAL, *CELLS)),
+)
+game = SolitaireGame(seed, SETUP, MyLook(), frame=UPRIGHT)
+game.draw(sketch)
+```
+
+- `cardkit.frame`: a `Frame`, the table's shape: `WIDE` for a computer, `UPRIGHT` for a phone.
+- `cardkit.helping`: the buttons every solitaire has, Hint turning into Finish.
+- `solitaire.homes()`: the four homes nearly every solitaire has.
+
+A game with more on its table inherits from it and adds to `buttons()` or `pieces()`.
+`alloengine.cards.card_spec` shows it in arcadeshell's screens. The Fortune Teller is one, and
+`task table` plays another, made of nothing else.
 
 Not here yet: a stock dealt over the columns, or a finished run going home by itself (Spider).
 

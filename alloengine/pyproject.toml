@@ -14,6 +14,7 @@ dependencies = [
     "sketchkit>=0.4.9",
     "hudkit>=0.1.2",
     "arcadeshell>=0.9.13",
+    "cardkit>=0.2.0",
     "recordkit>=0.1.1",
     "savekit>=0.1.3",
 ]

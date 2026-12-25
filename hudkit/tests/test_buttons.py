@@ -104,6 +104,14 @@ class ButtonTests(unittest.TestCase):
         self.assertEqual((notes.boxes[0]["fill"], notes.boxes[0]["line"]), ("surface", "border"))
         self.assertEqual(notes.words[0][3], "muted")
 
+    def test_a_game_can_say_what_a_dead_one_is_filled_with(self) -> None:
+        button = Button[Lamp](
+            "lamp", PLACE, "Lamp", live=lambda lamp: lamp.lit, dims=lambda colours: colours.faint
+        )
+        self.assertEqual(drawn(button, self.lamp).boxes[0]["fill"], "faint")
+        self.lamp.switch()
+        self.assertEqual(drawn(button, self.lamp).boxes[0]["fill"], "raised")
+
     def test_one_of_its_own_class_changes_its_words_and_stands_out(self) -> None:
         button = Named("lamp", PLACE, does=Lamp.switch, size=2, radius=1)
         notes = drawn(button, self.lamp)

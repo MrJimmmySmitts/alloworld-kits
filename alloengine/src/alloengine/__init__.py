@@ -12,6 +12,7 @@ or a piece of the screen. A game inherits from the roles, and the engine does th
 * :mod:`alloengine.alone` - the game as an app of its own, its records kept.
 * :mod:`alloengine.progress` - what it keeps between games: what's counted, levels, what opens.
 * :mod:`alloengine.keeper` - the keeper of that, for the screens.
+* :mod:`alloengine.cards` - a solitaire (cardkit's) as the screens show it.
 * :mod:`alloengine.qt` - its window on the desktop (the ``qt`` extra: the only toolkit here).
 * :mod:`alloengine.design` - its design document, in a set pattern, kept true to its code.
 * :mod:`alloengine.recording` - how it plays and looks, recorded, to prove a change kept both.
