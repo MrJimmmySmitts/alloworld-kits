@@ -59,19 +59,25 @@ def kits(found: Survey) -> str:
 def _cast(cast: Cast) -> str:
     lines = [f"### {cast.role}: {ROLE_SAYS[cast.role].lower()}", ""]
     ours = {kind.path for kind in cast.kinds}
+    named = {kind.name for kind in cast.kinds}
     for kind in cast.kinds:
         if kind.parent_path not in ours:
             lines += _branch(kind, cast, 0)
     if len(lines) > 2:
         lines.append("")
     for made, names in cast.ready.items():
-        if names:
+        if names and not (made in named and _just(made, names)):
             lines += [f"Each a `{made}`: {', '.join(names)}.", ""]
     if cast.borrowed:
         lines += [f"The engine's own: {', '.join(f'`{name}`' for name in cast.borrowed)}.", ""]
     if len(lines) == 2:
         lines.append("None of its own.")
     return "\n".join(lines).strip()
+
+
+def _just(made: str, names: list[str]) -> bool:
+    """Return whether the only one made is named as its class, which the list above has said."""
+    return [name.replace(" ", "").lower() for name in names] == [made.lower()]
 
 
 def _branch(kind: Kind, cast: Cast, depth: int) -> list[str]:
