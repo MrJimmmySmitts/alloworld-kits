@@ -60,7 +60,22 @@ class Dig(Action):
 
 
 FIRE = Shoot(key="fire", name="Fire")
+class DeepDive(Action):
+    """Dives."""
+
+    def land(self, by):
+        pass
+
+
+class Wave(Action):
+    """Waves."""
+
+    def land(self, by):
+        pass
+
+
 BOTH = (FIRE, Dig(key="dig", name="Dig"))
+DIVES = (DeepDive(key="dive", name="Deep dive"), Wave(key="wave", name="A friendly wave"))
 BAR = Page([Piece("purse", None), Piece("map", None)])
 ''',
     "spec.py": '''
@@ -121,6 +136,12 @@ class DesignTests(unittest.TestCase):
     def test_a_class_named_as_the_engines_keeps_its_own_kinds(self) -> None:
         roles = facts(survey("treasure"))["roles"]
         self.assertIn("- **Action**: The game's own, named as the engine's.\n  - **Dig**", roles)
+
+    def test_one_made_and_named_as_its_class_isnt_said_twice(self) -> None:
+        roles = facts(survey("treasure"))["roles"]
+        self.assertNotIn("Each a `Dig`", roles)
+        self.assertNotIn("Each a `DeepDive`", roles, "the same words, spaced")
+        self.assertIn("Each a `Wave`: A friendly wave.", roles, "a name of its own is said")
 
     def test_the_controls_come_from_the_spec(self) -> None:
         controls = facts(survey("treasure"))["controls"]
