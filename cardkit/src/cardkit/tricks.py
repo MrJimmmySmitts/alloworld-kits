@@ -112,6 +112,16 @@ class Tricks(Stage):
             return frozenset()
         return frozenset({Spot("hand", self.contract.seat)})
 
+    @property
+    def full(self) -> bool:
+        """Return whether a trick's just been won, and still lies there."""
+        return bool(self.tricks) and self._done(self.tricks[-1])
+
+    @property
+    def swept(self) -> Table:
+        """Return the table once the last trick, if it's done, is taken by whoever won it."""
+        return self.table.put(self._gathered(self.tricks[-1])) if self.full else self.table
+
     def hand(self, seat: int) -> tuple[Card, ...]:
         """Return the cards ``seat`` holds."""
         return self.table[Spot("hand", seat)].cards

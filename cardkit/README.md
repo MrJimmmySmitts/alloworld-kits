@@ -45,6 +45,12 @@ describes its own.
   `thinking()` to spread it over a game's steps. It imagines many deals, plays each out quickly
   (`cardkit.playout`, by the plain `cardkit.habits`; `cardkit.putting` for the kitty), and does
   what scores best. The same rolls always come to the same choice.
+- `cardkit.trickgame`: a `TrickGame`, a match against machines from its `TrickRules`: bidding, the
+  kitty, naming a suit for a joker, tricks and scores, hand after hand. What's on the table is
+  `cardkit.trickpieces` and `cardkit.bidpanel`; its shape, `cardkit.ring` (`RING_WIDE`,
+  `RING_UPRIGHT`); and one hand as a player sees it, `cardkit.handtable`.
+- `cardkit.laid`: `Laid`, what any table on a screen has: cards gliding, lit, and found under a
+  finger. `cardkit.tabletop` (a solitaire) and `cardkit.handtable` inherit from it.
 - `cardkit.placing`: the rules on a kind of pile, each a `PileRule` (an engine `Rule`). What goes
   on: `Builds`, `Starts`, `OwnSuit`, `Takes`, `Holds`, `OneByOne`, `Closed`. What lifts: `Lifts`,
   `LiftsRun`.

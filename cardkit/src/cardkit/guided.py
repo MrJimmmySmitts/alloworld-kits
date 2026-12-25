@@ -12,10 +12,11 @@ from collections.abc import Callable
 from arcadekit.core import steps
 from arcadekit.vector import Vec
 from cardkit.advice import Advice, ending, stuck
+from cardkit.laid import Glow, Light
 from cardkit.layout import Layout
 from cardkit.solitaire import TURN, Move, Round, TurnStock
 from cardkit.table import Spot
-from cardkit.tabletop import HINT, Glow, Light, Tabletop
+from cardkit.tabletop import HINT, Tabletop
 
 FINISH_EVERY = steps(0.05)  # between cards going home by themselves
 
@@ -94,7 +95,7 @@ class Guided(Tabletop):
             return None
         found = self.advice.hint(self.play.solitaire, self.table)
         if found is None:
-            self._light(Glow(HINT, Light.HINT))
+            self.light(Glow(HINT, Light.HINT))
         else:
             self.hint(found)
         return found

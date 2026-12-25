@@ -10,8 +10,8 @@ import math
 
 from arcadekit.element import Element
 from cardkit.cards import Card, Suit
+from cardkit.laid import Light
 from cardkit.table import Spot
-from cardkit.tabletop import Light
 from hudkit.place import Box
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import XY, Sketch
@@ -24,6 +24,8 @@ class CardLook(Element):
 
     round = 0.08
     """How round a card's corners are, of its width."""
+    under = False
+    """Whether a card's suit is under its letter, not beside it: a hand fanned across needs it."""
 
     def cloth(self, colours: Palette) -> str:
         """Return the colour of the table under the cards."""
@@ -39,7 +41,10 @@ class CardLook(Element):
         top = box.y + box.height * 0.15
         sketch.text(box.x + box.width * 0.27, top, card.letter, colour=ink, bold=True,
                     points=sketch.points(box.height * 0.23))  # fmt: skip
-        draw_suit(sketch, card.suit, XY(box.x + box.width * 0.76, top), box.height * 0.085, ink)
+        small = XY(box.x + box.width * 0.76, top)
+        if self.under:
+            small = XY(box.x + box.width * 0.27, box.y + box.height * 0.36)
+        draw_suit(sketch, card.suit, small, box.height * 0.085, ink)
         if not covered:
             middle = XY(box.centre.x, box.y + box.height * 0.64)
             draw_suit(sketch, card.suit, middle, box.height * 0.2, ink)

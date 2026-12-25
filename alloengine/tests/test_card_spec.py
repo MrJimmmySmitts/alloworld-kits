@@ -6,11 +6,12 @@ import unittest
 from typing import Any, cast
 from unittest import mock
 
-from alloengine.cards import card_spec
+from alloengine.cards import card_spec, trick_spec
 from cardkit.frame import UPRIGHT, WIDE
 from cardkit.game import KEYS, Setup, SolitaireGame
 from cardkit.placing import Closed, Lifts
 from cardkit.solitaire import Dealt, Kind, Solitaire, Stock, homes
+from cardkit.trickgame import KEYS as TRICK_KEYS
 
 TURNING = Solitaire(
     (Kind("stock", rules=(Closed(), Lifts(0))), Kind("waste", rules=(Closed(), Lifts(1))), homes(),
@@ -55,6 +56,15 @@ class CardSpecTests(unittest.TestCase):
         self.assertEqual(card_spec("t", "T", make, UPRIGHT).banner_at, UPRIGHT.banner_at)
         spec = card_spec("t", "T", make, counter="TAPS", icon="*")
         self.assertEqual((spec.counter, spec.icon), ("TAPS", "*"))
+
+    def test_a_match_is_tapped_and_counts_points(self) -> None:
+        make_match = mock.Mock()
+        spec = trick_spec("match", "Match", make_match, icon="*")
+        self.assertTrue(spec.taps and not spec.drags and not spec.timed and not spec.over_banner)
+        self.assertEqual((spec.counter, spec.icon, spec.keys), ("POINTS", "*", TRICK_KEYS))
+        game = mock.Mock(seen=7)
+        assert spec.look is not None
+        self.assertEqual(spec.look(game), 7)
 
 
 if __name__ == "__main__":

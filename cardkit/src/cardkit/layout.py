@@ -97,6 +97,30 @@ class Side(Stacked):
         return [Vec(at.x + max(n - hidden, 0) * step, at.y) for n in range(len(pile))]
 
 
+@dataclass(frozen=True)
+class Spread(Stacked):
+    """A hand fanned out, centred on its spot: across, or ``upright`` down a side of the table."""
+
+    step: float  # how much of itself each shows past the next, of its width (or height)
+    room: float  # how far it may reach, in the table's units: it's squeezed together to fit
+    upright: bool = False
+
+    @property
+    def showing(self) -> int:
+        """Return that every card shows."""
+        return 0
+
+    def corners(self, pile: Pile, at: Vec, card: Vec, bottom: float) -> list[Vec]:
+        """Return them, as many on each side of the middle."""
+        del bottom
+        size = card.y if self.upright else card.x
+        step = self.step * size
+        starts = fan(0, len(pile), self.room - size, down_step=step, up_step=step)
+        middle = starts[-1] / 2 if starts else 0.0
+        way = Vec(0.0, 1.0) if self.upright else Vec(1.0, 0.0)
+        return [at + way * (start - middle) for start in starts]
+
+
 STACKED = Stacked()
 
 
@@ -108,22 +132,29 @@ class Layout:
     card: Vec
     bottom: float  # how far down cards may reach
     lies: Mapping[str, Stacked] = field(default_factory=dict)
+    own: Mapping[Spot, Stacked] = field(default_factory=dict)  # spots unlike others of their kind
+    sizes: Mapping[Spot, float] = field(default_factory=dict)  # and those of smaller cards
 
     def lie(self, spot: Spot) -> Stacked:
         """Return how the pile at ``spot`` lies."""
-        return self.lies.get(spot.kind, STACKED)
+        return self.own.get(spot) or self.lies.get(spot.kind, STACKED)
 
-    def box(self, at: Vec) -> Box:
-        """Return the card whose top left corner is ``at``."""
-        return Box(at.x, at.y, self.card.x, self.card.y)
+    def size(self, spot: Spot) -> Vec:
+        """Return a card's width and height at ``spot``."""
+        return self.card * self.sizes.get(spot, 1.0)
+
+    def box(self, at: Vec, spot: Spot | None = None) -> Box:
+        """Return the card whose top left corner is ``at``, as big as they are at ``spot``."""
+        size = self.card if spot is None else self.size(spot)
+        return Box(at.x, at.y, size.x, size.y)
 
     def corners(self, table: Table, spot: Spot) -> list[Vec]:
         """Return the top left corner of each card in the pile at ``spot``, bottom up."""
-        return self.lie(spot).corners(table[spot], self.spots[spot], self.card, self.bottom)
+        return self.lie(spot).corners(table[spot], self.spots[spot], self.size(spot), self.bottom)
 
     def reach(self, table: Table, spot: Spot) -> Box:
         """Return where a card dropped lands on the pile at ``spot``."""
-        return self.lie(spot).reach(table[spot], self.spots[spot], self.card, self.bottom)
+        return self.lie(spot).reach(table[spot], self.spots[spot], self.size(spot), self.bottom)
 
 
 def seated(
