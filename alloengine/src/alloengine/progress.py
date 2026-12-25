@@ -209,6 +209,7 @@ class Progression:
     # ----- the save -----
     variant_key: str = "variant"  # where it keeps the variant last picked
     older_bests: str = ""  # where a save from before the records kept the best scores
+    carries_on: bool = False  # whether a game left partway is kept, to carry on
     also: tuple[Field[Any], ...] = field(default=())  # what else it holds, for the game to use
 
     def __post_init__(self) -> None:

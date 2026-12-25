@@ -6,11 +6,10 @@ import random
 import unittest
 from itertools import pairwise
 
-from five_hundred import HANDS, PACK, PAIRS, SECRETS
-
 from arcadekit.seats import SeatedTurns
 from cardkit.cards import LETTERS, Card, Suit, joker
 from cardkit.dealing import mixed
+from cardkit.five_hundred import HANDS, PACK, PAIRS, SECRETS
 from cardkit.piles import Pile
 from cardkit.table import Spot, Table
 from cardkit.tricks import Play, Trick, Tricks

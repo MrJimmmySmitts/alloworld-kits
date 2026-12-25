@@ -15,11 +15,14 @@ from collections.abc import Callable, Hashable
 from dataclasses import replace
 from typing import Any, TypeVar
 
+from alloengine.keeper import Keeper
+from arcadekit.core import Phase
 from arcadeshell.spec import GameSpec
 from cardkit.frame import WIDE, Frame
 from cardkit.game import KEYS, SolitaireGame
 from cardkit.trickgame import KEYS as TRICK_KEYS
 from cardkit.trickgame import TrickGame
+from savekit.unfinished import Unfinished
 from sketchkit.sketch import Sketch
 
 T = TypeVar("T", bound=SolitaireGame)
@@ -76,6 +79,34 @@ def trick_spec(
         look=_seen,
     )
     return replace(spec, **more)
+
+
+def carried(make: Callable[[int, str, Any], M]) -> Callable[[int, str, Any], M]:
+    """Return ``make``, with each match kept as it goes, and one left partway carried on.
+
+    Whoever plays is the :class:`~alloengine.keeper.Keeper` (the progression's ``player`` returns
+    it, and it ``carries_on``), or ``None``, who keeps nothing. A match the rules no longer allow
+    (a save that was changed, or from another version) isn't gone back to: a new one's dealt.
+    It was picked from a menu, so it's dealt at once, with no tap to start it.
+    """
+
+    def made(seed: int, variant: str, keeper: Keeper | None) -> M:
+        if keeper is None:
+            return make(seed, variant, keeper)
+        left = keeper.carried_on()
+        game = make(seed if left is None else left.seed, variant, keeper)
+        if left is not None:
+            try:
+                game.carry_on(left.moves)
+            except ValueError:
+                keeper.say("That match couldn't be carried on, so here's a new one.")
+                game = make(seed, variant, keeper)
+        game.keep = lambda: keeper.leave_off(Unfinished(variant, game.seed, tuple(game.moves)))
+        if game.phase is Phase.READY:
+            game.start()
+        return game
+
+    return made
 
 
 def _draw(sketch: Sketch, game: SolitaireGame | TrickGame) -> None:

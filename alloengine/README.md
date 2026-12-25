@@ -301,3 +301,31 @@ What only some games need stays in its own kit, used beside the engine: dungeon 
 (`arcadekit`), sprites (`sketchkit`), title menus (`menukit`), settings (`settingskit`), sound
 (`soundkit`), cards (`cardkit`: whole solitaires, described) and tower defence (`defensekit`). Numbers with limits
 aren't a role: a second game hasn't needed them yet.
+
+## Menus round a card game
+
+`Titles` makes a game's menus from its name, how it's played and what there is to play: Continue
+for a game left partway (asking before it's replaced), how to play, the records and the settings.
+`carried` keeps every move, so a match closed partway goes on from the same card:
+
+```python
+from alloengine.alone import alone
+from alloengine.cards import carried, trick_spec
+from alloengine.progress import Progression
+from alloengine.screen import Palette
+from alloengine.titles import SETTINGS, Titles, Topic
+from cardkit.five_hundred import FIVE_HUNDRED, HELP
+from cardkit.trickgame import TrickGame
+
+DARK, LIGHT = (Palette(name, *["#112233"] * 19) for name in ("dark", "light"))
+SPEC = trick_spec(
+    "five",
+    "Five",
+    carried(lambda seed, _table, _player: TrickGame(seed, FIVE_HUNDRED)),
+    goes_back=True,
+)
+KEPT = Progression(player=lambda keeper: keeper, carries_on=True, also=SETTINGS)
+MENUS = Titles("Five", [Topic(*topic) for topic in HELP], noun="match")
+FIVE = MENUS.round(alone(SPEC, LIGHT, DARK, progression=KEPT))
+assert FIVE.full_window
+```

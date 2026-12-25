@@ -31,7 +31,9 @@ describes its own.
   played alone, open, or only once the bidding's reached so many tricks, and a `Ladder` is all of
   them, the lowest first.
 - `cardkit.bidding`: an `Auction` up a ladder, where whoever passes is out, then the `Exchange`:
-  the winner takes the kitty and puts as many cards down. `tests/five_hundred.py` describes 500.
+  the winner takes the kitty and puts as many cards down. 
+- `cardkit.five_hundred`: Australian 500, described: `FIVE_HUNDRED` is its rules, and `HELP` how
+  it's played, in topics.
 - `cardkit.trumps`: `Trumps(Suit.HEARTS, bowers=True)`, which card beats which: the joker, the right
   bower, the left (a trump, whatever's printed on it), then the ace down. `Trumps()` is no trumps.
 - `cardkit.tricks`: `Tricks`, a hand played for tricks: who leads, the `choices()` whoever's turn it

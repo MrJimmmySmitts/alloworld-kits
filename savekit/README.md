@@ -51,3 +51,8 @@ jsonfile.write(path, {"best": best})
 ```
 
 Install for development: `python -m pip install -e savekit`. Tests: `python -m pytest savekit/tests`.
+
+## A game left partway
+
+`LeftOff` is a field that keeps one: which `Unfinished` game it was (its variant and seed) and the
+moves made, so it's played back to where it was. A damaged one, or one too long, is no game.

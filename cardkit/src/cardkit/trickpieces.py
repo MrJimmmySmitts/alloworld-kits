@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from cardkit.trickgame import TrickGame
 
 BUTTON_ROUND = 1.6
+LETTER = 0.6  # at most how wide one is, for its height
 
 
 class RingCards(Cards["TrickGame"]):
@@ -118,8 +119,9 @@ class Board(Shown):
         sides = sorted(seats.each_side, key=lambda side: side != mine)
         for cell, side in zip(area.across(len(sides)), sides, strict=True):
             x, y = cell.centre.x, area.y + words * 0.8
-            sketch.text(x, y, _side(game, side), colour=colours.muted,
-                        points=sketch.points(words * 0.9))  # fmt: skip
+            named = _side(game, side)
+            size = min(words * 0.9, cell.width * 0.94 / (len(named) * LETTER))
+            sketch.text(x, y, named, colour=colours.muted, points=sketch.points(size))
             sketch.text(x, y + words * 1.6, str(game.match.scores[side]), colour=colours.text,
                         bold=True, points=sketch.points(words * 1.4))  # fmt: skip
 
@@ -194,6 +196,10 @@ class Outcome(Piece["TrickGame"]):
             y = box.y + room.y + words * 0.9 + pitch * n
             sketch.text(box.centre.x, y, line, colour=colours.text, bold=bold,
                         points=sketch.points(words * 0.92))  # fmt: skip
+        if game.over and game.onward:
+            y = box.bottom - words * 1.8
+            sketch.text(box.centre.x, y, game.onward, colour=colours.primary, bold=True,
+                        points=sketch.points(words))  # fmt: skip
 
 
 def usual(game: TrickGame) -> list[Piece[Any]]:

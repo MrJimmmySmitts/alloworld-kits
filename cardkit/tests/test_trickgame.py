@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import random
 import unittest
+from dataclasses import replace
 from typing import Any, cast
 from unittest import mock
 
-from five_hundred import LADDER, PAIRS, SECRETS, auction
 from test_tabletop import Canvas
 
 from arcadekit.core import Control, replay
@@ -15,6 +15,7 @@ from arcadekit.vector import Vec
 from cardkit.bidding import PASS, Auction, Call, Exchange, PutDown, led
 from cardkit.bids import Contract
 from cardkit.cards import Card, Suit, joker
+from cardkit.five_hundred import LADDER, PAIRS, SECRETS, auction
 from cardkit.laid import Light
 from cardkit.machine import Machine
 from cardkit.ring import RING_UPRIGHT, RING_WIDE, Ring
@@ -155,7 +156,7 @@ class MatchTests(unittest.TestCase):
             return auction(number, first)
 
         rules = TrickRules(begin, PAIRS, SECRETS, LADDER, SHORT)
-        for seed in range(5):
+        for seed in range(9):
             until(begun(seed, rules=rules))
         self.assertGreater(len(dealt), 5)
         self.assertEqual(len(set(dealt)), len(dealt))
@@ -314,8 +315,59 @@ class PlayerTests(unittest.TestCase):
         self.assertEqual(Name(0).says(game), "Sitting out")
 
 
+class CarryingOnTests(unittest.TestCase):
+    """A match left partway, and gone back to by its moves."""
+
+    def stood(self, game: TrickGame) -> tuple[object, ...]:
+        """Return all there is to how it stands."""
+        return game.stage, game.match, game.moves, game.over
+
+    def test_it_comes_back_as_it_was_and_goes_as_it_would_have(self) -> None:
+        for kind in (Auction, Exchange, Tricks):
+            kept: list[tuple[int, ...]] = []
+            game = begun(6)
+            game.keep = lambda game=game, kept=kept: kept.append(tuple(game.moves))
+            until(game, kind)
+            if kind is Tricks:  # (into the second hand)
+                while not game.match.results or not isinstance(game.stage, Tricks):
+                    if game.my_turn:
+                        does(game, game.stage.choices()[0])
+                    game.next_hand()
+                    game.step()
+            until(game, kind)
+            again = TrickGame(6, RULES, machine=QUICK)
+            again.carry_on(game.moves)
+            self.assertEqual(self.stood(again), self.stood(game))
+            self.assertEqual(again.top.hand, game.top.hand)
+            self.assertFalse(again.top.gliding, "there's nothing to wait for")
+            self.assertEqual(kept, [each for each in kept if each])
+            for each in (game, again):
+                until(each)
+            self.assertEqual(self.stood(again), self.stood(game))
+
+    def test_what_was_kept_at_the_players_last_move_comes_to_the_same(self) -> None:
+        kept: list[tuple[int, ...]] = []
+        game = begun(3)
+        game.keep = lambda: kept.append(tuple(game.moves))
+        until(game)
+        self.assertGreater(len(kept), 10)
+        for moves in (*kept[:: len(kept) // 5], kept[-1]):
+            again = TrickGame(3, RULES, machine=QUICK)
+            again.carry_on(moves)
+            self.assertEqual(self.stood(until(again)), self.stood(game))
+
+    def test_moves_that_could_not_be_made_are_refused(self) -> None:
+        game = until(begun(3))
+        for moves in ([999], [-1], [0, 10**9], [*game.moves, 0]):
+            with self.assertRaises(ValueError):
+                TrickGame(3, RULES, machine=QUICK).carry_on(moves)
+
+
 class ScreenTests(unittest.TestCase):
     def drawn(self, game: TrickGame) -> Canvas:
+        """Draw it, once every card's got to where it's going."""
+        while game.top.gliding:
+            game.top.step()
         canvas = Canvas()
         game.draw(cast(Sketch, canvas))
         for x, y in canvas.points_at:
@@ -325,7 +377,8 @@ class ScreenTests(unittest.TestCase):
     def test_every_moment_fits_both_tables_and_says_what_it_should(self) -> None:
         for ring in (RING_WIDE, RING_UPRIGHT):
             rules = TrickRules(auction, PAIRS, SECRETS, LADDER)
-            game = until(begun(1, ring, rules), Auction)
+            game = until(begun(3, ring, rules), Auction)
+            game.onward = "Tap to go on"
             words = self.drawn(game).words
             self.assertTrue(
                 {"Your bid", "Pass", "Open Misère", "10 NT", "You & North"} <= set(words)
@@ -340,11 +393,15 @@ class ScreenTests(unittest.TestCase):
                 game.step()
             words = self.drawn(game).words
             self.assertTrue({"Hand over", "Next hand"} <= set(words))
+            self.assertNotIn("Tap to go on", words, "only a match that's over")
             scores = game.match.scores
             self.assertTrue(any(line.endswith(f"now {scores[1]}") for line in words))
             words = self.drawn(until(game)).words
             self.assertIn("You win the match" if game.won else "Match lost", words)
             self.assertNotIn("Next hand", words)
+            self.assertIn("Tap to go on", words)
+            game.onward = ""
+            self.assertNotIn("Tap to go on", self.drawn(game).words)
 
     def test_the_players_side_comes_first_and_only_tricks_won_are_counted(self) -> None:
         game = playing("8 Hearts", bidder=1)
@@ -358,6 +415,21 @@ class ScreenTests(unittest.TestCase):
             game.step()
         says = [Name(seat).says(game) for seat in range(4)]
         self.assertEqual(sorted(says), ["0 tricks"] * 3 + ["1 trick"])
+
+    def test_long_names_fit_their_side_of_the_scores(self) -> None:
+        sizes = []
+        for names in (("You", "Al", "Bo", "Cy"), ("You", "Elder Murkwood", "Bo", "Elder Sludge")):
+            game = begun(1, rules=replace(RULES, names=names))
+            told: dict[str, float] = {}
+            canvas = Canvas()
+            canvas.text = (  # type: ignore[method-assign]  # to keep each word's size
+                lambda _x, _y, words, told=told, **how: told.setdefault(words, how["points"])
+            )
+            game.draw(cast(Sketch, canvas))
+            sizes.append(told[f"{names[1]} & {names[3]}"])
+        room = RING_WIDE.board.width / 2
+        self.assertLess(sizes[1], sizes[0])
+        self.assertLessEqual(sizes[1] * 0.55 * len("Elder Murkwood & Elder Sludge"), room)
 
     def test_how_it_ended_is_said_either_way(self) -> None:
         said = set()

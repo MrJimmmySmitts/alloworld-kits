@@ -7,12 +7,15 @@ joker, taking tricks, the scores, and hand after hand until a side has won::
 
     game = TrickGame(seed, FIVE_HUNDRED, MyLook(), ring=RING_UPRIGHT)
 
-The machines think a little each step, so the screen never waits for them.
+The machines think a little each step, so the screen never waits for them. What one does depends
+only on the match and how far it's got, so a match left partway is carried on from its seed and its
+:attr:`TrickGame.moves` (:meth:`TrickGame.carry_on`), and goes as it would have.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable, Mapping
+import random
+from collections.abc import Callable, Hashable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -59,6 +62,8 @@ class TrickGame(ArcadeGame):
     """One match, the player in seat 0."""
 
     me = 0
+    onward = ""
+    """Written under a match that's over: what to do next, if the screen does it."""
 
     def __init__(
         self,
@@ -80,6 +85,10 @@ class TrickGame(ArcadeGame):
         self.result: Result | None = None  # the hand just played, until the next is dealt
         self.naming: Card | None = None  # a joker to be led, once its suit's named
         self.note = ""
+        self.moves: list[int] = []
+        """All that's been done: which of its choices, whoever's turn it was."""
+        self.keep: Callable[[], None] | None = None
+        """Told each time there's more to carry on from: the player's move, or a hand scored."""
         self.hand: SeatedTurns[Stage]
         self.top: HandTable
         self._wait = 0
@@ -121,6 +130,11 @@ class TrickGame(ArcadeGame):
     def putting(self) -> int:
         """Return how many cards the player has to put down now (0: it isn't time)."""
         return self.stage.count if self.my_turn and isinstance(self.stage, Exchange) else 0
+
+    @property
+    def my_bids(self) -> tuple[Result, ...]:
+        """Return how the hands went that the player bid for themself, so far in the match."""
+        return tuple(each for each in self.match.results if each.contract.seat == self.me)
 
     def may_bid(self, bid: Bid | None) -> bool:
         """Return whether the player may bid ``bid`` now (``None``: pass)."""
@@ -185,6 +199,23 @@ class TrickGame(ArcadeGame):
 
     # ----- playing on -----
 
+    def carry_on(self, moves: Iterable[int]) -> None:
+        """Get a match just made to where one from its seed had got to, by its ``moves``.
+
+        Raises:
+            ValueError: if they aren't ones that could have been made.
+        """
+        for move in moves:
+            if self.stage.turn is None:
+                self._finished()
+                self.next_hand()
+            if self.over or not 0 <= move < len(self._choices):
+                raise ValueError(f"move {len(self.moves) + 1} can't be made")
+            self._made(self._choices[move])
+        self.note = ""
+        self.top = HandTable(self.stage, self.rules.seats, self.me, self.rules.secrets, self.ring)
+        self.start()
+
     def _deal(self) -> None:
         number = self.seed * 1000 + self.match.dealt
         stage = self.rules.begin(number, self.match.first)
@@ -196,15 +227,28 @@ class TrickGame(ArcadeGame):
 
     def _do(self, choice: Choice) -> None:
         """Have whoever's turn it is do ``choice``, one they may."""
-        turn = self.stage.turn
-        if turn is None or not self.hand.by(turn, choice):
-            raise ValueError(f"{choice} can't be done now")
+        mine = self.stage.turn == self.me
+        self._made(choice)
         self.note, self.naming = "", None
         self._thought = self._ready = None
-        self._choices = self.stage.choices()
         self.top.show(self.stage)
+        if mine:
+            self._keep()
         done = isinstance(self.stage, Tricks) and self.stage.full
         self._wait = HOLD if done or self.stage.turn is None else 0
+
+    def _keep(self) -> None:
+        if self.keep is not None:
+            self.keep()
+
+    def _made(self, choice: Choice) -> None:
+        """Note ``choice``, and play it."""
+        turn = self.stage.turn
+        if turn is None or choice not in self._choices:
+            raise ValueError(f"{choice} can't be done now")
+        self.moves.append(self._choices.index(choice))
+        self.hand.by(turn, choice)
+        self._choices = self.stage.choices()
 
     def update(self) -> None:
         """Let the cards move, and whoever's turn it is take it."""
@@ -223,7 +267,8 @@ class TrickGame(ArcadeGame):
         """Let the machine in ``seat`` think a little more, or do what it's decided."""
         if self._thought is None:
             sight = Sight.of(stage, seat, self.rules.secrets)
-            self._thought = self.machine.thinking(sight, self.random)
+            rolls = random.Random(f"{self.seed} {len(self.moves)}")  # noqa: S311 - a game's
+            self._thought = self.machine.thinking(sight, rolls)
             self._since = self.ticks
         if self._ready is None:
             try:
@@ -248,6 +293,8 @@ class TrickGame(ArcadeGame):
         if self.match.winner is not None:
             self.won = self.match.winner == side
             self.end()
+        else:
+            self._keep()
 
     # ----- as arcadekit tells it -----
 

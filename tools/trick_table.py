@@ -2,8 +2,7 @@
 
 You're at the foot, North's your partner, and machines play everyone else. ``--phone`` for the
 upright table, ``--picture FILE --at STAGE`` draws a moment of it instead (``bidding``,
-``kitty``, ``playing``, ``open`` or ``scored``). The rules are those the tests play
-(``cardkit/tests/five_hundred.py``).
+``kitty``, ``playing``, ``open`` or ``scored``). The rules are ``cardkit.five_hundred``'s.
 """
 
 import argparse
@@ -13,10 +12,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "cardkit/tests"))
-
 from card_table import DARK, LIGHT, Coloured
-from five_hundred import LADDER, PAIRS, SCORING, SECRETS, auction
+from cardkit.five_hundred import LADDER, PAIRS, SCORING, SECRETS, auction
 
 from alloengine.alone import alone
 from alloengine.cards import trick_spec

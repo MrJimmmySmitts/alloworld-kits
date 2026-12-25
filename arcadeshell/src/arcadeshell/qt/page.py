@@ -91,6 +91,7 @@ class GamePage(QWidget):
         self.view.changed.connect(self.show_play)
         self.view.changed.connect(self._keep_prizes)
         self.view.finished.connect(self._finished)
+        self.view.left.connect(back)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
         """Go back on Esc; a number picks what's on offer, or uses a tool.

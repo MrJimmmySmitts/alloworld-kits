@@ -5,7 +5,6 @@ from __future__ import annotations
 import unittest
 from itertools import combinations
 
-from five_hundred import LADDER, PAIRS, SECRETS, auction
 from test_tricks import cards, name
 
 from arcadekit.seats import Seats
@@ -13,6 +12,7 @@ from arcadekit.vector import Vec
 from cardkit.bidding import KITTY, PASS, Call, PutDown, led
 from cardkit.bids import Contract
 from cardkit.cards import Suit
+from cardkit.five_hundred import LADDER, PAIRS, SECRETS, auction
 from cardkit.handtable import DEALING, GLIDE, RAISED, HandTable, arranged
 from cardkit.layout import Spread
 from cardkit.piles import Pile

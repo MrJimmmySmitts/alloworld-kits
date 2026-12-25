@@ -5,6 +5,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ from alloengine.progress import (
 from alloengine.screen import Palette
 from arcadekit.growth import Levels
 from savekit.fields import Flag
+from savekit.unfinished import Unfinished
 
 COLOURS = Palette("dark", *["#000000"] * 19)
 
@@ -59,6 +61,10 @@ DIGGER = Progression(
 )  # fmt: skip
 
 
+def _so(so: bool, _game: object) -> bool:
+    return so
+
+
 class ProgressTests(unittest.TestCase):
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
@@ -82,6 +88,34 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual((GEMS.at(save, "r"), GEMS.at(save, "g")), (3, 1))
         self.assertEqual((WON.at(save, "mine"), WON.at(save, "hill")), (1, 0))
         self.assertEqual(save.to_dict()["won"], {"mine": 1}, "nothing's written of none")
+
+    def test_a_game_left_partway_is_kept_and_carried_on_once(self) -> None:
+        keeping = replace(DIGGER, carries_on=True)
+        keeper = self.keeper(keeping)
+        keeper.carry_on()
+        self.assertEqual((keeper.left, keeper.carried_on()), (None, None))
+        keeper.leave_off(Unfinished("mine", 5, (1, 2)))
+        keeper = self.keeper(keeping)
+        self.assertEqual(keeper.left, Unfinished("mine", 5, (1, 2)))
+        self.assertIsNone(keeper.carried_on(), "a new game's a new one")
+        keeper.carry_on()
+        self.assertEqual(keeper.variant(SPEC), "mine")
+        self.assertEqual(keeper.carried_on(), Unfinished("mine", 5, (1, 2)))
+        self.assertIsNone(keeper.carried_on())
+
+    def test_a_game_that_is_over_is_not_carried_on(self) -> None:
+        for counts in (True, False):
+            keeping = replace(DIGGER, carries_on=True, counts=partial(_so, counts))
+            keeper = self.keeper(keeping)
+            keeper.leave_off(Unfinished("mine", 5))
+            keeper.finished(SPEC, Dig(), "mine")
+            self.assertIsNone(self.keeper(keeping).left)
+
+    def test_one_that_does_not_carry_on_keeps_nothing(self) -> None:
+        keeper = self.keeper()
+        keeper.leave_off(Unfinished("mine", 5))
+        self.assertIsNone(keeper.left)
+        self.assertNotIn("left", keeper.save.to_dict())
 
     def test_the_level_comes_of_what_is_counted(self) -> None:
         keeper = self.keeper()

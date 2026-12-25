@@ -13,14 +13,15 @@ dependencies = [
     "arcadekit>=0.4.29",
     "sketchkit>=0.4.9",
     "hudkit>=0.1.2",
-    "arcadeshell>=0.9.13",
+    "arcadeshell>=0.9.14",
     "cardkit>=0.2.0",
     "recordkit>=0.1.1",
     "savekit>=0.1.3",
+    "menukit>=0.5.5",
 ]
 
 [project.optional-dependencies]
-qt = ["arcadeshell[qt]>=0.9.13"]  # the window (alloengine.qt)
+qt = ["arcadeshell[qt]>=0.9.14"]  # the window (alloengine.qt)
 design = ["markdown-it-py>=3,<5"]  # a design document as a web page (alloengine.design.page)
 
 [tool.setuptools.packages.find]

@@ -20,6 +20,7 @@ from recordkit.kept import Records
 from recordkit.words import value_text
 from savekit.fields import OneOf
 from savekit.kept import Kept
+from savekit.unfinished import LeftOff, Unfinished
 from sketchkit.palette import Palette
 
 NO_LEVELS = Levels(step=1, top=1)
@@ -46,6 +47,8 @@ class Keeper:
         self.variants = every_variant(spec)
         self._picked = OneOf(progression.variant_key, self.variants, spec.first_variant())
         self._records = Records("records", self.variants, progression.older_bests)
+        self._left = LeftOff("left", self.variants)
+        self._carrying_on = False
         self.save = Kept(
             path,
             (
@@ -53,6 +56,7 @@ class Keeper:
                 self._records,
                 *(tally.field(self.variants) for tally in progression.counted),
                 *(pick.field for pick in progression.picks),
+                *((self._left,) if progression.carries_on else ()),
                 *progression.also,
             ),
         )
@@ -100,12 +104,45 @@ class Keeper:
         """Return the ten best at ``variant``."""
         return self.save[self._records].board(variant, spec.ranking)
 
+    # ----- a game left partway -----
+
+    @property
+    def left(self) -> Unfinished | None:
+        """Return the game left partway, to carry on (``None``: there isn't one)."""
+        return self.save[self._left] if self.progression.carries_on else None
+
+    def leave_off(self, game: Unfinished) -> None:
+        """Keep ``game`` as the one to carry on, in place of any other."""
+        if self.progression.carries_on:
+            self.save[self._left] = game
+            self.save.store()
+
+    def carry_on(self) -> None:
+        """Have the next game made be the one left partway."""
+        left = self.left
+        if left is not None:
+            self._carrying_on = True
+            self.save[self._picked] = left.variant
+
+    def carried_on(self) -> Unfinished | None:
+        """Return the game to carry on, if the one being made now is to be it (only once)."""
+        found = self.left if self._carrying_on else None
+        self._carrying_on = False
+        return found
+
+    def _forget_left(self) -> None:
+        if self.progression.carries_on:
+            self.save[self._left] = None
+
     # ----- a game finished -----
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
         """Note a finished game and write the save; return what to say about it."""
         progression = self.progression
+        self._forget_left()
         if variant not in self.variants or not progression.counts(game):
+            if progression.carries_on:
+                self.save.store()
             return ""
         before = self.progress
         best = self.records(spec, variant).best

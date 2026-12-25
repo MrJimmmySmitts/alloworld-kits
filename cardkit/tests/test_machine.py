@@ -10,7 +10,6 @@ import unittest
 from pathlib import Path
 from typing import cast
 
-from five_hundred import LADDER, PACK, PAIRS, SCORING, SECRETS, auction
 from test_sight import swapped
 from test_tricks import cards, name
 
@@ -18,6 +17,7 @@ from arcadekit.seats import SeatedTurns
 from cardkit.bidding import KITTY, PASS, Auction, Call, Exchange, PutDown, led
 from cardkit.bids import Contract
 from cardkit.cards import Suit
+from cardkit.five_hundred import LADDER, PACK, PAIRS, SCORING, SECRETS, auction
 from cardkit.machine import Machine
 from cardkit.piles import Pile
 from cardkit.putting import likely_sets

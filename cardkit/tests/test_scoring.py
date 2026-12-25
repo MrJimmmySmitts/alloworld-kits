@@ -6,12 +6,13 @@ import random
 import unittest
 from dataclasses import replace
 
-from five_hundred import LADDER, MISERE, OPEN, PAIRS, SCORING, auction, likely
+from likely import likely
 
 from arcadekit.seats import SeatedTurns, Seats
 from cardkit.bidding import PASS, Auction, Call
 from cardkit.bids import Bid, Contract
 from cardkit.cards import ACE, Card, Suit
+from cardkit.five_hundred import LADDER, MISERE, OPEN, PAIRS, SCORING, auction
 from cardkit.scoring import Match, Scoring
 from cardkit.stages import Stage
 from cardkit.table import Spot, Table

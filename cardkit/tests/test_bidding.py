@@ -6,12 +6,13 @@ import random
 import unittest
 from typing import cast
 
-from five_hundred import LADDER, MISERE, OPEN, ORDER, PACK, SECRETS, auction, likely
+from likely import likely
 
 from arcadekit.seats import SeatedTurns, Seats
 from cardkit.bidding import KITTY, PASS, Auction, Call, Exchange, PutDown
 from cardkit.bids import Bid, Contract, Ladder, row
 from cardkit.cards import Suit, joker
+from cardkit.five_hundred import LADDER, MISERE, OPEN, ORDER, PACK, SECRETS, auction
 from cardkit.packs import Pack
 from cardkit.piles import Pile
 from cardkit.stages import Stage

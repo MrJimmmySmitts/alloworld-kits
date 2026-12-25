@@ -66,3 +66,8 @@ raise SystemExit(run("My Game", lambda: FlowWindow("My Game", flow, DARK)))
 
 Install for development: `python -m pip install -e menukit[qt,flet]`. Tests:
 `python -m pytest menukit/tests`.
+
+## A menu that changes
+
+`LiveMenu(title, make, words)` asks `make` for its buttons each time it's shown, for a menu whose
+buttons depend on what's kept: a Continue while there's a game to go back to, a theme by name.

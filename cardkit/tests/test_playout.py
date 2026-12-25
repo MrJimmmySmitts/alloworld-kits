@@ -7,13 +7,13 @@ import unittest
 from collections.abc import Sequence
 from typing import cast
 
-from five_hundred import LADDER, MISERE, PAIRS, auction
 from test_tricks import cards, name
 
 from arcadekit.seats import SeatedTurns
 from cardkit.bidding import PutDown, led
 from cardkit.bids import Contract
 from cardkit.cards import joker
+from cardkit.five_hundred import LADDER, MISERE, PAIRS, auction
 from cardkit.habits import SUITS, Habit, Lying
 from cardkit.playout import Playout
 from cardkit.putting import likely_sets, put_down
