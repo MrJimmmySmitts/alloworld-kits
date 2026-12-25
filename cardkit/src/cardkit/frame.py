@@ -48,9 +48,16 @@ class Frame:
         pitch = high + self.button_gap
         return tuple(Box(x, y + n * pitch, wide, high) for n in range(count))
 
-    def seated(self, rows: Sequence[str], lies: Mapping[str, Stacked]) -> Layout:
-        """Return the piles named in ``rows`` laid out where the cards go."""
-        return seated(rows, self.cards, gap=self.gap, widest=self.widest, lies=lies)
+    def seated(
+        self, rows: Sequence[str], lies: Mapping[str, Stacked], widest: float | None = None
+    ) -> Layout:
+        """Return the piles named in ``rows`` laid out where the cards go.
+
+        ``widest`` is a card's width at most, for a solitaire whose columns grow long and need
+        smaller cards than the frame's.
+        """
+        most = self.widest if widest is None else min(widest, self.widest)
+        return seated(rows, self.cards, gap=self.gap, widest=most, lies=lies)
 
 
 WIDE = Frame(

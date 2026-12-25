@@ -57,6 +57,7 @@ class Setup:
     deals: Callable[[], Proven] | None = None  # (None: a seed is its deal's number)
     advice: Advice = field(default_factory=Advice)
     lies: Mapping[str, Stacked] = field(default_factory=lambda: LIES)
+    widest: float | None = None  # its cards, at most (None: the frame's), if columns grow long
 
     def number(self, seed: int) -> int:
         """Return the deal ``seed`` picks."""
@@ -78,7 +79,7 @@ class SolitaireGame(ArcadeGame):
         solitaire = setup.solitaire
         self.top = Guided(
             Round(solitaire, solitaire.deal(self.deal)),
-            frame.seated(setup.rows, setup.lies),
+            frame.seated(setup.rows, setup.lies, setup.widest),
             setup.advice,
         )
         self.page: Page[Any] = Page(self.pieces())

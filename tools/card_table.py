@@ -68,7 +68,7 @@ GAMES = {
     "klondike": Setup(KLONDIKE, ("stock waste . " + TOPS, "column " * 7), listed("klondike")),
     "freecell": Setup(FREECELL, ("cell " * 4 + TOPS, "column " * 8), listed("freecell"),
                       Advice((*USUAL, *CELLS))),
-    "yukon": Setup(YUKON, (". . . " + TOPS, "column " * 7), listed("yukon")),
+    "yukon": Setup(YUKON, (". . . " + TOPS, "column " * 7), listed("yukon"), widest=12),
 }  # fmt: skip
 LIGHT = Palette(
     "light",

@@ -137,6 +137,13 @@ class FrameTests(unittest.TestCase):
         layout = WIDE.seated(("home", "column column"), {})
         self.assertEqual(layout.card.x, WIDE.widest)
 
+    def test_a_solitaire_can_ask_for_smaller_cards_but_not_bigger(self) -> None:
+        rows = ("home", "column column")
+        self.assertEqual(WIDE.seated(rows, {}, 12).card.x, 12)
+        self.assertEqual(WIDE.seated(rows, {}, 99).card.x, WIDE.widest)
+        small = SolitaireGame(1, Setup(KLONDIKE, SETUP.rows, widest=9))
+        self.assertEqual(small.top.layout.card.x, 9)
+
     def test_buttons_go_down_the_side_or_along_the_foot(self) -> None:
         side, foot = WIDE.buttons(3), UPRIGHT.buttons(3)
         self.assertEqual([(box.x, box.y) for box in side], [(150, 26), (150, 37), (150, 48)])
