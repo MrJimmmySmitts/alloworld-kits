@@ -16,6 +16,8 @@ win or the highest score, kept in a save and checked when it's read. Needs `save
 - `RecordBook`: a game's boards by key, as its save holds them
   (`to_dict`/`from_dict`); `book.note(key, entry, ranking)` adds a game and returns its
   place.
+- `Records(key, boards)` (`recordkit.kept`) is a book as a field of a savekit `Kept` save, only the
+  boards named allowed; `older=` makes its first records of the best scores an older save kept.
 - `words`: `clock_text`, `value_text`, `place_text` (`1st`, `22nd`) and `date_text`.
 
 ```python

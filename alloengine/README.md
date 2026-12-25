@@ -210,6 +210,34 @@ Then `run(alone(SPEC, LIGHT, DARK))`, with `run` from `alloengine.qt` and the ga
 
 Slime Invaders is a whole game made of nothing else.
 
+### What it keeps between games
+
+`alone` keeps the records and the last variant by itself. For more, a `Progression` says what's
+counted as each game finishes, which of those raises the player's level, and what that opens:
+
+```python
+from alloengine.progress import Most, PerVariant, Pick, Progression, Unlock, Unlocks
+from arcadekit.growth import Levels
+
+WON = PerVariant("won", lambda game: game.won)
+DEEPEST = Most("deepest", lambda game: game.score)
+HAT = Pick("hat", Unlocks("hat", (Unlock("cap", "Cap"), Unlock("crown", "Crown", level=3))))
+PROGRESSION = Progression(
+    (WON, DEEPEST),
+    xp=WON,
+    levels=Levels(step=1, top=12),
+    picks=(HAT,),
+    player=lambda keeper: keeper.progress.level,
+    who="Digger",
+    unit="wins",
+)
+```
+
+Given to `alone(..., progression=PROGRESSION)`, it's all of the save, its checking, the level by the
+title and the records. `Total` adds up and `Kinds` counts by kind. What it says after a game, and
+the lines of its records, can be the game's own (`says`, `lines`), and `also` is for fields only
+the game understands. `player` is who plays, as the game's `make` is given them.
+
 ## Its design document
 
 Every game's design document keeps one pattern: what it is, the world, how it plays, what's in

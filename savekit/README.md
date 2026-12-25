@@ -11,8 +11,26 @@ A small app's save on the device, kept safe. No dependencies.
   JSON, nested too deeply or with too long a number; `jsonfile.load(path, parse, fresh,
   most_bytes)` reads and parses a save, and if it's damaged, puts it aside as
   `<name>.damaged` (never deleted) and returns a fresh one with why.
+- `Kept(path, fields)` (`savekit.kept`) is a save described by what it holds, with none of the
+  reading or checking to write: each `Field` (`savekit.fields`: `Whole`, `Flag`, `OneOf`, `SomeOf`,
+  `Counts`, or a class of the app's own) says how it starts and what it takes. A field that's
+  missing starts fresh, so an app can keep more later.
 - `check`: whole numbers in range, short text, a choice from a list, short tables and
   lists. A wrong value raises `DamagedError`, saying what's wrong.
+
+```python
+from pathlib import Path
+
+from savekit.fields import OneOf, Whole
+from savekit.kept import Kept
+
+XP, HAT = Whole("xp"), OneOf("hat", ("cap", "crown"), first="cap")
+save = Kept(Path("save.json"), (XP, HAT))  # save.damaged says what was wrong, if anything was
+save[XP] += 5
+save.store()
+```
+
+Or by hand:
 
 ```python
 from savekit import check, jsonfile
