@@ -32,9 +32,21 @@ CHOOSE = frozenset({"Enter", "Space"})
 LEAVE = frozenset({"Escape", "Backspace"})
 
 
+UPRIGHT_WIDTH = 760.0
+"""How wide an upright stage is, at the least: a phone's width."""
+UPRIGHT_UNITS = 1.25
+"""Its units to each of the window's, once that makes it wider (a tablet's isn't all buttons)."""
+UPRIGHT_SHAPE = 1.5
+"""How tall it is for its width, at the least."""
+
+
 @dataclass(frozen=True)
 class Stage(place.Screen):
-    """The units every screen of a flow draws in; a back end fits them to its window."""
+    """The units every screen of a flow draws in; a back end fits them to its window.
+
+    An :attr:`upright` one is a phone's: narrow and tall, so what's on it is big enough to read
+    and to touch, and words too long for a line go on to another.
+    """
 
     width: float = 1600.0
     height: float = 900.0
@@ -43,6 +55,19 @@ class Stage(place.Screen):
     def middle(self) -> float:
         """Return how far across the middle is."""
         return self.width / 2
+
+    @property
+    def upright(self) -> bool:
+        """Return whether it's taller than it's wide, as a phone is held."""
+        return self.height > self.width
+
+    @classmethod
+    def shaped(cls, width: float, height: float) -> Stage:
+        """Return the stage for a window ``width`` by ``height``: its shape, if it's upright."""
+        if width <= 0 or height <= width:
+            return cls()
+        units = max(UPRIGHT_WIDTH, width * UPRIGHT_UNITS)
+        return cls(units, units * max(height / width, UPRIGHT_SHAPE))
 
 
 class Screen(Element):

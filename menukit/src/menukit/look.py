@@ -8,6 +8,8 @@ No toolkit.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from menukit.screen import Box, Stage
 from sketchkit.sketch import Sketch
 
@@ -21,6 +23,41 @@ CHARACTER_WIDTH = 0.62
 """A character's width, as a share of its height, allowed when fitting words (bold)."""
 
 
+PLAIN_WIDTH = 0.56
+"""The same, for words that aren't bold."""
+LEAST_TITLE = 72.0
+"""The least a title shrinks to on an upright stage before it takes another line."""
+LINES_APART = 1.25
+"""How far apart a heading's lines are, as a share of their height."""
+ROOM = 0.9
+"""The share of the stage's width a heading may take."""
+
+
+def wrapped(words: str, size: float, width: float, *, bold: bool = False) -> tuple[str, ...]:
+    """Return ``words`` at that height in lines of ``width`` units, broken between words.
+
+    The lines are about as long as each other, so no word is left on one alone.
+    """
+    most = max(int(width / size / (CHARACTER_WIDTH if bold else PLAIN_WIDTH)), 1)
+    lines = _broken(words, most)
+    while most > 1 and len(shorter := _broken(words, most - 1)) == len(lines):
+        if max(map(len, shorter)) >= most:  # (a word longer than the line: as short as it gets)
+            break
+        most, lines = most - 1, shorter
+    return lines
+
+
+def _broken(words: str, most: int) -> tuple[str, ...]:
+    lines = [""]
+    for word in words.split(" "):
+        longer = f"{lines[-1]} {word}" if lines[-1] else word
+        if len(longer) <= most or not lines[-1]:
+            lines[-1] = longer
+        else:
+            lines.append(word)
+    return tuple(lines)
+
+
 def fitted(words: str, size: float, width: float) -> float:
     """Return ``size``, or smaller, so ``words`` at that height fit across ``width`` units.
 
@@ -30,18 +67,58 @@ def fitted(words: str, size: float, width: float) -> float:
     return min(size, width / max(len(words), 1) / CHARACTER_WIDTH)
 
 
+@dataclass(frozen=True)
+class Lines:
+    """Words set to fit a stage: its ``lines``, each with how far down its middle is."""
+
+    lines: tuple[tuple[str, float], ...]
+    size: float
+
+    @property
+    def foot(self) -> float:
+        """Return how far down the middle of the last line is."""
+        return self.lines[-1][1]
+
+
+def _set(words: str, size: float, stage: Stage, top: float, *, least: float, bold: bool) -> Lines:
+    """Return ``words`` on one line, or on an upright stage as many as keep it ``least`` tall."""
+    room = stage.width * ROOM
+    small = fitted(words, size, room)
+    if not stage.upright or small >= least:
+        return Lines(((words, top),), small)
+    lines = wrapped(words, least, room, bold=bold)
+    size = min(least, *(fitted(line, least, stage.width) for line in lines))
+    return Lines(tuple((line, top + i * size * LINES_APART) for i, line in enumerate(lines)), size)
+
+
+def set_heading(stage: Stage, title: str, subtitle: str, top: float) -> tuple[Lines, Lines | None]:
+    """Return ``title`` set across the stage at ``top``, and ``subtitle`` (if any) under it.
+
+    Each shrinks, if it's long, to fit nine tenths of the stage's width; on an upright stage it
+    goes on to another line instead.
+    """
+    over = _set(title, TITLE, stage, top, least=LEAST_TITLE, bold=True)
+    if not subtitle:
+        return over, None
+    under = over.foot + TITLE * 0.75 + SUBTITLE
+    return over, _set(subtitle, SUBTITLE, stage, under, least=SUBTITLE, bold=False)
+
+
 def heading(sketch: Sketch, stage: Stage, title: str, subtitle: str, top: float) -> None:
     """Write ``title`` large across the stage at ``top``, and ``subtitle`` under it.
 
-    Each shrinks, if it's long, to fit nine tenths of the stage's width.
+    They're set by :func:`set_heading`.
     """
     colours = sketch.colours
-    room = stage.width * 0.9
-    sketch.text(stage.middle, top, title, colour=colours.primary,
-                points=sketch.points(fitted(title, TITLE, room)), bold=True)  # fmt: skip
-    if subtitle:
-        sketch.text(stage.middle, top + TITLE * 0.75 + SUBTITLE, subtitle, colour=colours.muted,
-                    points=sketch.points(fitted(subtitle, SUBTITLE, room)))  # fmt: skip
+    over, under = set_heading(stage, title, subtitle, top)
+    for line, y in over.lines:
+        sketch.text(stage.middle, y, line, colour=colours.primary,
+                    points=sketch.points(over.size), bold=True)  # fmt: skip
+    if under is None:
+        return
+    for line, y in under.lines:
+        sketch.text(stage.middle, y, line, colour=colours.muted,
+                    points=sketch.points(under.size))  # fmt: skip
 
 
 def button(

@@ -55,6 +55,11 @@ flow = Flow(
 raise SystemExit(run("My Game", lambda: FlowWindow("My Game", flow, DARK)))
 ```
 
+- **On a phone held upright**, a flow that `turns` (`Flow(..., turns=True)`) has a stage of the
+  phone's own shape, 760 units wide (`Stage.shaped`), so words and buttons are big enough to read
+  and touch. Words too long for a line go on to another (`look.wrapped`, `look.set_heading`), and
+  a `Reading` too long for a page has a **Next page** button. On its side, the stage is the wide
+  one. A look or a screen of a game's own should take its sizes from `menu.button_size(stage)`.
 - `flet.view.FlowView`: the same on a Flet canvas, for the phone. Its clock runs on the
   page's event loop; taps, the hovering pointer and keys reach the flow, and only what
   changed is sent (sketchkit's shape cache). The screens need no change.

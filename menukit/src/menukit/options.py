@@ -18,7 +18,7 @@ drawn comes from it).
 from __future__ import annotations
 
 from hudkit.pieces import Page
-from menukit.menu import BUTTON_HEIGHT, BUTTON_WIDTH, Button, Item
+from menukit.menu import Button, Item, button_size
 from menukit.pieces import Control, Controls, Heading
 from menukit.screen import CHOOSE, DOWN, LEAVE, LEFT, RIGHT, UP, Back, Box, Move, Stage
 from settingskit.options import KeyBind
@@ -26,7 +26,9 @@ from settingskit.sheet import Settings
 from sketchkit.sketch import Point, Sketch
 
 ROW_WIDTH = 1040.0
+ROW_SHARE = 0.92  # of the stage's width: the most a row takes
 ROW_HEIGHT = 72.0
+UPRIGHT_ROW = 96.0  # its height on an upright stage
 ROW_GAP = 14.0
 BUTTON_GAP = 18.0
 ROWS_FROM = 0.32  # of the stage's height down: where the rows start
@@ -103,18 +105,21 @@ class OptionsScreen(Controls):
         """
         boxes = []
         y = stage.height * ROWS_FROM
-        buttons = len(self.buttons) * (BUTTON_HEIGHT + BUTTON_GAP) + BUTTON_GAP
+        button_width, button_height, _gap = button_size(stage)
+        row_width = min(ROW_WIDTH, stage.width * ROW_SHARE)
+        row_height = UPRIGHT_ROW if stage.upright else ROW_HEIGHT
+        buttons = len(self.buttons) * (button_height + BUTTON_GAP) + BUTTON_GAP
         room = stage.height * (1 - BOTTOM) - y - buttons  # (what the rows may take)
-        rows = len(self.keys) * (ROW_HEIGHT + ROW_GAP)
+        rows = len(self.keys) * (row_height + ROW_GAP)
         squeeze = min(1.0, room / rows) if rows else 1.0  # many rows: each a little less tall
-        height, gap = ROW_HEIGHT * squeeze, ROW_GAP * squeeze
+        height, gap = row_height * squeeze, ROW_GAP * squeeze
         for _ in self.keys:
-            boxes.append(Box(stage.middle - ROW_WIDTH / 2, y, ROW_WIDTH, height))
+            boxes.append(Box(stage.middle - row_width / 2, y, row_width, height))
             y += height + gap
         y += BUTTON_GAP
         for _ in self.buttons:
-            boxes.append(Box(stage.middle - BUTTON_WIDTH / 2, y, BUTTON_WIDTH, BUTTON_HEIGHT))
-            y += BUTTON_HEIGHT + BUTTON_GAP
+            boxes.append(Box(stage.middle - button_width / 2, y, button_width, button_height))
+            y += button_height + BUTTON_GAP
         return boxes
 
     def layout(self, stage: Stage) -> Page[OptionsScreen]:

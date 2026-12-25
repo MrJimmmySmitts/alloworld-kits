@@ -18,6 +18,10 @@ from sketchkit.sketch import Point, Sketch
 BUTTON_WIDTH = 520.0
 BUTTON_HEIGHT = 84.0
 GAP = 24.0
+UPRIGHT_WIDTH = 0.8
+"""A button's width on an upright stage, as a share of the stage's."""
+UPRIGHT_HEIGHT = 96.0
+UPRIGHT_GAP = 28.0
 LEAST_HEIGHT = 48.0
 """The least a button shrinks to, when there are many (its words are :data:`look.LABEL`)."""
 TOP = 0.42
@@ -26,6 +30,13 @@ HEADING = 0.2
 """How far down the heading is, unless the buttons need the room."""
 BOTTOM = 0.92
 """Where it ends, at the most."""
+
+
+def button_size(stage: Stage) -> tuple[float, float, float]:
+    """Return a button's width and height on ``stage``, and the gap between two."""
+    if stage.upright:
+        return stage.width * UPRIGHT_WIDTH, UPRIGHT_HEIGHT, UPRIGHT_GAP
+    return BUTTON_WIDTH, BUTTON_HEIGHT, GAP
 
 
 @dataclass(frozen=True)
@@ -95,17 +106,16 @@ class Menu(Controls):
         (the heading going up with it), so the last still ends on the stage.
         """
         count = len(self.items)
-        tall = count * BUTTON_HEIGHT + (count - 1) * GAP
+        width, height, gap = button_size(stage)
+        tall = count * height + (count - 1) * gap
         room = stage.height * (BOTTOM - TOP)
-        scale = max(min(1.0, room / tall), LEAST_HEIGHT / BUTTON_HEIGHT)
-        height, gap = BUTTON_HEIGHT * scale, GAP * scale
+        scale = max(min(1.0, room / tall), LEAST_HEIGHT / height)
         top = stage.height * TOP
         if tall * scale > room:
             top = stage.height * BOTTOM - tall * scale
-        left = stage.middle - BUTTON_WIDTH / 2
-        return [
-            Box(left, top + index * (height + gap), BUTTON_WIDTH, height) for index in range(count)
-        ]
+        height, gap = height * scale, gap * scale
+        left = stage.middle - width / 2
+        return [Box(left, top + index * (height + gap), width, height) for index in range(count)]
 
     def layout(self, stage: Stage) -> Page[Controls]:
         """Return the title and the buttons."""

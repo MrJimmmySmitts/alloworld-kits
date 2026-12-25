@@ -65,12 +65,15 @@ class Flow:
         faulted: Callable[[Fault], None] = lambda _fault: None,
         recover: Callable[[Fault], Screen] = recovery,
         look: Look | None = None,
+        turns: bool = False,
     ) -> None:
         """Start on ``first``, on ``stage`` (a 1600 by 900 one if not given).
 
         ``look`` is how its screens draw (one given its own keeps it); none, the plain look.
+        If it ``turns``, its stage is upright while its window is (:meth:`fit_to`).
         """
         self.stage = stage or Stage()
+        self.turns = turns
         self.look = look
         self.stack: list[Screen] = [first]
         self.status: int | None = None
@@ -170,6 +173,11 @@ class Flow:
         return True
 
     # What a back end calls
+
+    def fit_to(self, width: float, height: float) -> None:
+        """Note that its window is ``width`` by ``height`` now: one that turns has its shape."""
+        if self.turns:
+            self.stage = Stage.shaped(width, height)
 
     def report(self, error: BaseException, where: str) -> None:
         """Record ``error``, raised outside any screen's call (in the back end, a thread)."""
