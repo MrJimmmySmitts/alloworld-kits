@@ -105,6 +105,8 @@ hurt(hero.fighter, 1)
 assert hero.fighter.health == 3 and not hero.fighter.effects.on(Status.SHIELDED)
 ```
 
+A thing that's moved can be seen on its way there: `Glide` (`alloengine.play`) is an effect too.
+
 One that only needs to be on or off needs no class: `effects.start("quick", steps(8))`.
 
 ## A rule
@@ -176,6 +178,9 @@ BAG = Page([Done("done", Place(Anchor.BOTTOM, 3, 1, 0, 0.5))], shown=lambda game
 ```
 
 `BAG.press(at, box, game)` hands a press to the piece it landed on.
+
+Most buttons need no class: `Button("undo", place, "Undo", MyGame.undo, live=MyGame.moved)`, from
+`alloengine.screen`, which has `Carried` and `landing` too, for what's dragged and dropped.
 
 ## The game, and its window
 
@@ -257,5 +262,5 @@ it.
 
 What only some games need stays in its own kit, used beside the engine: dungeon floors and paths
 (`arcadekit`), sprites (`sketchkit`), title menus (`menukit`), settings (`settingskit`), sound
-(`soundkit`), cards (`cardkit`) and tower defence (`defensekit`). Numbers with limits
+(`soundkit`), cards (`cardkit`: whole solitaires, described) and tower defence (`defensekit`). Numbers with limits
 aren't a role: a second game hasn't needed them yet.

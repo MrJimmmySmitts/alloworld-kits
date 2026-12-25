@@ -30,6 +30,14 @@ moved = column.last(1)
 column = column.without(1).turned_up()
 ```
 
+- `cardkit.layout`: `seated()` puts the piles of a table where rows of words say, in any box, so
+  the same rows do for a wide screen and an upright one; each kind lies `Stacked`, `Fanned` or
+  `Side` by side.
+- `cardkit.tabletop`: a `Tabletop`, a round as it's seen and handled: cards that glide, light
+  up, and are picked up, carried and put down.
+- `cardkit.look`, `cardkit.pieces`: `Cards`, a piece that draws a tabletop, in a `CardLook`
+  (plain cards, until a game draws its own).
+
 ## A solitaire
 
 Say what the piles are and what goes on each, and how it's dealt. The rest is worked out: the
@@ -58,7 +66,24 @@ FREECELL.moves(game.now)  # every move there is
 A `Stock(draw=3)` turns cards onto the waste, with `game.do(TURN)`. A game with a rule of its own
 adds a `PileRule` with one method.
 
-Not here yet: a stock dealt over the columns, or a finished run going home by itself (Spider).
+On the screen, it's a `Tabletop`, and `Cards` draws it for a game with a `top` and a `look`:
+
+```python
+layout = seated(
+    ("cell " * 4 + "home " * 4, "column " * 8),
+    Box(2, 2, 96, 130),
+    lies={"column": Fanned(up=0.3, down=0.14)},
+)
+top = Tabletop(game, layout)
+top.pick_up(Vec(6, 110)) or top.do(Move(Spot("column", 0), 1, Spot("cell", 0)))
+top.step()  # once a step: glides land, lights fade
+```
+
+The game hands it the player's drags (`pick_up`, `carry`, `put_down`, `let_go`). `task table`
+plays one made of nothing else.
+
+Not here yet: advice (the best place for a card, whether it's stuck), a stock dealt over the
+columns, or a finished run going home by itself (Spider).
 
 To let the player drag cards, set `drags` on the game's `arcadeshell` spec.
 

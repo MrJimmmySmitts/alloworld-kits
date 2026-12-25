@@ -55,6 +55,26 @@ class Box:
         """Return whether ``at`` is inside it, or on its edge."""
         return self.x <= at.x <= self.right and self.y <= at.y <= self.bottom
 
+    def shared(self, other: Box) -> float:
+        """Return the area it shares with ``other``."""
+        across = min(self.right, other.right) - max(self.x, other.x)
+        down = min(self.bottom, other.bottom) - max(self.y, other.y)
+        return max(across, 0.0) * max(down, 0.0)
+
+    def across(self, count: int, gap: float = 0.0) -> tuple[Box, ...]:
+        """Return it split into ``count`` boxes side by side, ``gap`` apart: a bar of buttons."""
+        each = (self.width - (count - 1) * gap) / count
+        return tuple(
+            Box(self.x + n * (each + gap), self.y, each, self.height) for n in range(count)
+        )
+
+    def down(self, count: int, gap: float = 0.0) -> tuple[Box, ...]:
+        """Return it split into ``count`` boxes one above another, ``gap`` apart."""
+        each = (self.height - (count - 1) * gap) / count
+        return tuple(
+            Box(self.x, self.y + n * (each + gap), self.width, each) for n in range(count)
+        )
+
     def put(self, place: Place | None) -> Box:
         """Return where on it ``place`` is (``None``: all of it)."""
         if place is None:

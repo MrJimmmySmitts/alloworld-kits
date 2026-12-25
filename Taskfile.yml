@@ -47,6 +47,12 @@ tasks:
     cmds:
       - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests {{.CODE}} {{.CLI_ARGS}}"
 
+  table:
+    desc: "A solitaire made only of the engine's parts, to play with (-- yukon, freecell or klondike; --phone)"
+    env: { QT_QPA_PLATFORM: "" }
+    cmds:
+      - "{{.PYTHON}} tools/card_table.py {{.CLI_ARGS}}"
+
   test:packages:
     desc: Each library built as a wheel and tested alone in a new virtual environment
     cmds:
