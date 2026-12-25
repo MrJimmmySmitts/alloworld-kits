@@ -8,7 +8,7 @@ from typing import Any, cast
 from test_solitaire import FREECELL, KLONDIKE, STOCK, WASTE, begun, column, home, pile
 
 from arcadekit.vector import Vec
-from cardkit.cards import Card, Suit
+from cardkit.cards import Card, Suit, joker
 from cardkit.layout import Fanned, Layout, Side, seated
 from cardkit.look import CardLook
 from cardkit.pieces import Cards
@@ -216,7 +216,8 @@ class Notes(CardLook):
 
     def face(self, sketch: Sketch, card: Card, box: Box, *, covered: bool) -> None:
         """Note the card."""
-        self.drawn.append(f"{card.letter}{card.suit.value[0]}{'-' if covered else ''}")
+        suit = card.suit.value[0] if card.suit else ""
+        self.drawn.append(f"{card.letter}{suit}{'-' if covered else ''}")
 
     def back(self, sketch: Sketch, box: Box, *, covered: bool) -> None:
         """Note a back."""
@@ -347,6 +348,15 @@ class PlainLookTests(unittest.TestCase):
                 CardLook().face(cast(Sketch, canvas), Card(12, suit), self.box, covered=covered)
                 self.assertEqual(canvas.words, ["Q"])
                 self.assertTrue(all(self.box.holds(XY(*at)) for at in canvas.points_at))
+
+    def test_a_joker_shows_a_star_and_says_so_unless_covered(self) -> None:
+        for covered, words in ((False, ["JOKER"]), (True, [])):
+            canvas = Canvas()
+            CardLook().face(cast(Sketch, canvas), joker(), self.box, covered=covered)
+            self.assertEqual(canvas.words, words)
+            self.assertTrue(all(self.box.holds(XY(*at)) for at in canvas.points_at))
+            corner = [at for at in canvas.points_at if at[0] < 10 and at[1] < 10]
+            self.assertGreaterEqual(len(corner), 10, "a covered one can still be told")
 
     def test_a_back_says_nothing_of_the_card(self) -> None:
         canvas = Canvas()

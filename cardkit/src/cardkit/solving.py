@@ -164,4 +164,8 @@ class Solver:
 def _order(pile: tuple[str, tuple[Card, ...], int]) -> tuple[str, int, tuple[object, ...]]:
     """Return what sorts piles alike whatever order they were in."""
     kind, cards, down = pile
-    return kind, down, tuple((card.rank, card.suit.value, card.pack) for card in cards)
+    return (
+        kind,
+        down,
+        tuple((card.rank, card.suit.value if card.suit else "", card.pack) for card in cards),
+    )

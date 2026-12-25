@@ -4,10 +4,13 @@ A card game's parts, with no toolkit: solitaires first, but no solitaire in part
 describes its own.
 
 - `cardkit.cards`: `Card(rank, suit)` (`red`, `letter`, `court`), `Suit`, and `deck()`,
-  all 52. `deck(2)` is two packs, each card knowing its `pack`.
+  all 52. `deck(2)` is two packs, each card knowing its `pack`. A `joker()` has no suit.
+- `cardkit.packs`: a `Pack` that isn't all 52, such as 500's
+  `Pack(reds=down_to(4), blacks=down_to(5), jokers=1)`.
 - `cardkit.dealing`: `shuffled(number)`, a deck shuffled by its number: the same number is
   the same deal on every device and version of Python, so a game can ship a list of deals
-  it knows can be won.
+  it knows can be won. `mixed(cards, number)` shuffles any cards so, and `Shares` deals them out:
+  `Shares(4, rounds=(3, 4, 3), aside=(1, 1, 1))` is 500's, ten each and a kitty of three.
 - `cardkit.piles`: `Pile(cards, down)`, the first `down` cards face down. It's never
   changed but replaced (`without`, `with_cards`, `turned_up`), so undoing a move is putting
   the old piles back.

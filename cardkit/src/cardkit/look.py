@@ -6,6 +6,8 @@ backs, the empty places. No toolkit.
 
 from __future__ import annotations
 
+import math
+
 from arcadekit.element import Element
 from cardkit.cards import Card, Suit
 from cardkit.table import Spot
@@ -29,10 +31,11 @@ class CardLook(Element):
 
     def face(self, sketch: Sketch, card: Card, box: Box, *, covered: bool) -> None:
         """Draw ``card`` face up in ``box`` (only its top shows, if the next has it covered)."""
-        colours = sketch.colours
-        ink = self.ink(card, colours)
-        sketch.box(*box.sides, fill=colours.raised, line=mix(colours.border, colours.text, 0.35),
-                   radius=box.width * self.round)  # fmt: skip
+        if card.suit is None:
+            self.joker(sketch, box, covered=covered)
+            return
+        ink = self.ink(card, sketch.colours)
+        self.blank(sketch, box)
         top = box.y + box.height * 0.15
         sketch.text(box.x + box.width * 0.27, top, card.letter, colour=ink, bold=True,
                     points=sketch.points(box.height * 0.23))  # fmt: skip
@@ -40,6 +43,23 @@ class CardLook(Element):
         if not covered:
             middle = XY(box.centre.x, box.y + box.height * 0.64)
             draw_suit(sketch, card.suit, middle, box.height * 0.2, ink)
+
+    def joker(self, sketch: Sketch, box: Box, *, covered: bool) -> None:
+        """Draw a joker face up in ``box``: a star, where the others have a letter and a suit."""
+        ink, top = sketch.colours.primary, box.y + box.height * 0.15
+        self.blank(sketch, box)
+        draw_star(sketch, XY(box.x + box.width * 0.27, top), box.height * 0.1, ink)
+        if not covered:
+            middle = box.centre.x
+            draw_star(sketch, XY(middle, box.y + box.height * 0.55), box.height * 0.22, ink)
+            sketch.text(middle, box.y + box.height * 0.86, "JOKER", colour=sketch.colours.text,
+                        bold=True, points=sketch.points(box.height * 0.11))  # fmt: skip
+
+    def blank(self, sketch: Sketch, box: Box) -> None:
+        """Draw the card itself, with nothing on it."""
+        colours = sketch.colours
+        sketch.box(*box.sides, fill=colours.raised, line=mix(colours.border, colours.text, 0.35),
+                   radius=box.width * self.round)  # fmt: skip
 
     def back(self, sketch: Sketch, box: Box, *, covered: bool) -> None:
         """Draw a card face down in ``box``."""
@@ -83,6 +103,13 @@ POINTS = {
                   (-0.8, 0.02)),
     Suit.DIAMONDS: ((0, -1), (0.72, 0), (0, 1), (-0.72, 0)),
 }  # fmt: skip
+
+
+def draw_star(sketch: Sketch, at: XY, size: float, ink: str) -> None:
+    """Draw a star of five points ``at`` its middle, ``size`` from there to each."""
+    reach = [(size if n % 2 == 0 else size * 0.42, math.tau * n / 10) for n in range(10)]
+    sketch.shape([XY(at.x + far * math.sin(turn), at.y - far * math.cos(turn))
+                  for far, turn in reach], fill=ink)  # fmt: skip
 
 
 def draw_suit(sketch: Sketch, suit: Suit, at: XY, size: float, ink: str) -> None:
