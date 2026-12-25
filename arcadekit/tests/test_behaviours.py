@@ -60,6 +60,21 @@ def walk(
     return trail
 
 
+class Hop(Behaviour[tuple[int, int], int]):
+    """On squares: along to the one it's told of, and there it stays."""
+
+    def aim(self, here: tuple[int, int], world: int) -> tuple[int, int] | None:
+        return (here[0] + 1, here[1]) if here[0] < world else None
+
+
+class SquareTests(unittest.TestCase):
+    def test_a_game_on_squares_has_behaviours_that_answer_in_squares(self) -> None:
+        hop = Hop()
+        self.assertIsInstance(hop, Behaviour)
+        self.assertEqual(hop.aim((2, 5), 3), (3, 5))
+        self.assertIsNone(hop.aim((3, 5), 3))
+
+
 class VelocityTests(unittest.TestCase):
     def test_it_never_overshoots(self) -> None:
         self.assertEqual(velocity(Vec(0, 0), Vec(3, 4), 1.0), Vec(0.6, 0.8))

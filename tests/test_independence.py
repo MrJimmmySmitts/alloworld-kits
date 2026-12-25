@@ -10,8 +10,10 @@ from __future__ import annotations
 import ast
 import re
 import sys
+import tempfile
 import tomllib
 import unittest
+from collections.abc import Iterable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,9 +39,31 @@ def declared(library: str) -> set[str]:
 
 
 def imported(path: Path) -> set[str]:
-    """Return the top-level modules the file at ``path`` imports (relative imports aside)."""
+    """Return the top-level modules the file at ``path`` imports (relative imports aside).
+
+    ``typing_extensions`` for the type checker alone (it has its own copy) isn't one: under
+    ``if TYPE_CHECKING`` it's never run, so nobody needs it installed.
+    """
+    return _named(ast.walk(ast.parse(path.read_text("utf-8")))) - _only_typed(path)
+
+
+def _only_typed(path: Path) -> set[str]:
+    """Return ``typing_extensions`` if the file at ``path`` never runs an import of it."""
+    tree = ast.parse(path.read_text("utf-8"))
+    typed = [
+        node
+        for block in ast.walk(tree)
+        if isinstance(block, ast.If) and ast.unparse(block.test) == "TYPE_CHECKING"
+        for line in block.body
+        for node in ast.walk(line)
+    ]
+    run = _named(node for node in ast.walk(tree) if node not in typed)
+    return {"typing_extensions"} - run
+
+
+def _named(nodes: Iterable[ast.AST]) -> set[str]:
     found = set()
-    for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+    for node in nodes:
         if isinstance(node, ast.Import):
             found |= {alias.name.split(".")[0] for alias in node.names}
         elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
@@ -61,6 +85,15 @@ class IndependenceTests(unittest.TestCase):
             for path in sorted((ROOT / library / "src").rglob("*.py")):
                 with self.subTest(path=path.relative_to(ROOT).as_posix()):
                     self.assertEqual(imported(path) - allowed, set())
+
+    def test_only_a_type_checkers_import_is_let_off(self) -> None:
+        typed = "if TYPE_CHECKING:\n    import typing_extensions, numbergoup\n"
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "some.py"
+            path.write_text(typed, "utf-8")
+            self.assertEqual(imported(path), {"numbergoup"}, "no other module is")
+            path.write_text(f"{typed}else:\n    import typing_extensions\n", "utf-8")
+            self.assertIn("typing_extensions", imported(path), "nor that one, if it's run")
 
     def test_menukits_core_needs_no_toolkit(self) -> None:
         """Only its back ends (``menukit.qt``, ``menukit.flet``) import Qt or Flet."""
