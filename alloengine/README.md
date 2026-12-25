@@ -71,6 +71,30 @@ assert shot.damage == 3
 
 `does` waits out the launcher's wait itself; call `hero.tick()` once a step.
 
+In a game played a turn at a time, what's on the table is a value that's never changed, and `Turns`
+keeps every one there's been. An action is done by the turns, so each can be taken back:
+
+```python
+from alloengine.play import Turns
+from alloengine.roles import Action
+
+
+@dataclass(frozen=True, kw_only=True)
+class Take(Action):
+    count: int
+
+    def ready(self, by):
+        return by.now >= self.count
+
+    def land(self, by):
+        by.play(by.now - self.count)
+
+
+matches = Turns(21)
+assert matches.do(Take(key="take", name="Take", count=3)) and matches.now == 18
+assert matches.undo() and matches.now == 21
+```
+
 ## An effect
 
 ```python

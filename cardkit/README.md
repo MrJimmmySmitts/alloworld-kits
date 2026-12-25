@@ -1,10 +1,10 @@
 # cardkit
 
-A card game's parts, with no toolkit and no dependencies: solitaires first, but nothing
-here knows a game's rules.
+A card game's parts, with no toolkit: solitaires first, but no solitaire in particular. A game
+describes its own.
 
 - `cardkit.cards`: `Card(rank, suit)` (`red`, `letter`, `court`), `Suit`, and `deck()`,
-  all 52.
+  all 52. `deck(2)` is two packs, each card knowing its `pack`.
 - `cardkit.dealing`: `shuffled(number)`, a deck shuffled by its number: the same number is
   the same deal on every device and version of Python, so a game can ship a list of deals
   it knows can be won.
@@ -16,12 +16,49 @@ here knows a game's rules.
 - `cardkit.fan`: `fan()`, where each card of an overlapping column starts, squeezed to fit
   its room.
 
+- `cardkit.table`: a `Table` of piles, each at its `Spot` (its kind, and which of them), never
+  changed but replaced.
+- `cardkit.placing`: the rules on a kind of pile, each a `PileRule` (an engine `Rule`). What goes
+  on: `Builds`, `Starts`, `OwnSuit`, `Takes`, `Holds`, `OneByOne`, `Closed`. What lifts: `Lifts`,
+  `LiftsRun`.
+- `cardkit.solitaire`: a `Solitaire`, described, and a `Round` of one being played.
+
 ```python
 cards = shuffled(1234)
 column = Pile(tuple(cards[:3]), down=2)
 moved = column.last(1)
 column = column.without(1).turned_up()
 ```
+
+## A solitaire
+
+Say what the piles are and what goes on each, and how it's dealt. The rest is worked out: the
+deal by its number, what may move where, every move there is, undo, and whether it's won.
+
+```python
+FREECELL = Solitaire(
+    kinds=(
+        Kind("cell", 4, rules=(Holds(1), Lifts(1))),
+        Kind(
+            "home",
+            4,
+            home=True,
+            rules=(Takes(1), OwnSuit(tuple(Suit)), Builds(next_in_suit), Starts(ACE), Lifts(1)),
+        ),
+        Kind("column", 8, rules=(Builds(alternates), OneByOne(), LiftsRun(alternates))),
+    ),
+    dealt=Dealt("column", up=(7,) * 4 + (6,) * 4, across=True),
+)
+game = Round(FREECELL, FREECELL.deal(1234))
+game.do(Move(Spot("column", 0), 1, Spot("cell", 0)))  # True: it went
+game.undo()
+FREECELL.moves(game.now)  # every move there is
+```
+
+A `Stock(draw=3)` turns cards onto the waste, with `game.do(TURN)`. A game with a rule of its own
+adds a `PileRule` with one method.
+
+Not here yet: a stock dealt over the columns, or a finished run going home by itself (Spider).
 
 To let the player drag cards, set `drags` on the game's `arcadeshell` spec.
 

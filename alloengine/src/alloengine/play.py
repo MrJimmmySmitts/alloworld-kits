@@ -1,4 +1,4 @@
-"""The game itself: its fixed steps, its chance, its controls, and vectors (no toolkit)."""
+"""The game itself: its fixed steps, its chance, its controls, turns, and vectors (no toolkit)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from arcadekit.collide import Ball
 from arcadekit.core import ArcadeGame, Control, Phase, per_step, replay, steps
 from arcadekit.paths import Grid
 from arcadekit.pops import Pops
+from arcadekit.turns import Turns
 from arcadekit.vector import Vec
 
 __all__ = [
@@ -18,6 +19,7 @@ __all__ = [
     "Control",
     "Phase",
     "Pops",
+    "Turns",
     "Vec",
     "World",
     "open_world",

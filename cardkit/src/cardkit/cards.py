@@ -32,10 +32,14 @@ class Suit(Enum):
 
 
 class Card(NamedTuple):
-    """One card: its rank, 1 (the ace) to 13 (the king), and its suit."""
+    """One card: its rank, 1 (the ace) to 13 (the king), its suit, and which pack it's from.
+
+    A game with two packs has two of every card, told apart only by their ``pack``.
+    """
 
     rank: int
     suit: Suit
+    pack: int = 0
 
     @property
     def red(self) -> bool:
@@ -53,6 +57,6 @@ class Card(NamedTuple):
         return self.rank >= JACK
 
 
-def deck() -> list[Card]:
-    """Return the 52 cards in order: each suit, ace to king."""
-    return [Card(rank, suit) for suit in Suit for rank in RANKS]
+def deck(packs: int = 1) -> list[Card]:
+    """Return every card of ``packs`` packs in order: each suit, ace to king."""
+    return [Card(rank, suit, pack) for pack in range(packs) for suit in Suit for rank in RANKS]
