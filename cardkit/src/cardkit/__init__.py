@@ -10,6 +10,8 @@
   never changed but replaced, so a game keeps old ones to undo with.
 * :mod:`cardkit.seeing` - what each player sees of the table, and no more: a
   :class:`~cardkit.seeing.View`.
+* :mod:`cardkit.trumps` - which card beats which, bowers and joker among them;
+  :mod:`cardkit.tricks` - a hand of tricks, played in turn.
 * :mod:`cardkit.runs` - which cards go on which: in suit going up, or down in turns of
   red and black, and how long a run is.
 * :mod:`cardkit.fan` - where each card of a column sits, squeezed to fit its room.

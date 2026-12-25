@@ -25,6 +25,11 @@ describes its own.
   each kind of pile). It holds their own cards, the open ones, and how many there are of the rest,
   and nothing in it leads to the table, so a machine player given one can't cheat.
   `Hands.laid()` puts dealt hands on a table for it.
+- `cardkit.trumps`: `Trumps(Suit.HEARTS, bowers=True)`, which card beats which: the joker, the right
+  bower, the left (a trump, whatever's printed on it), then the ace down. `Trumps()` is no trumps.
+- `cardkit.tricks`: `Tricks`, a hand played for tricks: who leads, the `choices()` whoever's turn it
+  is has, and how many each side has `won()`. Any player may sit it out. A `Play` is a card, and
+  the suit it names, if it's a joker led with no trumps.
 - `cardkit.placing`: the rules on a kind of pile, each a `PileRule` (an engine `Rule`). What goes
   on: `Builds`, `Starts`, `OwnSuit`, `Takes`, `Holds`, `OneByOne`, `Closed`. What lifts: `Lifts`,
   `LiftsRun`.
