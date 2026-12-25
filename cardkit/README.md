@@ -21,6 +21,10 @@ describes its own.
 
 - `cardkit.table`: a `Table` of piles, each at its `Spot` (its kind, and which of them), never
   changed but replaced.
+- `cardkit.seeing`: a `View`, what one player sees of the table, by the game's `Secrets` (who sees
+  each kind of pile). It holds their own cards, the open ones, and how many there are of the rest,
+  and nothing in it leads to the table, so a machine player given one can't cheat.
+  `Hands.laid()` puts dealt hands on a table for it.
 - `cardkit.placing`: the rules on a kind of pile, each a `PileRule` (an engine `Rule`). What goes
   on: `Builds`, `Starts`, `OwnSuit`, `Takes`, `Holds`, `OneByOne`, `Closed`. What lifts: `Lifts`,
   `LiftsRun`.

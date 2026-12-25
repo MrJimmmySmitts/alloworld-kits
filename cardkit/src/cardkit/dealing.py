@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 from cardkit.cards import Card, deck
+from cardkit.piles import Pile
+from cardkit.table import Spot, Table
 
 
 def mixed(cards: Iterable[Card], number: int) -> list[Card]:
@@ -40,6 +42,15 @@ class Hands(NamedTuple):
     each: tuple[tuple[Card, ...], ...]
     aside: tuple[Card, ...]
     left: tuple[Card, ...]
+
+    def laid(self, hand: str = "hand", aside: str = "kitty", left: str = "stock") -> Table:
+        """Return them on a table: a ``hand`` for each seat, what's ``aside``, and any ``left``.
+
+        They're all face up in their piles: who sees which is for the game's ``Secrets`` to say.
+        """
+        piles = {Spot(hand, seat): Pile(cards) for seat, cards in enumerate(self.each)}
+        rest = {Spot(aside): Pile(self.aside), Spot(left): Pile(self.left)}
+        return Table(piles | {spot: pile for spot, pile in rest.items() if pile})
 
 
 @dataclass(frozen=True)

@@ -95,6 +95,10 @@ assert matches.do(Take(key="take", name="Take", count=3)) and matches.now == 18
 assert matches.undo() and matches.now == 21
 ```
 
+With several players, `Seats` says who sits where and on whose side, and `SeatedTurns` lets only the
+one whose turn it is play. In a card game, each player is given a `View` of the table
+(`cardkit.seeing`): what they can see, and no way to the rest.
+
 ## An effect
 
 ```python

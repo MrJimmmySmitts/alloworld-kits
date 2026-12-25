@@ -11,6 +11,7 @@ from arcadekit.core import ArcadeGame, Control, Phase, per_step, replay, steps
 from arcadekit.glides import Glide, gliding
 from arcadekit.paths import Grid
 from arcadekit.pops import Pops
+from arcadekit.seats import SeatedTurns, Seats
 from arcadekit.turns import Turns
 from arcadekit.vector import Vec
 
@@ -21,6 +22,8 @@ __all__ = [
     "Glide",
     "Phase",
     "Pops",
+    "SeatedTurns",
+    "Seats",
     "Turns",
     "Vec",
     "World",

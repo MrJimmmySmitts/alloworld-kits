@@ -8,6 +8,8 @@
   :class:`~cardkit.dealing.Shares`: hands dealt from it.
 * :mod:`cardkit.piles` - a :class:`~cardkit.piles.Pile` (some of its cards face down),
   never changed but replaced, so a game keeps old ones to undo with.
+* :mod:`cardkit.seeing` - what each player sees of the table, and no more: a
+  :class:`~cardkit.seeing.View`.
 * :mod:`cardkit.runs` - which cards go on which: in suit going up, or down in turns of
   red and black, and how long a run is.
 * :mod:`cardkit.fan` - where each card of a column sits, squeezed to fit its room.
