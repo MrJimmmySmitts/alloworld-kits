@@ -39,6 +39,12 @@ describes its own.
   the suit it names, if it's a joker led with no trumps.
 - `cardkit.scoring`: a `Match` of hands. `Scoring(target=500, each=10, all_won=100)` is 500's: a bid
   made or missed scores its value, the other side its tens, and only a bid made wins the match.
+- `cardkit.sight`: a `Sight`, all one player knows of a stage; `imagined()` deals the rest as it
+  might be, never giving anyone a suit they've shown they lack.
+- `cardkit.machine`: a `Machine` plays a whole hand from its sight alone: `choose(sight, rolls)`, or
+  `thinking()` to spread it over a game's steps. It imagines many deals, plays each out quickly
+  (`cardkit.playout`, by the plain `cardkit.habits`; `cardkit.putting` for the kitty), and does
+  what scores best. The same rolls always come to the same choice.
 - `cardkit.placing`: the rules on a kind of pile, each a `PileRule` (an engine `Rule`). What goes
   on: `Builds`, `Starts`, `OwnSuit`, `Takes`, `Holds`, `OneByOne`, `Closed`. What lifts: `Lifts`,
   `LiftsRun`.

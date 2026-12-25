@@ -54,8 +54,12 @@ class Scoring:
         contract = hand.contract
         if contract is None or hand.turn is not None:
             raise ValueError("there's nothing to score yet")
-        bid, bidders = contract.bid, hand.seats.side(contract.seat)
         won = tuple(hand.won(side) for side in hand.seats.each_side)
+        return self.scored(contract, hand.seats.side(contract.seat), won)
+
+    def scored(self, contract: Contract, bidders: int, won: tuple[int, ...]) -> Result:
+        """Return how a hand went that ``bidders`` bid for, each side having ``won`` so many."""
+        bid = contract.bid
         made = won[bidders] >= bid.tricks if bid.tricks else not won[bidders]
         points = [count * self.each if bid.tricks else 0 for count in won]
         points[bidders] = bid.value if made else -bid.value

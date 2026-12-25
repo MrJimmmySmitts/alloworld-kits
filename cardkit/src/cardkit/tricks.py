@@ -15,7 +15,7 @@ played depends on nothing but a player's own hand and the trick. No toolkit.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field, replace
 
 from arcadekit.seats import Seats
@@ -120,6 +120,17 @@ class Tricks(Stage):
         """Return how many tricks ``side`` has won."""
         winners = [trick.winner(self.trumps) for trick in self.tricks if self._done(trick)]
         return sum(seat is not None and self.seats.side(seat) == side for seat in winners)
+
+    def ruled_out(self, cards: Collection[Card]) -> dict[int, frozenset[Card]]:
+        """Return the cards of any suit a seat didn't follow, once it was led."""
+        found: dict[int, frozenset[Card]] = {}
+        for trick in self.tricks:
+            led = trick.led(self.trumps)
+            for seat, card in trick.plays[1:]:
+                if self.trumps.suit_of(card) is not led:
+                    lacks = {each for each in cards if self.trumps.suit_of(each) is led}
+                    found[seat] = found.get(seat, frozenset()) | lacks
+        return found
 
     def choices(self) -> tuple[Play, ...]:
         """Return everything the one whose turn it is may play."""

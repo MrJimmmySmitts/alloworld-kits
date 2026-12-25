@@ -13,11 +13,13 @@ No toolkit.
 from __future__ import annotations
 
 from abc import abstractmethod
-from dataclasses import dataclass, field
-from typing import Any
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass, field, replace
+from typing import Any, Self
 
 from arcadekit.actions import Action
 from arcadekit.seats import SeatedTurns
+from cardkit.cards import Card
 from cardkit.table import Spot, Table
 
 
@@ -35,6 +37,18 @@ class Stage:
     def laid_open(self) -> frozenset[Spot]:
         """Return the piles everyone sees now, whoever's they are."""
         return frozenset()
+
+    def on(self, table: Table) -> Self:
+        """Return the same stage with other cards on the table."""
+        return replace(self, table=table)  # type: ignore[type-var] # every stage is a dataclass
+
+    def ruled_out(self, cards: Collection[Card]) -> Mapping[int, frozenset[Card]]:
+        """Return which of ``cards`` each seat has shown it doesn't hold (none, unless it's said).
+
+        It must come of what everyone's seen, never of the hands themselves.
+        """
+        del cards
+        return {}
 
     @abstractmethod
     def choices(self) -> tuple[Choice, ...]:

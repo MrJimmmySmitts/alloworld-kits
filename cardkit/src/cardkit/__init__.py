@@ -15,6 +15,8 @@
 * :mod:`cardkit.trumps` - which card beats which, bowers and joker among them;
   :mod:`cardkit.tricks` - a hand of tricks, played in turn.
 * :mod:`cardkit.scoring` - what a hand scores, and a match to so many points.
+* :mod:`cardkit.machine` - a machine player, given only its own :mod:`cardkit.sight`: it
+  imagines the rest and plays each out (:mod:`cardkit.playout`, by :mod:`cardkit.habits`).
 * :mod:`cardkit.runs` - which cards go on which: in suit going up, or down in turns of
   red and black, and how long a run is.
 * :mod:`cardkit.fan` - where each card of a column sits, squeezed to fit its room.
