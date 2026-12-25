@@ -12,6 +12,7 @@ or a piece of the screen. A game inherits from the roles, and the engine does th
 * :mod:`alloengine.alone` - the game as an app of its own, its records kept.
 * :mod:`alloengine.qt` - its window on the desktop (the ``qt`` extra: the only toolkit here).
 * :mod:`alloengine.design` - its design document, in a set pattern, kept true to its code.
+* :mod:`alloengine.recording` - how it plays and looks, recorded, to prove a change kept both.
 
 It only brings the kits together: a game that needs more of one (a dungeon's floors, a tower
 defence's roads) uses that kit beside it.

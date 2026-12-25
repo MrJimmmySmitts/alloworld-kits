@@ -200,6 +200,35 @@ the game, between marks. The rest asks for the maker's own words, and those are 
 * It imports the whole game, and sees what's at the top of its modules: an action or a piece made
   inside a function isn't listed.
 
+## Recording how it plays
+
+Proves a change in a game's code changed nothing in play. The game keeps its scenes in
+`tools/scenes.py`, each a function that plays from fixed seeds and yields what's going on:
+
+```
+from alloengine.recording import Look
+
+def fight():
+    game = Tiny(seed=1)
+    for step in range(10 * 120):
+        game.step()
+        yield f"{game.score} {game.hero.position}"
+        yield Look(repr(drawn(game)))  # what was asked of a sketch that notes it
+
+SCENES = {"a fight": fight}
+```
+
+Then, from the game's folder, before the change and after it:
+
+```
+python -m alloengine.recording
+python -m alloengine.recording check
+```
+
+It says which scenes differ, from what second, and whether in the play or only in the look. The
+recording is kept in `.record/`, which isn't committed: it's only good on the computer that made
+it.
+
 ## Not in it
 
 What only some games need stays in its own kit, used beside the engine: dungeon floors and paths
