@@ -1,9 +1,9 @@
 """Playing for tricks: a :class:`Trick`, and a hand of them, :class:`Tricks`, played in turn.
 
-A hand of tricks is a value that's never changed, for ``SeatedTurns``::
+It's the :class:`~cardkit.stages.Stage` of a hand where cards are played, for ``SeatedTurns``::
 
     hearts = Trumps(Suit.HEARTS, bowers=True)
-    hand = SeatedTurns(Tricks(table, Seats(4, sides=2), hearts, leader=1))
+    hand = SeatedTurns[Stage](Tricks(table, Seats(4, sides=2), hearts, leader=1))
     hand.by(1, Play(card))        # True, if it's in seat 1's hand
     hand.now.turn                 # 2
     hand.now.won(side=0)          # how many tricks that side has
@@ -17,12 +17,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any
 
-from arcadekit.actions import Action
-from arcadekit.seats import SeatedTurns, Seats
+from arcadekit.seats import Seats
+from cardkit.bids import Contract
 from cardkit.cards import Card, Suit
 from cardkit.piles import Pile
+from cardkit.stages import Choice, Stage
 from cardkit.table import Spot, Table
 from cardkit.trumps import Trumps
 
@@ -60,7 +60,7 @@ class Trick:
 
 
 @dataclass(frozen=True)
-class Tricks:
+class Tricks(Stage):
     """A hand being played: what's on the ``table``, and every trick so far, the last one last."""
 
     table: Table
@@ -69,6 +69,8 @@ class Tricks:
     leader: int
     out: frozenset[int] = frozenset()
     tricks: tuple[Trick, ...] = ()
+    contract: Contract | None = None
+    """What was bid for it, if anything was."""
 
     def __post_init__(self) -> None:
         """Refuse to be led by someone who isn't playing.
@@ -93,6 +95,14 @@ class Tricks:
         seat = self.leader if last is None else last
         return seat if self.hand(seat) else None
 
+    @property
+    def laid_open(self) -> frozenset[Spot]:
+        """Return the bidder's hand, if their bid opens it and the first trick's done."""
+        opens = self.contract is not None and self.contract.bid.opens
+        if self.contract is None or not opens or not (self.tricks and self._done(self.tricks[0])):
+            return frozenset()
+        return frozenset({Spot("hand", self.contract.seat)})
+
     def hand(self, seat: int) -> tuple[Card, ...]:
         """Return the cards ``seat`` holds."""
         return self.table[Spot("hand", seat)].cards
@@ -106,15 +116,7 @@ class Tricks:
         """Return everything the one whose turn it is may play."""
         return () if self.turn is None else self.trick.choices(self.hand(self.turn), self.trumps)
 
-    def after(self, play: Play) -> Tricks:
-        """Return the hand once ``play`` is made.
-
-        Raises:
-            ValueError: if it can't be.
-        """
-        seat = self.turn
-        if seat is None or play not in self.choices():
-            raise ValueError(f"{play.card} can't be played")
+    def _made(self, seat: int, play: Play) -> Tricks:
         trick, changed = self.trick, {}
         if not trick.plays and self.tricks:
             changed = self._gathered(self.tricks[-1])
@@ -137,18 +139,10 @@ class Tricks:
 
 
 @dataclass(frozen=True)
-class Play(Action[SeatedTurns[Tricks], Any]):
+class Play(Choice):
     """A card played to the trick, a suit ``named`` if it's a joker led with no trumps."""
 
     card: Card
     named: Suit | None = None
     key: str = field(default="play", kw_only=True)
     name: str = field(default="Play", kw_only=True)
-
-    def ready(self, by: SeatedTurns[Tricks]) -> bool:
-        """Return whether the rules allow it now."""
-        return self in by.now.choices()
-
-    def land(self, by: SeatedTurns[Tricks]) -> None:
-        """Play it."""
-        by.play(by.now.after(self))

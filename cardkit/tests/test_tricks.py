@@ -6,12 +6,12 @@ import random
 import unittest
 from itertools import pairwise
 
-from arcadekit.seats import SeatedTurns, Seats
+from five_hundred import HANDS, PACK, PAIRS, SECRETS
+
+from arcadekit.seats import SeatedTurns
 from cardkit.cards import LETTERS, Card, Suit, joker
-from cardkit.dealing import Shares, mixed
-from cardkit.packs import Pack, down_to
+from cardkit.dealing import mixed
 from cardkit.piles import Pile
-from cardkit.seeing import Secrets, Seen
 from cardkit.table import Spot, Table
 from cardkit.tricks import Play, Trick, Tricks
 from cardkit.trumps import Trumps
@@ -19,9 +19,6 @@ from cardkit.trumps import Trumps
 S, H, C, D = Suit.SPADES, Suit.HEARTS, Suit.CLUBS, Suit.DIAMONDS
 BY_LETTER = {"S": S, "H": H, "C": C, "D": D}
 RANKS = {letter: rank for rank, letter in LETTERS.items()}
-PAIRS = Seats(4, sides=2)
-PACK = Pack(reds=down_to(4), blacks=down_to(5), jokers=1)
-HANDS = Shares(4, rounds=(3, 4, 3), aside=(1, 1, 1))
 HEARTS, NONE = Trumps(H, bowers=True), Trumps(bowers=True)
 
 
@@ -238,9 +235,6 @@ def referee(trump: str, played: list[str], named: str) -> int:
 
 
 class WholeHandTests(unittest.TestCase):
-    secrets = Secrets({"hand": Seen.OWNER, "kitty": Seen.NOBODY, "trick": Seen.EVERYONE,
-                       "won": Seen.EVERYONE})  # fmt: skip
-
     def test_hands_played_at_random_keep_every_rule(self) -> None:
         """Each checked by a referee of its own: who won, who led, and whether they followed."""
         rolls = random.Random(7)
@@ -250,7 +244,7 @@ class WholeHandTests(unittest.TestCase):
             table = HANDS.deal(mixed(PACK.cards, number)).laid()
             hand = SeatedTurns(Tricks(table, PAIRS, Trumps(trump, bowers=True), 0, out))
             while (seat := hand.now.turn) is not None:
-                view = self.secrets.view(hand.now.table, seat)
+                view = SECRETS.view(hand.now.table, seat)
                 seen = hand.now.trick.choices(view.seen(Spot("hand", seat)), hand.now.trumps)
                 self.assertEqual(seen, hand.now.choices(), "what they can see is all they need")
                 self.assertTrue(hand.by(seat, rolls.choice(seen)))

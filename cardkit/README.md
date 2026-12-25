@@ -25,6 +25,13 @@ describes its own.
   each kind of pile). It holds their own cards, the open ones, and how many there are of the rest,
   and nothing in it leads to the table, so a machine player given one can't cheat.
   `Hands.laid()` puts dealt hands on a table for it.
+- `cardkit.stages`: a hand goes through `Stage`s, each with a `turn` and the `choices()` there are
+  now; the last `Choice` of one leads to the next. The whole of it is one `SeatedTurns[Stage]`.
+- `cardkit.bids`: what may be bid, described: `row(7, ORDER)` is seven in each suit, a `Bid` can be
+  played alone, open, or only once the bidding's reached so many tricks, and a `Ladder` is all of
+  them, the lowest first.
+- `cardkit.bidding`: an `Auction` up a ladder, where whoever passes is out, then the `Exchange`:
+  the winner takes the kitty and puts as many cards down. `tests/five_hundred.py` describes 500.
 - `cardkit.trumps`: `Trumps(Suit.HEARTS, bowers=True)`, which card beats which: the joker, the right
   bower, the left (a trump, whatever's printed on it), then the ace down. `Trumps()` is no trumps.
 - `cardkit.tricks`: `Tricks`, a hand played for tricks: who leads, the `choices()` whoever's turn it
