@@ -79,11 +79,31 @@ top.pick_up(Vec(6, 110)) or top.do(Move(Spot("column", 0), 1, Spot("cell", 0)))
 top.step()  # once a step: glides land, lights fade
 ```
 
-The game hands it the player's drags (`pick_up`, `carry`, `put_down`, `let_go`). `task table`
-plays one made of nothing else.
+The game hands it the player's drags (`pick_up`, `carry`, `put_down`, `let_go`).
 
-Not here yet: advice (the best place for a card, whether it's stuck), a stock dealt over the
-columns, or a finished run going home by itself (Spider).
+A `Guided` tabletop knows how to play, too: `tap()` sends a card where it's best, `ask()` lights a
+hint, `stuck` says there's nothing left to do, and `finish()` takes the rest home once that's only
+tidying up. What makes a move worth making is described as well, as `Tip`s:
+
+```python
+advised = Guided(game, layout, Advice((*USUAL, *CELLS)))  # (without cells, Guided(game, layout))
+advised.ask()
+```
+
+A hint is a useful move, not a promise that it wins.
+
+For deals that can all be won, list them before the game's released (`module:NAME` is where the
+`Solitaire` is) and have a seed pick one, `Proven.shipped("mygame.data", "freecell.txt").pick(seed)`:
+
+    python -m cardkit.prove mygame.games:FREECELL src/mygame/data/freecell.txt
+
+Each is listed only once its solution has been played through the game's own rules, and `--check`
+tries a spread of them again after a rule changes. Nothing's written for a new solitaire: the
+solver (`cardkit.solving`) goes by its description.
+
+`task table` plays one made of nothing else.
+
+Not here yet: a stock dealt over the columns, or a finished run going home by itself (Spider).
 
 To let the player drag cards, set `drags` on the game's `arcadeshell` spec.
 

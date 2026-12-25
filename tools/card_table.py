@@ -2,17 +2,21 @@
 
 ``task table -- yukon`` (or ``freecell``, ``klondike``), and ``--phone`` for the upright table.
 Drag cards, tap one to send it home or to the first place that takes it, tap the stock to turn
-it. It keeps nothing, and picks no winnable deal. ``--picture FILE`` draws a moment of it instead.
+it. Its deals can all be won (``tools/deals``, found by ``python -m cardkit.prove``), and it keeps
+nothing. ``--picture FILE`` draws a moment of it instead.
 """
 
 import argparse
 import os
 import random
 import tempfile
+from pathlib import Path
 
 from alloengine.alone import GameSpec, alone
 from alloengine.play import ArcadeGame, Vec
+from cardkit.advice import CELLS, USUAL, Advice
 from cardkit.cards import ACE, KING, Suit
+from cardkit.guided import Guided
 from cardkit.layout import Fanned, Side, seated
 from cardkit.look import CardLook
 from cardkit.pieces import Cards
@@ -27,9 +31,9 @@ from cardkit.placing import (
     Starts,
     Takes,
 )
+from cardkit.proven import Proven
 from cardkit.runs import alternates, next_in_suit
 from cardkit.solitaire import TURN, Dealt, Kind, Round, Solitaire, Stock
-from cardkit.tabletop import Tabletop
 from hudkit.buttons import Button
 from hudkit.pieces import Page, Piece
 from hudkit.place import Box, Place
@@ -81,6 +85,9 @@ GAMES = {
     ),
 }
 LIES = {"waste": Side(0.42, shown=3), "column": Fanned(up=0.3, down=0.14)}
+KLONDIKE, FREECELL, YUKON = (GAMES[name][0] for name in ("klondike", "freecell", "yukon"))
+"""Each by its name, for ``python -m cardkit.prove card_table:YUKON tools/deals/yukon.txt``."""
+DEALS = Path(__file__).parent / "deals"
 LIGHT = Palette(
     "light",
     "#EEF1F7",
@@ -127,6 +134,20 @@ DARK = Palette(
 )
 
 
+class Help(Button):
+    """A hint, until the rest is only tidying up: then it does it."""
+
+    def says(self, game):
+        top = game.top
+        return "Finish" if top.ending else "No moves" if top.stuck or top.no_hint else "Hint"
+
+    def strong(self, game):
+        return bool(game.top.ending)
+
+    def tapped(self, game):
+        game.top.finish() or game.top.ask()
+
+
 class Game(ArcadeGame):
     """A deal of any of them."""
 
@@ -144,27 +165,21 @@ class Game(ArcadeGame):
         layout = seated(
             rows, piles, gap=Vec(1, 4) if upright else Vec(2.6, 3.5), widest=15.6, lies=LIES
         )
-        self.top = Tabletop(Round(kind, kind.deal(seed % 100_000)), layout)
-        moved = lambda game: game.top.play.moved  # noqa: E731
+        deals = Proven.read((DEALS / f"{name or 'klondike'}.txt").read_text("utf-8"))
+        advice = Advice((*USUAL, *CELLS)) if name == "freecell" else Advice()
+        self.top = Guided(Round(kind, kind.deal(deals.pick(seed))), layout, advice)
         whole = Box(0, 0, self.width, self.height)
         self.page = Page([
             Piece("cloth", Place.fixed(whole), lambda sketch, box, _: sketch.box(*box.sides, fill=sketch.colours.surface)),
             Cards(),
-            Button("undo", Place.fixed(bar[0]), "Undo", lambda game: game.top.undo(), live=moved, size=size),
-            Button("hint", Place.fixed(bar[1]), "Hint", Game.hint, live=Game.useful, size=size),
-            Button("restart", Place.fixed(bar[2]), "Restart", lambda game: game.top.restart(), live=moved, size=size),
+            Button("undo", Place.fixed(bar[0]), "Undo", lambda game: game.top.undo(), live=Game.moved, size=size),
+            Help("help", Place.fixed(bar[1]), size=size),
+            Button("restart", Place.fixed(bar[2]), "Restart", lambda game: game.top.restart(), live=Game.moved, size=size),
         ])  # fmt: skip
         self.whole = whole
 
-    def useful(self):
-        """Return the first move there is (this has no advice yet), or the stock."""
-        play = self.top.play
-        moves = play.solitaire.moves(play.now)
-        homeward = [move for move in moves if move.to.kind == "home"]
-        return (homeward or moves or [TURN if TURN.ready(play) else None])[0]
-
-    def hint(self):
-        self.top.hint(self.useful())
+    def moved(self):
+        return self.top.play.moved and not self.top.finishing
 
     def update(self):
         self.top.step()
@@ -176,26 +191,9 @@ class Game(ArcadeGame):
 
     def pointed(self, x, y, *, alt):
         self.start()
-        at, top = Vec(x, y), self.top
-        if self.page.press(at, self.whole, self):
-            return
-        found = top.under(at)
-        if found is None:
-            return
-        if found.spot.kind == "stock":
-            top.do(TURN)
-        elif found.size and found.spot.kind != "home" and not top.just_sent(found.spot):
-            moves = [
-                m
-                for m in top.play.solitaire.moves(top.table)
-                if m.source == found.spot and m.size == found.size
-            ]
-            moves.sort(key=lambda move: move.to.kind != "home")
-            if moves:
-                top.do(moves[0])
-                top.sent(found.spot)
-            else:
-                top.refuse(found.spot, found.size)
+        at = Vec(x, y)
+        if not self.page.press(at, self.whole, self):
+            self.top.tap(at, home=alt)
 
     def grabbed(self, x, y):
         self.start()
@@ -231,7 +229,7 @@ def picture(path, name, *, upright):
         game.top.do(chance.choice(moves) if moves else TURN)
     for _ in range(60):
         game.step()
-    game.hint()
+    game.top.ask()
     wide, high = (500, 750) if upright else (1240, 680)
     image = QImage(wide, high, QImage.Format.Format_ARGB32)
     image.fill(QColor(DARK.bg))
