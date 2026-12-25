@@ -2,8 +2,9 @@
 
 :class:`FlowView` is the phone's counterpart of :class:`menukit.qt.view.FlowView`. It
 paints the screen on top through sketchkit's
-:class:`~sketchkit.flet.canvas.CanvasSketch`, its stage fitted to the canvas, over the
-screen's backdrop from edge to edge; only what changed since the last frame is sent
+:class:`~sketchkit.flet.canvas.CanvasSketch`, its stage fitted to the canvas (and turned with
+it, if the flow turns), over the screen's backdrop from edge to edge; only what changed since
+the last frame is sent
 (:class:`~sketchkit.flet.shapes.ShapeCache`). Its clock runs on the page's event loop,
 about 60 times a second, by the real time gone. Taps go to the flow by where they are on
 the stage, and so does the pointer as it hovers (a mouse, on a computer); keys from a
@@ -158,6 +159,7 @@ class FlowView:
 
     def _resized(self, event: cv.CanvasResizeEvent) -> None:
         self.width, self.height = float(event.width), float(event.height)
+        self.flow.fit_to(self.width, self.height)
         self.redraw()
 
     def _tapped(self, event: ft.TapEvent[Any]) -> None:
