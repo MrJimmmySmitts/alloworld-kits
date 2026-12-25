@@ -89,11 +89,20 @@ class Tricks(Stage):
     @property
     def turn(self) -> int | None:
         """Return whose turn it is: a trick's winner leads the next (``None``: it's over)."""
+        if self.settled:
+            return None
         if self.trick.plays:
             return self.seats.after(self.trick.plays[-1][0], self.out)
         last = self.tricks[-1].winner(self.trumps) if self.tricks else None
         seat = self.leader if last is None else last
         return seat if self.hand(seat) else None
+
+    @property
+    def settled(self) -> bool:
+        """Return whether there's no more to play for: a bid to win none, and they've won one."""
+        if self.contract is None or self.contract.bid.tricks:
+            return False
+        return self.won(self.seats.side(self.contract.seat)) > 0
 
     @property
     def laid_open(self) -> frozenset[Spot]:

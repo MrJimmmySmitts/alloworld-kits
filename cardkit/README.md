@@ -37,6 +37,8 @@ describes its own.
 - `cardkit.tricks`: `Tricks`, a hand played for tricks: who leads, the `choices()` whoever's turn it
   is has, and how many each side has `won()`. Any player may sit it out. A `Play` is a card, and
   the suit it names, if it's a joker led with no trumps.
+- `cardkit.scoring`: a `Match` of hands. `Scoring(target=500, each=10, all_won=100)` is 500's: a bid
+  made or missed scores its value, the other side its tens, and only a bid made wins the match.
 - `cardkit.placing`: the rules on a kind of pile, each a `PileRule` (an engine `Rule`). What goes
   on: `Builds`, `Starts`, `OwnSuit`, `Takes`, `Holds`, `OneByOne`, `Closed`. What lifts: `Lifts`,
   `LiftsRun`.

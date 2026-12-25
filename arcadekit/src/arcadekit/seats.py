@@ -43,6 +43,11 @@ class Seats:
         """Return every seat."""
         return range(self.count)
 
+    @property
+    def each_side(self) -> range:
+        """Return every side: as many as there are seats, if each is for themselves."""
+        return range(self.sides or self.count)
+
     def round(self, first: int, out: Collection[int] = ()) -> tuple[int, ...]:
         """Return the seats in the order they play from ``first``, but for those sitting ``out``.
 
@@ -67,7 +72,7 @@ class Seats:
 
     def side(self, seat: int) -> int:
         """Return which side ``seat`` is on: its own number, if each is for themselves."""
-        return seat % (self.sides or self.count)
+        return seat % len(self.each_side)
 
     def members(self, side: int) -> tuple[int, ...]:
         """Return the seats on ``side``."""

@@ -28,6 +28,7 @@ class SeatsTests(unittest.TestCase):
 
     def test_partners_sit_opposite(self) -> None:
         self.assertEqual([PAIRS.side(seat) for seat in PAIRS.all], [0, 1, 0, 1])
+        self.assertEqual((PAIRS.each_side, ALONE.each_side), (range(2), range(3)))
         self.assertEqual((PAIRS.mates(1), PAIRS.members(1)), ((3,), (1, 3)))
         self.assertEqual((PAIRS.rivals(1), PAIRS.rivals(2)), ((2, 0), (3, 1)))
 

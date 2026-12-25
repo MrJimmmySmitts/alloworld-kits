@@ -30,18 +30,30 @@ class Bid:
     """Whether the bidder's partners sit it out."""
     opens: bool = False
     """Whether the bidder's hand is laid open once the first trick's done."""
+    value: int = 0
+    """What it's worth, made or missed."""
     after: int = 0
     """How many tricks the bidding must have reached before it may be bid (0: it needn't)."""
 
 
-def row(tricks: int, order: Iterable[Suit | None], *, bowers: bool = False) -> tuple[Bid, ...]:
-    """Return bids of so many ``tricks`` in each suit, in ``order`` (``None``: no trumps)."""
-    return tuple(
-        Bid(
-            f"{tricks} {suit.value.title() if suit else 'No Trumps'}", tricks, Trumps(suit, bowers)
-        )
-        for suit in order
-    )
+def row(
+    tricks: int,
+    order: Iterable[Suit | None],
+    *,
+    bowers: bool = False,
+    value: int = 0,
+    step: int = 0,
+) -> tuple[Bid, ...]:
+    """Return bids of so many ``tricks`` in each suit, in ``order`` (``None``: no trumps).
+
+    The first is worth ``value``, and each after it ``step`` more than the last.
+    """
+    bids = []
+    for place, suit in enumerate(order):
+        name = suit.value.title() if suit else "No Trumps"
+        worth = value + place * step
+        bids.append(Bid(f"{tricks} {name}", tricks, Trumps(suit, bowers), value=worth))
+    return tuple(bids)
 
 
 @dataclass(frozen=True)

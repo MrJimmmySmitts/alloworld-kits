@@ -6,7 +6,7 @@ import random
 import unittest
 from typing import cast
 
-from five_hundred import LADDER, MISERE, OPEN, ORDER, PACK, SECRETS, auction
+from five_hundred import LADDER, MISERE, OPEN, ORDER, PACK, SECRETS, auction, likely
 
 from arcadekit.seats import SeatedTurns, Seats
 from cardkit.bidding import KITTY, PASS, Auction, Call, Exchange, PutDown
@@ -45,12 +45,6 @@ def offered(calls: str) -> list[str]:
     stage = bidding(calls).now
     assert isinstance(stage, Auction)
     return [call.bid.name for call in stage.choices() if call.bid is not None]
-
-
-def likely(stage: Auction) -> list[Call]:
-    """Return the lowest few calls, and any that's alone."""
-    calls = stage.choices()
-    return [*calls[:4], *(call for call in calls[4:] if call.bid is not None and call.bid.alone)]
 
 
 def playing(stage: Stage) -> Tricks:
@@ -190,6 +184,12 @@ class MisereTests(unittest.TestCase):
         game.by(game.now.turn or 0, game.now.choices()[0])
         return game
 
+    def duck(self, game: SeatedTurns[Stage]) -> None:
+        """Play seat 1's lowest card, or anyone else's highest."""
+        now = playing(game.now)
+        low_first = sorted(now.choices(), key=lambda play: now.trumps.rank(play.card))
+        game.by(now.turn or 0, low_first[0 if now.turn == 1 else -1])
+
     def test_the_bidders_partner_sits_it_out_and_there_are_no_trumps(self) -> None:
         for name in ("Misère", "Open Misère"):
             now = playing(self.played(f"7 Spades, {name}, -, -, -").now)
@@ -200,11 +200,11 @@ class MisereTests(unittest.TestCase):
             game = self.played(f"7 Spades, {name}, -, -, -")
             for _ in range(3):
                 self.assertFalse(game.now.laid_open)
-                game.by(game.now.turn or 0, game.now.choices()[0])
+                self.duck(game)
             self.assertEqual(game.now.laid_open, {hand(1)} if opens else frozenset())
             view = SECRETS.view(game.now.table, 0, game.now.laid_open)
             self.assertEqual(len(view.seen(hand(1))), 9 if opens else 0)
-            game.by(game.now.turn or 0, game.now.choices()[0])
+            self.duck(game)
             self.assertEqual(bool(game.now.laid_open), opens, "and it stays so")
 
     def test_nothing_is_laid_open_before_the_tricks(self) -> None:
@@ -236,7 +236,8 @@ class WholeHandTests(unittest.TestCase):
             now = playing(game.now)
             assert now.contract is not None
             self.assertEqual(now.contract.bid.name, names[-1])
-            self.assertEqual((len(now.tricks), now.won(0) + now.won(1)), (10, 10))
+            self.assertEqual(len(now.tricks), now.won(0) + now.won(1))
+            self.assertTrue(len(now.tricks) == 10 or now.settled)
             ended["alone" if now.out else "played"] += 1
         self.assertGreater(min(ended.values()), 5, ended)
 
