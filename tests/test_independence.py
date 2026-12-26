@@ -16,6 +16,8 @@ import unittest
 from collections.abc import Iterable
 from pathlib import Path
 
+from alloengine.design.survey import KITS
+
 ROOT = Path(__file__).resolve().parent.parent
 LIBRARIES = sorted(path.parent.name for path in ROOT.glob("*/pyproject.toml"))
 # What a declared distribution is imported as, where the two names differ.
@@ -75,8 +77,11 @@ class IndependenceTests(unittest.TestCase):
     def test_the_libraries_are_here(self) -> None:
         expected = {"arcadekit", "sketchkit", "sealbox", "arcadeshell", "savekit", "soundkit"}
         expected |= {"recordkit", "settingskit", "menukit", "glitchkit", "defensekit", "cardkit"}
-        expected |= {"hudkit", "alloengine"}
+        expected |= {"hudkit", "ballkit", "alloengine"}
         self.assertTrue(expected <= set(LIBRARIES))
+
+    def test_a_design_document_knows_them_all(self) -> None:
+        self.assertEqual(sorted(KITS), LIBRARIES)
 
     def test_each_library_imports_only_what_it_declares(self) -> None:
         stdlib = set(sys.stdlib_module_names) | {"__future__"}

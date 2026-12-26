@@ -11,6 +11,7 @@
 -e ./menukit[qt]
 -e ./glitchkit
 -e ./defensekit
+-e ./ballkit
 -e ./cardkit
 -e ./hudkit
 -e ./alloengine[qt,design]

@@ -218,7 +218,8 @@ A solitaire needs less: `card_spec("yukon", "Yukon", make)`, from `alloengine.ca
 of a `cardkit.game.SolitaireGame`, all but its name and how to play.
 `trick_spec` is the same for a `cardkit.trickgame.TrickGame`, a match by tricks against machines
 (`task table:500` plays one). `alloengine.defence.defence_spec` is the same for a tower defence, a
-`defensekit.playing.DefenceGame` (`task table:defence` plays one).
+`defensekit.playing.DefenceGame` (`task table:defence` plays one), and `alloengine.bricks.brick_spec`
+is the same for a game of bricks, a `ballkit.bricks.BrickGame` (`task table:bricks` plays one).
 
 ### What it keeps between games
 
@@ -300,8 +301,8 @@ it.
 
 What only some games need stays in its own kit, used beside the engine: dungeon floors and paths
 (`arcadekit`), sprites (`sketchkit`), title menus (`menukit`), settings (`settingskit`), sound
-(`soundkit`), cards (`cardkit`: whole solitaires, described) and tower defence (`defensekit`). Numbers with limits
-aren't a role: a second game hasn't needed them yet.
+(`soundkit`), cards (`cardkit`: whole solitaires, described), tower defence (`defensekit`) and a ball kept in
+play (`ballkit`). Numbers with limits aren't a role: a second game hasn't needed them yet.
 
 ## Menus round a card game
 
