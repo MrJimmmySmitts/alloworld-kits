@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hudkit"
-version = "0.1.3"
+version = "0.1.4"
 description = "What's on a game's screen: pieces, pages of them, the HUD over the play, and the world seen through a view."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"

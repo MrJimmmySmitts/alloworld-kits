@@ -71,6 +71,8 @@ class ShowingTests(unittest.TestCase):
         self.assertEqual(drawn(dots, 0), [])
         right = Dots[int]("dots", PLACE, lambda g: g, lambda g, c: "red", from_right=True)
         self.assertEqual(drawn(right, 2), [((38, 22), 2, "red"), ((32, 22), 2, "red")])
+        close = Dots[int]("dots", PLACE, lambda game: game, apart=1)
+        self.assertEqual(drawn(close, 2), [((12, 22), 2, "dim"), ((16, 22), 2, "dim")])
 
     def test_the_pointer_goes_through_and_they_show_only_when_theyre_to(self) -> None:
         under = Piece[bool]("under", PLACE, lambda *_: None)

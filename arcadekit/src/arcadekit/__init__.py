@@ -31,6 +31,10 @@
   stunned, burning, slowed and shielded.
 * :mod:`arcadekit.powers` - an action that takes time to come back; :mod:`arcadekit.buildup` -
   something that builds up, level by level, until it's let go.
+* :mod:`arcadekit.notices` - what a game says for a moment.
+* :mod:`arcadekit.goals` - what a player's asked to do, stage by stage, and how far they've got;
+  :mod:`arcadekit.combos` - named runs of things done soon after each other. Both are told of
+  the same :mod:`arcadekit.deeds`.
 * :mod:`arcadekit.turns` - a game played a turn at a time, that can be taken back;
   :mod:`arcadekit.seats` - players round a table, their sides, and whose turn it is.
 * :mod:`arcadekit.actions` - what can be done, whoever does it: a player, an enemy or a tower;

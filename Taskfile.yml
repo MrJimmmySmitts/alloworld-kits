@@ -71,6 +71,12 @@ tasks:
     cmds:
       - "{{.PYTHON}} tools/brick_table.py {{.CLI_ARGS}}"
 
+  table:pinball:
+    desc: Pinball with nothing but the engine's parts, to play with
+    env: { QT_QPA_PLATFORM: "" }
+    cmds:
+      - "{{.PYTHON}} tools/pinball_table.py {{.CLI_ARGS}}"
+
   skills:
     desc: How much better each skill of machine plays 500 than the one below (about a minute)
     cmds:

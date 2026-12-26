@@ -147,6 +147,11 @@ assert hero.fighter.health == 5
 assert sum(taken.ask(Upgrade.luck)) == 10
 ```
 
+Two sorts of rule come ready made, both told of what the player does (`arcadekit.deeds`): a
+`Goal` counts towards something asked of them, such as a floor's quest (`arcadekit.goals`), and a
+`Combo` is a named run of deeds done soon after each other (`arcadekit.combos`). A game describes
+its own.
+
 `any(taken.ask(...))` stops at the first that says yes.
 
 ## A piece
@@ -220,6 +225,8 @@ of a `cardkit.game.SolitaireGame`, all but its name and how to play.
 (`task table:500` plays one). `alloengine.defence.defence_spec` is the same for a tower defence, a
 `defensekit.playing.DefenceGame` (`task table:defence` plays one), and `alloengine.bricks.brick_spec`
 is the same for a game of bricks, a `ballkit.bricks.BrickGame` (`task table:bricks` plays one).
+`alloengine.pinball.pinball_spec` is the same for a `ballkit.pinball.PinballGame`
+(`task table:pinball` plays one).
 
 ### What it keeps between games
 

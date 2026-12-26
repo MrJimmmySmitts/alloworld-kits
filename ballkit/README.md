@@ -17,6 +17,7 @@ same on the desktop and a phone.
   the game names, each once.
 - `ballkit.angles`: `heading()` sends a ball at an angle, `off_bat()` is the angle by where a bat
   met it, `steepened()` keeps it from running flat, and `at_speed()` changes only its speed.
+  `sent_off()` is a bumper's kick: it leaves at some speed at least.
 
 ```python
 class Squash(BallGame):
@@ -43,7 +44,6 @@ class Squash(BallGame):
 ```
 
 The whole of The Forge (bricks) and Dungeon Delve (pinball) play the same on it, scene for scene.
-Bumpers and plungers aren't in it yet: a game has its own.
 
 ## A whole game of bricks
 
@@ -110,4 +110,54 @@ MOSS = Kind("m", "Moss", optional=True)
 GRID = WallGrid(columns=10, rows=6, width=2.0)
 blocks = read(WallMap("The gate", ("iiiiiiiiii", "iii iiimii")), Kinds((ICE, MOSS)), GRID)
 wall = Wall(GRID, blocks, game.random, (Creeps(MOSS, seconds=6),))
+```
+
+## A whole game of pinball
+
+`ballkit.pinball` is a game on a table that's described. Left and right flip; holding the main
+button pulls the plunger, and letting go launches; up nudges the table, and too many nudges at once
+tilt it, so that nothing kicks, flips or scores till that ball's lost. A game says what each thing
+hit is worth (`bumped()`, `slung()`, `target_hit()`), with `gain()`, which multiplies by `times`.
+It may say more: what else is solid (`extras()`), which holes are open (`holes()`, `fell()`), that a
+ball lost soon is given back (`save_for()`), and hear of a launch and a ball lost. `say()` shows a
+few words for a moment, and `go_to()` plays on at another table.
+
+- `ballkit.tables`: a `Table` is its walls (`curve()` bends them round a corner), its `Bumper`s,
+  `Sling`s (`mirrored()` makes the other side's), `Bank`s of targets, one-way `Gate`s and `Pair`s
+  of flippers.
+- `ballkit.plunger`, `ballkit.nudging`, `ballkit.lights` and `ballkit.holes` are the parts, for a
+  game that isn't pinball: the pull and the launch, the danger and the tilt, things lit one by one
+  until they all are, and a hole that catches the ball and throws it out.
+- `ballkit.tablelook` draws it, in plain shapes: a `TableLook`, with `usual()`'s words (tilted,
+  careful, what the game says) and spare balls on it. A game's own look inherits from it and says
+  only what differs; `spikes()` are along a slingshot's face.
+
+For a goal to play for and combos to make, `arcadekit.goals` and `arcadekit.combos` are told of what
+the ball hits. `alloengine.pinball.pinball_spec()` is what the screens need to show it all, and
+`task table:pinball` plays a table made of nothing but these.
+
+```python
+LEFT = Sling(Vec(2, 21), Vec(2, 25), Vec(4, 27))
+TABLE = Table(
+    width=20,
+    height=36,
+    walls=WALLS,
+    plunger=Plunger(left=18.5, right=20, top=34.5),
+    pairs=(Pair(Vec(9.25, 30.5), spread=4.2, length=3.2),),
+    bumpers=(Bumper(Vec(6, 9), radius=1.2), Bumper(Vec(12, 9), radius=1.2)),
+    slings=(LEFT, LEFT.mirrored(9.25)),
+    banks=(Bank.column(left=0, tops=(13, 15, 17), width=0.6, height=1.4),),
+    gates=(Gate(Vec(18.5, 9), Vec(20, 7.8)),),
+)
+
+
+class Pinball(PinballGame):
+    def __init__(self, seed):
+        super().__init__(seed, TABLE)
+
+    def bumped(self, index):
+        self.gain(100)
+
+    def target_hit(self, bank, index, lit):
+        self.gain(5000 if lit is Lit.ALL else 500)
 ```

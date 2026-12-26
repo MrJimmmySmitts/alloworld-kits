@@ -98,22 +98,25 @@ class Dots(Showing[G_contra]):
         colour: Callable[[G_contra, Palette], str] | None = None,
         *,
         from_right: bool = False,
+        apart: float = APART,
         shown: Callable[[G_contra], bool] = always,
     ) -> None:
         """Draw ``count`` of them, as tall as the place, in ``colour`` (the palette's muted).
 
-        They start at its left, or ``from_right`` at its right.
+        They start at its left, or ``from_right`` at its right, each ``apart`` widths of a dot
+        from the last.
         """
         super().__init__(key, place, shown=shown)
         self._count = count
         self._colour = colour
         self._from_right = from_right
+        self._apart = apart
 
     def draw(self, sketch: Sketch, box: Box, game: G_contra) -> None:
         """Draw them, from the first."""
         colours, size = sketch.colours, box.height
         colour = self._colour(game, colours) if self._colour else colours.muted
         for n in range(self._count(game)):
-            along = size / 2 + n * size * APART
+            along = size / 2 + n * size * self._apart
             x = box.right - along if self._from_right else box.x + along
             sketch.circle(XY(x, box.centre_y), size / 2, fill=colour)

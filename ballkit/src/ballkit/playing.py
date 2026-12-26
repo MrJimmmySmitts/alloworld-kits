@@ -44,7 +44,7 @@ class BallGame(ArcadeGame, ABC):
     lost (:meth:`lost_ball`) or not.
     """
 
-    flight: ClassVar[Flight] = Flight()
+    flight: Flight = Flight()
     once_a_step: ClassVar[bool] = False
     """Whether things of one tag are struck once a step at most, however the ball rattles."""
 
