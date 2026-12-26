@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from alloengine.progress import Noted, Pick, Progression
+from alloengine.progress import Noted, PerVariant, Pick, Progression, renamed
 from arcadekit.core import ArcadeGame
 from arcadekit.growth import Levels, Progress
 from arcadeshell.spec import GameSpec, join_variant
@@ -59,9 +59,16 @@ class Keeper:
                 *((self._left,) if progression.carries_on else ()),
                 *progression.also,
             ),
+            mend=self._mended,
         )
         if self.save.damaged:
             tell(f"The save was damaged ({self.save.damaged}), so {progression.afresh}.")
+
+    def _mended(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Return an older save's ``data`` with the variants' names as they are now."""
+        tables = [each.key for each in self.progression.counted if isinstance(each, PerVariant)]
+        keys = (self._picked.key, self._records.key, self._left.key, *tables)
+        return renamed(data, self.progression.renamed, keys)
 
     # ----- the player -----
 

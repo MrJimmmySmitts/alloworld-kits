@@ -73,14 +73,19 @@ class TrickGame(ArcadeGame):
         *,
         ring: Ring = RING_WIDE,
         machine: Machine | None = None,
+        machines: Mapping[int, Machine] | None = None,
     ) -> None:
-        """Deal the first hand of the match ``seed`` picks."""
+        """Deal the first hand of the match ``seed`` picks.
+
+        ``machine`` plays every seat but the player's, except those with one in ``machines``.
+        """
         super().__init__(seed)
         self.rules, self.ring = rules, ring
         self.width, self.height = ring.width, ring.height
         self.look = look or CardLook()
         self.look.under = True
         self.machine = machine or Machine(rules.scoring)
+        self.machines = dict(machines or {})
         self.match = Match(rules.seats, rules.scoring, starter=seed % rules.seats.count)
         self.result: Result | None = None  # the hand just played, until the next is dealt
         self.naming: Card | None = None  # a joker to be led, once its suit's named
@@ -268,7 +273,7 @@ class TrickGame(ArcadeGame):
         if self._thought is None:
             sight = Sight.of(stage, seat, self.rules.secrets)
             rolls = random.Random(f"{self.seed} {len(self.moves)}")  # noqa: S311 - a game's
-            self._thought = self.machine.thinking(sight, rolls)
+            self._thought = self.machines.get(seat, self.machine).thinking(sight, rolls)
             self._since = self.ticks
         if self._ready is None:
             try:

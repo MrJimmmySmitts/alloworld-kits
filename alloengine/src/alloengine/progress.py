@@ -13,7 +13,7 @@ from it (:class:`alloengine.keeper.Keeper`)::
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -176,6 +176,30 @@ def plainly(noted: Noted) -> str:
     return " ".join([said if said.endswith(".") or not more else f"{said}.", *more])
 
 
+def renamed(
+    data: dict[str, Any], names: Mapping[str, str], keys: Collection[str]
+) -> dict[str, Any]:
+    """Return a save's ``data``, not checked yet, with its variants called by their new ``names``.
+
+    Each of ``keys`` holds a variant's name, a table by variant, or a game with its ``variant``.
+    """
+
+    def now(name: Any) -> Any:
+        return names.get(name, name) if isinstance(name, str) else name
+
+    found = dict(data)
+    for key in keys:
+        value = data.get(key)
+        if isinstance(value, dict):
+            table = {now(name): each for name, each in value.items() if name in names}
+            found[key] = {**table, **{n: each for n, each in value.items() if n not in names}}
+            if "variant" in value:
+                found[key]["variant"] = now(value["variant"])
+        elif key in data:
+            found[key] = now(value)
+    return found
+
+
 def _every(game: Any) -> bool:
     """Count every game."""
     del game
@@ -209,6 +233,8 @@ class Progression:
     # ----- the save -----
     variant_key: str = "variant"  # where it keeps the variant last picked
     older_bests: str = ""  # where a save from before the records kept the best scores
+    # What a variant was called in older saves, and is now: {"": "hard"}, if there were none.
+    renamed: Mapping[str, str] = field(default_factory=dict)
     carries_on: bool = False  # whether a game left partway is kept, to carry on
     also: tuple[Field[Any], ...] = field(default=())  # what else it holds, for the game to use
 

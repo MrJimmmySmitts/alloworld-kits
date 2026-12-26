@@ -59,6 +59,11 @@ tasks:
     cmds:
       - "{{.PYTHON}} tools/trick_table.py {{.CLI_ARGS}}"
 
+  skills:
+    desc: How much better each skill of machine plays 500 than the one below (about a minute)
+    cmds:
+      - "{{.PYTHON}} tools/skill_levels.py {{.CLI_ARGS}}"
+
   test:packages:
     desc: Each library built as a wheel and tested alone in a new virtual environment
     cmds:

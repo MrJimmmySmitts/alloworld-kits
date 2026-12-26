@@ -73,6 +73,14 @@ class KeptTests(unittest.TestCase):
         self.assertEqual((save[XP], save[BACK], save.damaged), (3, "stars", ""))
         self.assertNotIn("gone", save.to_dict())
 
+    def test_an_older_one_can_be_mended_before_its_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path, size = Path(folder) / "save.json", OneOf("size", ("big", "small"), "small")
+            path.write_text('{"version": 1, "size": "huge"}', "utf-8")
+            kept = Kept(path, (size,), mend=lambda data: {**data, "size": "big"})
+            self.assertEqual((kept[size], kept.damaged), ("big", ""))
+            self.assertEqual(Kept(path, (size,))[size], "small", "unmended, it's damaged")
+
     def test_hostile_ones_are_put_aside(self) -> None:
         hostile: tuple[object, ...] = (
             [], "save", {}, {"version": 2}, {"version": "1"},

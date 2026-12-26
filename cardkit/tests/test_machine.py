@@ -7,6 +7,9 @@ import random
 import subprocess
 import sys
 import unittest
+from collections.abc import Sequence
+from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 from typing import cast
 
@@ -182,6 +185,54 @@ class SenseTests(unittest.TestCase):
             self.assertTrue(game.by(seat, Play(cards(card)[0])))
             stage = cast(Tricks, game.now)
         self.assertEqual(does(QUICK, stage), Play(cards("4H")[0]))
+
+
+class SkillTests(unittest.TestCase):
+    def test_more_skill_is_fewer_mistakes_and_the_most_is_none(self) -> None:
+        self.assertEqual(Machine.skilled(SCORING, 1), Machine(SCORING))
+        ladder = [Machine.skilled(SCORING, skill) for skill in (0, 0.25, 0.5, 0.75, 1)]
+        for low, high in pairwise(ladder):
+            for part in ("wobble", "misjudging", "margin", "doubt"):
+                self.assertGreater(getattr(low, part), getattr(high, part))
+        for wrong in (-0.1, 1.1):
+            with self.assertRaises(ValueError):
+                Machine.skilled(SCORING, wrong)
+
+    def test_one_who_misjudges_a_hand_bids_it_otherwise(self) -> None:
+        sight = Sight.of(auction(1), 0, SECRETS)
+
+        def bids(points: float) -> list[Choice]:
+            machine = replace(QUICK, misjudging=points)
+            return [machine.choose(sight, random.Random(n)) for n in range(8)]
+
+        self.assertEqual(bids(0.0), bids(0.0))
+        self.assertNotEqual(bids(0.0), bids(300.0), "the same deals imagined, judged worse")
+
+    def test_the_same_deals_go_worse_for_the_less_skilled(self) -> None:
+        low, high = (replace(Machine.skilled(SCORING, skill), deals=6, sets=4) for skill in (0, 1))
+        self.assertLess(self.edge(low, high), -30)  # (``task skills`` measures each step)
+
+    def test_a_new_player_still_plays_by_the_rules_and_the_same_each_time(self) -> None:
+        new = replace(Machine.skilled(SCORING, 0), deals=2, sets=2)
+        self.assertEqual(self.points(5, (new,) * 4), self.points(5, (new,) * 4))
+
+    def points(self, number: int, machines: Sequence[Machine]) -> int:
+        """Return how many more points the first side makes of a deal."""
+        stage: Stage = auction(number, number % 4)
+        rolls = random.Random(number)
+        while (seat := stage.turn) is not None:
+            choice = machines[seat].choose(Sight.of(stage, seat, SECRETS), rolls)
+            self.assertIn(choice, stage.choices())
+            stage = stage.after(choice)
+        scores = Match(PAIRS, SCORING, number % 4).after(stage).scores
+        return scores[0] - scores[1]
+
+    def edge(self, ours: Machine, theirs: Machine) -> float:
+        """Return the points a hand ``ours`` makes over ``theirs``, each with either's cards."""
+        deals = range(10)
+        found = [self.points(n, (ours, theirs) * 2) - self.points(n, (theirs, ours) * 2)
+                 for n in deals]  # fmt: skip
+        return sum(found) / 2 / len(deals)
 
 
 class StrengthTests(unittest.TestCase):

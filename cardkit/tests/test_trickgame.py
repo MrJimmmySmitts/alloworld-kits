@@ -174,6 +174,21 @@ class MatchTests(unittest.TestCase):
 
 
 class PaceTests(unittest.TestCase):
+    def test_each_seat_can_have_a_machine_of_its_own(self) -> None:
+        asked: list[tuple[str, int]] = []
+
+        def noting(name: str) -> Any:
+            def thinking(sight: Sight, rolls: random.Random) -> Any:
+                asked.append((name, sight.seat))
+                return QUICK.thinking(sight, rolls)
+
+            return mock.Mock(thinking=thinking)
+
+        game = TrickGame(3, RULES, machine=noting("usual"), machines={2: noting("partner")})
+        game.start()
+        until(game, Tricks)
+        self.assertEqual(set(asked), {("usual", 1), ("partner", 2), ("usual", 3)})
+
     def test_a_machine_takes_long_enough_to_be_followed(self) -> None:
         game = playing("8 Hearts", bidder=1)
         steps = 0

@@ -33,6 +33,9 @@ from cardkit.tricks import Tricks
 Thought = Generator[None, None, Choice]
 """Thinking: it stops now and then, and ends with a choice."""
 Hands = Mapping[int, Sequence[Card]]
+SHY, WARY, CARELESS, UNSURE = 45.0, 1.0, 130.0, 22.0
+"""What a player with no skill adds to a machine's margin, doubt and errors (measured by ``task
+skills``: any more careless and they play no worse, their cards being as good as random)."""
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,29 @@ class Machine:
     """How much of its value a bid to win none must look better by: people defend it well."""
     sets: int = 8
     """How many sets of cards it thinks of putting down."""
+    wobble: float = 0.0
+    """How many points out it tends to be about each card: how it makes mistakes in play."""
+    misjudging: float = 0.0
+    """How many points out it tends to be about its hand, in each suit it might bid."""
+
+    @classmethod
+    def skilled(cls, scoring: Scoring, skill: float) -> Machine:
+        """Return a player of ``skill``, from 0 (new to it: careless, and shy to bid) to 1.
+
+        Raises:
+            ValueError: if there's no such skill.
+        """
+        if not 0.0 <= skill <= 1.0:
+            raise ValueError(f"skill goes from 0 to 1, not {skill}")
+        short = 1.0 - skill
+        slips = short * short  # (the last of them are the hardest to lose)
+        return cls(
+            scoring,
+            margin=cls.margin + SHY * short,
+            doubt=cls.doubt + WARY * short,
+            wobble=CARELESS * slips,
+            misjudging=UNSURE * slips,
+        )
 
     def choose(self, sight: Sight, rolls: random.Random) -> Choice:
         """Return what it does, thought through at once."""
@@ -106,6 +132,16 @@ class Machine:
         for place, call in enumerate(calls):
             if call.bid is not None and not call.bid.tricks:
                 worth[place] -= self.doubt * call.bid.value * self.deals
+        out = dict(
+            zip(
+                (kind for kind, _, _ in kinds),
+                self._out(len(kinds), self.misjudging, rolls),
+                strict=True,
+            )
+        )
+        for place, call in enumerate(calls):
+            if call.bid is not None:  # (a hand misjudged is, however high it's bid)
+                worth[place] += out[_kind(call.bid)]
         best = max(range(len(calls)), key=worth.__getitem__)
         return calls[best] if worth[best] > passing + self.margin * self.deals else PASS
 
@@ -122,7 +158,7 @@ class Machine:
                 won = playout.won(playout.start(left))
                 worth[place] += self._points(stage, contract, won, sight.seat)
             yield
-        return PutDown(sets[max(range(len(sets)), key=worth.__getitem__)])
+        return PutDown(sets[self._best(worth, rolls)])
 
     def _playing(self, sight: Sight, stage: Tricks, rolls: random.Random) -> Thought:
         """Try each card it may play, the lowest of those as good."""
@@ -138,7 +174,20 @@ class Machine:
                 won = playout.won(position, play)
                 worth[place] += self._points(stage, contract, won, sight.seat)
             yield
-        return choices[max(range(len(choices)), key=worth.__getitem__)]
+        return choices[self._best(worth, rolls)]
+
+    # ----- how well it judges -----
+
+    def _out(self, count: int, points: float, rolls: random.Random) -> list[float]:
+        """Return how far out it is about each of ``count`` things, over all it imagined."""
+        if not points:
+            return [0.0] * count
+        return [rolls.gauss(0.0, points) * self.deals for _ in range(count)]
+
+    def _best(self, worth: Sequence[float], rolls: random.Random) -> int:
+        """Return which it takes to be worth most, the first of those as good."""
+        out = self._out(len(worth), self.wobble, rolls)
+        return max(range(len(worth)), key=lambda place: worth[place] + out[place])
 
     # ----- how it might go -----
 

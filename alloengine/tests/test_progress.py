@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from dataclasses import replace
 from functools import partial
+from itertools import product
 from pathlib import Path
 from typing import Any
 
@@ -187,6 +189,30 @@ class ProgressTests(unittest.TestCase):
         self.path.write_text('{"version": 1, "best": {"mine": 40}}', "utf-8")
         keeper = self.keeper(Progression(older_bests="best"))
         self.assertEqual(keeper.lines(), ("The Hill: none yet", "The Mine: 40"))
+
+    def test_a_save_from_before_the_variants_were_named_so_still_opens(self) -> None:
+        dug = PerVariant("dug_at", lambda _game: 1)
+        now = Progression((dug,), carries_on=True, renamed={"": "mine"})
+        keeper = self.keeper(replace(now, renamed={}))
+        keeper.remember_variant(SPEC, "mine")
+        keeper.finished(SPEC, Dig(9), "mine")
+        keeper.leave_off(Unfinished("mine", 7, (1, 2)))
+        new = self.path.read_text("utf-8")
+        old = new.replace('"mine"', '""')
+        self.assertEqual(new.count('"mine"'), 4)
+        self.path.write_text(old, "utf-8")
+        keeper = self.keeper(now)
+        self.assertFalse(keeper.save.damaged)
+        self.assertEqual(keeper.variant(SPEC), "mine")
+        self.assertEqual(keeper.left, Unfinished("mine", 7, (1, 2)))
+        self.assertEqual(dug.at(keeper.save, "mine"), 1)
+        self.assertEqual(len(keeper.records(SPEC, "mine").entries), 1)
+        keeper.save.store()
+        self.assertEqual(self.path.read_text("utf-8"), new, "and it's written as one is now")
+        odd: tuple[Any, ...] = ([], {"variant": []}, {"variant": {}}, 7, "x" * 99, {"": {}})
+        for hostile, key in product(odd, ("variant", "dug_at", "records", "left")):
+            self.path.write_text(json.dumps({**json.loads(old), key: hostile}), "utf-8")
+            self.assertTrue(self.keeper(now).save.damaged, (key, hostile))
 
     def test_the_games_own_fields_are_kept_too(self) -> None:
         save = self.keeper().save

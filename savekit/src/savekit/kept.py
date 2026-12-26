@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, TypeVar
 
@@ -31,8 +31,12 @@ class Kept:
         *,
         version: int = 1,
         most_bytes: int = MOST_BYTES,
+        mend: Callable[[dict[str, Any]], dict[str, Any]] = dict,
     ) -> None:
         """Read it, or start afresh if there's none.
+
+        ``mend`` is given what an older save holds, not checked yet, and returns it as it would be
+        written now.
 
         If it's damaged it's put aside (never deleted), and :attr:`damaged` says what's wrong.
 
@@ -42,6 +46,7 @@ class Kept:
         self.path = path
         self.fields = tuple(fields)
         self.version = version
+        self._mend = mend
         keys = [VERSION, *(field.key for field in self.fields)]
         if len(set(keys)) < len(keys):
             raise ValueError(f"each field needs a key of its own: {keys}")
@@ -55,6 +60,7 @@ class Kept:
             raise DamagedError("not a save")
         if data.get(VERSION) != self.version:
             raise DamagedError(f"version {data.get(VERSION)!r}, not {self.version}")
+        data = self._mend(data)
         return {field.key: field.read(data) for field in self.fields}
 
     def __getitem__(self, field: Field[T]) -> T:

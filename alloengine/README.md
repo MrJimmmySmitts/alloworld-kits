@@ -329,3 +329,5 @@ MENUS = Titles("Five", [Topic(*topic) for topic in HELP], noun="match")
 FIVE = MENUS.round(alone(SPEC, LIGHT, DARK, progression=KEPT))
 assert FIVE.full_window
 ```
+
+A game given levels later says what its older saves count as: `Progression(renamed={"": "hard"})`.
