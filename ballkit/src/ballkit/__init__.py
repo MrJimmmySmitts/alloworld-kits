@@ -20,5 +20,6 @@ flies, strikes things, and is lost.
 * :mod:`ballkit.grid` - where they go: a :class:`~ballkit.grid.WallGrid`.
 * :mod:`ballkit.maps` - walls written out as maps, and :func:`~ballkit.maps.read`.
 * :mod:`ballkit.making` - walls made up by chance, to a :class:`~ballkit.making.Recipe`.
+* :mod:`ballkit.changing` - blocks that change those beside them when they're broken.
 * :mod:`ballkit.spreading` - blocks that spread into their neighbours.
 """

@@ -1,9 +1,9 @@
 """Blocks that spread into the ones beside them (no toolkit).
 
-Each kind that spreads has a :class:`Spreader`, one of arcadekit's rules: told of every moment of
-its wall, it spreads when it's time. :class:`RunsOn` does when one is broken (a crack);
-:class:`Creeps` every so often, all of them at once (rust, ice, moss). Another way of spreading is
-a class of its own.
+Each kind that spreads has a :class:`Spreader`, one of its wall's rules (:mod:`ballkit.changing`),
+which spreads when it's time. :class:`RunsOn` does when one is broken (a crack); :class:`Creeps`
+every so often, all of them at once (rust, ice, moss). Another way of spreading is a class of its
+own.
 
 A wall chooses ahead where each will go next, so a game can show it
 (:meth:`ballkit.wall.Wall.next_for`). They go only into blocks that must be broken, side by side.
@@ -13,39 +13,27 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from random import Random
-from typing import TYPE_CHECKING, Generic
+from typing import TYPE_CHECKING
 
 from arcadekit.core import steps
 from arcadekit.paths import Cell
-from arcadekit.rules import Rule
 from ballkit.blocks import K
+from ballkit.changing import WallRule, beside
 
 if TYPE_CHECKING:
     from ballkit.wall import Wall
 
-BESIDE = ((0, -1), (1, 0), (0, 1), (-1, 0))
-"""Above, right, below and left."""
 
-
-class Spreader(Rule, Generic[K]):
-    """A kind of block that spreads, told of each of its wall's moments."""
-
-    def __init__(self, kind: K) -> None:
-        """Watch over ``kind``."""
-        self.kind = kind
-
-    def broken(self, wall: Wall[K], kind: K, target: Cell | None) -> None:
-        """Hear of a ``kind`` block broken, that was to spread into ``target`` (if any)."""
-
-    def passed(self, wall: Wall[K]) -> None:
-        """Hear of a step gone by with the ball in play."""
+class Spreader(WallRule[K]):
+    """A kind of block that spreads: its wall chooses ahead where each of them goes next."""
 
 
 class RunsOn(Spreader[K]):
     """Spreads into the block beside it when it's broken."""
 
-    def broken(self, wall: Wall[K], kind: K, target: Cell | None) -> None:
+    def broken(self, wall: Wall[K], kind: K, cell: Cell, target: Cell | None) -> None:
         """Run on, if it was one of these."""
+        del cell
         if kind == self.kind:
             wall.turn(target, self.kind)
 
@@ -79,8 +67,7 @@ def planned(
         if source in before and good(before[source]):
             going[source] = before[source]
             continue
-        beside = [(source[0] + dx, source[1] + dy) for dx, dy in BESIDE]
-        choices = [cell for cell in beside if good(cell)]
+        choices = [cell for cell in beside(source) if good(cell)]
         if choices:
             going[source] = choices[random.randrange(len(choices))]
     return going

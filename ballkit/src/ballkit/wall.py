@@ -13,8 +13,9 @@ hit (:meth:`Wall.solids`), which block it did (:meth:`Wall.hit`), what a strike 
         if done and done.broke:
             self.score += done.kind.points
 
-Some kinds spread (:mod:`ballkit.spreading`), each by its own rule; the game tells the wall of
-each step with the ball in play (:meth:`Wall.passed`).
+Some kinds change the wall round them (:mod:`ballkit.changing`) or spread through it
+(:mod:`ballkit.spreading`), each by its own rule; the game tells the wall of each step with the
+ball in play (:meth:`Wall.passed`).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from arcadekit.collide import Ball, Box, Hit
 from arcadekit.paths import Cell
 from arcadekit.rules import Rules
 from ballkit.blocks import Block, K
+from ballkit.changing import WallRule
 from ballkit.grid import BLOCK, WallGrid
 from ballkit.spreading import Spreader, planned
 
@@ -48,13 +50,13 @@ class Wall(Generic[K]):
         grid: WallGrid,
         blocks: dict[Cell, Block[K]],
         random: Random,
-        spreaders: Iterable[Spreader[K]] = (),
+        rules: Iterable[WallRule[K]] = (),
     ) -> None:
-        """Stand ``blocks`` on ``grid``; its own ``spreaders`` choose their ways by ``random``."""
+        """Stand ``blocks`` on ``grid``; its own ``rules`` spread by ``random``."""
         self.grid = grid
         self.blocks = blocks
         self.random = random
-        self.spreaders = Rules(spreaders)
+        self.rules = Rules(rules)
         self.going: dict[Cell, Cell] = {}  # where each that spreads goes next
         self._plan()
 
@@ -82,7 +84,7 @@ class Wall(Generic[K]):
         if broke:
             del self.blocks[cell]
             target = self.going.pop(cell, None)
-            self.spreaders.tell(Spreader.broken, self, block.kind, target)
+            self.rules.tell(WallRule.broken, self, block.kind, cell, target)
             self._plan()
         return Struck(block.kind, broke)
 
@@ -91,11 +93,15 @@ class Wall(Generic[K]):
         """Return whether every block that must be broken is gone."""
         return not any(block.kind.needed for block in self.blocks.values())
 
-    # ----- what spreads -----
+    # ----- what changes it -----
+
+    def put(self, cell: Cell, kind: K) -> None:
+        """Stand a whole ``kind`` at ``cell``, in place of whatever's there."""
+        self.blocks[cell] = Block(kind)
 
     def passed(self) -> None:
         """Note a step gone by with the ball in play."""
-        self.spreaders.tell(Spreader.passed, self)
+        self.rules.tell(WallRule.passed, self)
 
     def next_for(self, kinds: Collection[K]) -> list[Cell]:
         """Return the places those of ``kinds`` will spread into next, for showing."""
@@ -113,10 +119,10 @@ class Wall(Generic[K]):
     def turn(self, cell: Cell | None, kind: K) -> None:
         """Turn the block at ``cell`` into a whole ``kind``, if one that must be broken's there."""
         if cell is not None and self._good(cell):
-            self.blocks[cell] = Block(kind)
+            self.put(cell, kind)
 
     def _plan(self) -> None:
-        kinds = {spreader.kind for spreader in self.spreaders}
+        kinds = {rule.kind for rule in self.rules if isinstance(rule, Spreader)}
         sources = [cell for cell, block in self.blocks.items() if block.kind in kinds]
         self.going = planned(sources, self.going, self._good, self.random)
 

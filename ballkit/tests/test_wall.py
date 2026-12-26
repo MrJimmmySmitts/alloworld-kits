@@ -6,9 +6,10 @@ from random import Random
 from arcadekit.collide import Ball, Hit, Post, move
 from arcadekit.vector import Vec
 from ballkit.blocks import Block, Kind, Kinds
+from ballkit.changing import Changes, WallRule
 from ballkit.grid import WallGrid
 from ballkit.maps import WallMap, read
-from ballkit.spreading import Creeps, RunsOn, Spreader
+from ballkit.spreading import Creeps, RunsOn
 from ballkit.wall import Struck, Wall
 
 STONE = Kind("s", "Stone", points=2)
@@ -21,8 +22,8 @@ KINDS = Kinds((STONE, HARD, STEEL, MUD, CRACK, MOSS))
 GRID = WallGrid(6, 5, width=2.0, height=1.0, left=1.0, top=4.0)
 
 
-def wall(*rows: str, spreaders: tuple[Spreader[Kind], ...] = (), seed: int = 1) -> Wall[Kind]:
-    return Wall(GRID, read(WallMap("A test", rows), KINDS, GRID), Random(seed), spreaders)
+def wall(*rows: str, rules: tuple[WallRule[Kind], ...] = (), seed: int = 1) -> Wall[Kind]:
+    return Wall(GRID, read(WallMap("A test", rows), KINDS, GRID), Random(seed), rules)
 
 
 def rows_of(standing: Wall[Kind]) -> list[str]:
@@ -122,10 +123,48 @@ class BreakingTests(unittest.TestCase):
         self.assertEqual(rows_of(standing), ["  #m"])
 
 
+class ChangingTests(unittest.TestCase):
+    CLEAN = Changes(STONE, {MUD: HARD, MOSS: HARD})
+
+    def test_one_broken_changes_those_beside_it_and_no_further(self) -> None:
+        standing = wall("mmmm", "msom", "mxmm", rules=(self.CLEAN,))
+        standing.strike((1, 1))
+        self.assertEqual(rows_of(standing), ["mhmm", "h hm", "mxmm"], "not the crack")
+        self.assertEqual(standing.blocks[1, 0], Block(HARD, 3), "and whole")
+
+    def test_a_strike_that_doesnt_break_it_or_breaks_another_changes_nothing(self) -> None:
+        standing = wall("mhm", "ss", rules=(Changes(HARD, {MUD: STONE}),))
+        for _ in range(2):
+            standing.strike((1, 0))
+        standing.strike((0, 1))
+        standing.strike((1, 1))
+        self.assertEqual(rows_of(standing), ["mhm"])
+        standing.strike((1, 0))
+        self.assertEqual(rows_of(standing), ["s s"])
+
+    def test_at_the_edge_there_is_nothing_to_change(self) -> None:
+        standing = wall("s", rules=(self.CLEAN,))
+        standing.strike((0, 0))
+        self.assertEqual(standing.blocks, {})
+
+    def test_what_was_spreading_stops_and_what_it_becomes_is_spread_into(self) -> None:
+        standing = wall("oso", "  s", rules=(self.CLEAN, Creeps(MOSS, 0)))
+        standing.strike((1, 0))
+        self.assertEqual((rows_of(standing), standing.going), (["h h", "  s"], {}))
+        near = wall("mso", " so", rules=(self.CLEAN, Creeps(MOSS, 0)))
+        near.strike((1, 0))
+        self.assertEqual(rows_of(near), ["h h", " so"])
+        self.assertIn(near.going[2, 1], {(1, 1), (2, 0)}, "the one left goes on")
+
+    def test_it_chooses_no_way_to_spread(self) -> None:
+        standing = wall("ssss", rules=(self.CLEAN,))
+        self.assertEqual(standing.going, {})
+
+
 class SpreadingTests(unittest.TestCase):
     def test_a_crack_runs_on_where_it_said_when_its_broken(self) -> None:
         for seed in range(8):
-            standing = wall("sss", "sxs", "sss", spreaders=(RunsOn(CRACK),), seed=seed)
+            standing = wall("sss", "sxs", "sss", rules=(RunsOn(CRACK),), seed=seed)
             (target,) = standing.next_for((CRACK,))
             self.assertIn(target, {(1, 0), (0, 1), (2, 1), (1, 2)}, "beside it")
             standing.strike((1, 1))
@@ -135,20 +174,20 @@ class SpreadingTests(unittest.TestCase):
     def test_every_way_is_gone(self) -> None:
         ways: set[tuple[int, int]] = set()
         for seed in range(40):
-            standing = wall("sss", "sxs", "sss", spreaders=(RunsOn(CRACK),), seed=seed)
+            standing = wall("sss", "sxs", "sss", rules=(RunsOn(CRACK),), seed=seed)
             ways.update(standing.going.values())
         self.assertEqual(ways, {(1, 0), (0, 1), (2, 1), (1, 2)})
 
     def test_breaking_another_kind_sets_nothing_off(self) -> None:
-        standing = wall("oxs", "sss", spreaders=(RunsOn(CRACK),))
+        standing = wall("oxs", "sss", rules=(RunsOn(CRACK),))
         standing.strike((0, 0))
         self.assertEqual(rows_of(standing), [" xs", "sss"])
-        both = wall("os", "", "xs", spreaders=(RunsOn(CRACK), Creeps(MOSS, 1)))
+        both = wall("os", "", "xs", rules=(RunsOn(CRACK), Creeps(MOSS, 1)))
         both.strike((0, 0))
         self.assertEqual(rows_of(both), [" s", "xs"], "moss was going somewhere, and isn't")
 
     def test_moss_creeps_all_at_once_when_its_time(self) -> None:
-        standing = wall("os so", spreaders=(Creeps(MOSS, 0.5),))
+        standing = wall("os so", rules=(Creeps(MOSS, 0.5),))
         for _ in range(59):
             standing.passed()
         self.assertEqual(rows_of(standing), ["os so"])
@@ -156,7 +195,7 @@ class SpreadingTests(unittest.TestCase):
         self.assertEqual(rows_of(standing), ["oo oo"])
 
     def test_it_waits_as_long_again(self) -> None:
-        standing = wall("oss", spreaders=(Creeps(MOSS, 0.5),))
+        standing = wall("oss", rules=(Creeps(MOSS, 0.5),))
         for _ in range(119):
             standing.passed()
         self.assertEqual(rows_of(standing), ["oos"])
@@ -164,7 +203,7 @@ class SpreadingTests(unittest.TestCase):
         self.assertEqual(rows_of(standing), ["ooo"], "from the one it turned")
 
     def test_only_what_must_be_broken_is_turned(self) -> None:
-        standing = wall("mx#", " o", "    s", spreaders=(RunsOn(CRACK), Creeps(MOSS, 0)))
+        standing = wall("mx#", " o", "    s", rules=(RunsOn(CRACK), Creeps(MOSS, 0)))
         self.assertEqual(standing.going, {})
         standing.passed()
         standing.strike((1, 0))
@@ -179,7 +218,7 @@ class SpreadingTests(unittest.TestCase):
         self.assertEqual(standing.blocks[1, 0], Block(tough, 2))
 
     def test_a_choice_stands_until_it_cant(self) -> None:
-        standing = wall("ssssss", "ssxsss", "ssssss", spreaders=(RunsOn(CRACK),), seed=3)
+        standing = wall("ssssss", "ssxsss", "ssssss", rules=(RunsOn(CRACK),), seed=3)
         going = dict(standing.going)
         for row in range(3):
             for column in (0, 4, 5):
@@ -212,7 +251,7 @@ class SpreadingTests(unittest.TestCase):
         self.assertEqual(rows_of(standing), ["xm#"], "only what must be broken")
 
     def test_only_the_kinds_asked_for_are_shown(self) -> None:
-        standing = wall("os  xs", spreaders=(RunsOn(CRACK), Creeps(MOSS, 1)))
+        standing = wall("os  xs", rules=(RunsOn(CRACK), Creeps(MOSS, 1)))
         self.assertEqual(standing.next_for((MOSS,)), [(1, 0)])
         self.assertEqual(standing.next_for((CRACK,)), [(5, 0)])
         self.assertEqual(standing.next_for((MOSS, CRACK)), [(1, 0), (5, 0)])

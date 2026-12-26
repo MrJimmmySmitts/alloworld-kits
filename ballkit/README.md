@@ -97,6 +97,9 @@ For a ball that heats up away from the paddle, `arcadekit.buildup` counts it.
 - `ballkit.wall`: a `Wall`, those standing. `solids()` is what the ball could touch, `hit()` which
   block it did, `strike()` harms one and says what came of it, and `cleared` is whether all that
   must be broken is.
+- `ballkit.changing`: kinds that do something to the wall, each by a rule: `Changes` turns the
+  blocks beside one that's broken into others, such as a flux that cleans slag into iron. A rule
+  of a game's own is a `WallRule`, told of each block broken and each step.
 - `ballkit.spreading`: kinds that spread into the blocks beside them, each by a rule: `RunsOn` when
   one's broken, `Creeps` every so often. Where each goes next is chosen ahead, for a game to show
   (`Wall.next_for()`).
