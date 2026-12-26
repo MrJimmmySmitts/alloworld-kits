@@ -81,6 +81,16 @@ class EarnStats(Stats):
     mends: int = 0  # lives
 
 
+@dataclass(frozen=True)
+class AidStats(Stats):
+    """One that strengthens the towers in its reach (:mod:`defensekit.aiding`)."""
+
+    quickens: float = 1.0  # the share of their wait it leaves them (0.8: a fifth less)
+    lengthens: float = 0.0  # units more reach
+    sharpens: int = 0  # more damage, to those that do any
+    reveals: bool = False  # they see the hidden
+
+
 def sets(**numbers: Any) -> Change:
     """Return the change that makes each of ``numbers`` what's given."""
     return lambda stats: replace(stats, **numbers)

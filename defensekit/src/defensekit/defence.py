@@ -242,7 +242,7 @@ class Defence(ArcadeGame, Generic[S]):
             return False
         if not self._paid(tier.cost):
             return False
-        tower.buy(path)
+        self.battle.upgrade(tower, path)
         return True
 
     def sell(self, tower: Tower[S]) -> None:

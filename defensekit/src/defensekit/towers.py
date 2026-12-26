@@ -104,6 +104,7 @@ class Tower(Entity, Generic[S]):
     waiting: int = 0  # steps until it's ready
     facing: Vec = DOWN  # the way it last aimed, for the drawing
     beaten: int = 0  # the layers it has beaten
+    aided: bool = False  # whether another is strengthening it
     stats: S = field(init=False)
     _road: tuple[Track, float, tuple[float, ...]] | None = field(default=None, repr=False)
 
@@ -123,6 +124,8 @@ class Tower(Entity, Generic[S]):
 
     def buy(self, path: int) -> None:
         """Buy the next tier on ``path`` (its price is the caller's to take).
+
+        (For one in a battle, :meth:`~defensekit.battle.Battle.upgrade`: its help changes too.)
 
         Raises:
             ValueError: if it can't be (:meth:`shut` says why).

@@ -11,11 +11,12 @@ It's arcadeshell's :class:`~arcadeshell.spec.GameSpec` for a
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any, TypeVar
 
 from arcadeshell.spec import GameSpec
+from defensekit.challenge import Challenge
 from defensekit.frame import Frame
 from defensekit.playing import KEYS, DefenceGame
 from sketchkit.sketch import Sketch
@@ -25,9 +26,19 @@ READY = "Place a tower or two, then send the first wave"
 
 
 def defence_spec(
-    key: str, name: str, make: Callable[[int, str, Any], D], frame: Frame, **more: Any
+    key: str,
+    name: str,
+    make: Callable[[int, str, Any], D],
+    frame: Frame,
+    *,
+    challenges: Sequence[Challenge] = (),
+    **more: Any,
 ) -> GameSpec[D]:
-    """Return the spec of a tower defence laid out in ``frame``, with ``more`` of a spec's own."""
+    """Return the spec of a tower defence laid out in ``frame``, with ``more`` of a spec's own.
+
+    ``challenges`` are how hard it can be, to pick from: ``make`` is given the one picked after
+    its variant (:func:`~arcadeshell.spec.split_variant` parts them).
+    """
     spec = GameSpec(
         key=key,
         name=name,
@@ -40,6 +51,7 @@ def defence_spec(
         over_banner=False,
         banner_at=frame.banner_at,
         says=_note,
+        modes=tuple((each.key, each.name) for each in challenges),
         keys=KEYS,
         follows_mouse=True,
         taps=True,

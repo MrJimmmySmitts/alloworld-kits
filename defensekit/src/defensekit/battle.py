@@ -26,6 +26,7 @@ from arcadekit.core import steps
 from arcadekit.entities import in_reach, nearest
 from arcadekit.flashes import Flashes
 from arcadekit.vector import Vec
+from defensekit.aiding import aid
 from defensekit.foes import Foe, Horde, Ladder
 from defensekit.placing import Area, Blocked, blocked
 from defensekit.stats import Stats
@@ -101,12 +102,19 @@ class Battle(Generic[S]):
         self._placed += 1
         tower = Tower(kind, spot, self._placed)
         self.towers.append(tower)
+        aid(self.towers)
         return tower
+
+    def upgrade(self, tower: Tower[S], path: int) -> None:
+        """Buy ``tower``'s next tier on ``path`` (its price is the caller's to take)."""
+        tower.buy(path)
+        aid(self.towers)
 
     def remove(self, tower: Tower[S]) -> None:
         """Take ``tower`` off the field, with its traps."""
         self.towers.remove(tower)
         self.traps = [trap for trap in self.traps if trap.by is not tower]
+        aid(self.towers)
 
     def tower_at(self, spot: Vec, slack: float = 0.0) -> Tower[S] | None:
         """Return the tower at ``spot``, or within ``slack`` of it (``None``: there's none)."""

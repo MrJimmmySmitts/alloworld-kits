@@ -46,11 +46,17 @@ game built on it replays exactly and plays the same on the desktop and a phone.
   its aim, and see what it's `worth` sold.
 - `defensekit.stats`: a tower's numbers. `Stats` are all towers' (reach, wait, damage, slow, stun
   and so on), `ShotStats`, `BoltStats` and `TrapStats` those of one that shoots, casts a bolt or
-  leaves traps, and `EarnStats` those of one that brings in coin and lives after each wave; tiers change them with `sets()`, `adds()` and `times()`.
+  leaves traps, `EarnStats` those of one that brings in coin and lives after each wave, and `AidStats` those of one
+  that strengthens its neighbours; tiers change them with `sets()`, `adds()` and `times()`.
+- `defensekit.aiding`: a tower with `AidStats` helps every other in its reach that fights: it acts
+  more often, reaches farther, hurts more or sees the hidden. Help doesn't add up: the best of
+  each kind counts. The look marks who is helped, and the card counts them.
 - `defensekit.attacks`: what towers do. `Pulse` is everyone near, `Bolt` leaps from foe to foe,
   `Lay` leaves traps on the road; one that shoots does arcadekit's own `Shoot`. `Sweep` is the
   player's: everyone on the road, for an arcadekit `Power` that recharges. Each shows a flash
   (`battle.flashes`) that looks as its key says, for the game to draw.
+- `defensekit.challenge`: how hard it is. A `Challenge` (the foes' `pace`, the share of the
+  `coin`) makes a harder or gentler `Setup` of the same one, and `challenge_of()` finds the one picked.
 - `defensekit.battle`: the fight. A `Battle` on a `Field` places towers where they may stand,
   moves everything on a `step()`, has each tower act when it's ready, and strikes foes
   (`strike()`, with a kind of harm); what's beaten waits in `takings()`.

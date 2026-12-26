@@ -360,6 +360,14 @@ class DrawingTests(unittest.TestCase):
         self.assertIn("Auto: on", seen(game).words())
         self.assertIn("Wave 1/3", seen(game).words())
 
+    def test_what_a_tower_does_is_written_clear_of_its_name(self) -> None:
+        game = playing(setup=replace(PLAY, kinds=(replace(PULSER, words="It pulses."),)))
+        click(game, "kind 0")
+        tops = {args[2]: (args[1], more["points"]) for name, args, more in seen(game).calls
+                if name == "text"}  # fmt: skip
+        (name_at, name_size), (words_at, words_size) = tops["Pulser"], tops["It pulses."]
+        self.assertGreater(words_at - name_at, (name_size + words_size) * 0.8)
+
     def test_words_too_long_for_the_card_stop_at_its_foot(self) -> None:
         kind = replace(PULSER, words="far too many words " * 40)
         for phone in (False, True):

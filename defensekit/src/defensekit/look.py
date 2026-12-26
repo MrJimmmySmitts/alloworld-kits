@@ -1,8 +1,9 @@
 """How a tower defence looks until a game has its own art: a :class:`DefenceLook` (no toolkit).
 
-Plain shapes, each told apart by more than its colour: a tower has its initial on it and a pip for
-each tier; a foe, the hits left in it, a thick rim if it shrugs some harm off and a hollow one if
-it's hidden. A game draws its own by inheriting from it, and saying only what looks different.
+Plain shapes, each told apart by more than its colour: a tower has its initial on it and a pip
+for each tier, and an arrowhead over it while another strengthens it; a foe, the hits left in
+it, a thick rim if it shrugs some harm off and a hollow one if it's hidden. A game draws its
+own by inheriting from it, and saying only what looks different.
 """
 
 from __future__ import annotations
@@ -13,9 +14,11 @@ from typing import TYPE_CHECKING, Any
 
 from arcadekit.flashes import Flash
 from arcadekit.vector import Vec
+from defensekit.aiding import helped
 from defensekit.battle import Flies
 from defensekit.foes import Foe
 from defensekit.missiles import Missile
+from defensekit.stats import Stats
 from defensekit.towers import Kind, Tower
 from defensekit.traps import Trap
 from sketchkit.palette import Palette, mix
@@ -59,6 +62,10 @@ class DefenceLook:
         for foe in sorted(battle.horde.foes, key=lambda foe: foe.distance):
             self.foe(sketch, game, foe)
         self.keep(sketch, game)
+        if game.picked is not None:  # (under every tower, so none is crossed out)
+            self.links(sketch, game, game.picked.stats, game.picked.position)
+        if game.ghost is not None and game.placing is not None:
+            self.links(sketch, game, game.placing.base, game.ghost)
         for tower in battle.towers:
             if tower is game.picked:
                 reach = tower.stats.reach
@@ -108,6 +115,17 @@ class DefenceLook:
             across = (n - (tower.tiers - 1) / 2) * PIP * 2.6
             spot = tower.position + Vec(across, tower.radius + 0.1)
             sketch.circle(spot, PIP, fill=sketch.colours.primary)
+        if tower.aided:
+            top = tower.position + Vec(0.0, -tower.radius - 0.22)
+            for side in (-0.16, 0.16):
+                sketch.line(top, top + Vec(side, 0.14), colour=sketch.colours.text,
+                            width=sketch.pixels(0.08))  # fmt: skip
+
+    def links(self, sketch: Sketch, game: DefenceGame[Any], stats: Stats, spot: Vec) -> None:
+        """Draw a line to each tower that one with ``stats`` at ``spot`` strengthens, or would."""
+        for tower in helped(stats, spot, game.battle.towers):
+            sketch.line(spot, tower.position, colour=sketch.colours.primary,
+                        width=sketch.pixels(0.07))  # fmt: skip
 
     def shape(self, sketch: Sketch, kind: Kind[Any], spot: Vec, facing: Vec, colour: str) -> None:
         """Draw a tower of ``kind`` at ``spot``, facing ``facing``."""

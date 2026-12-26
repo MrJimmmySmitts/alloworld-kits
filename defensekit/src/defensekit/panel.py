@@ -16,6 +16,8 @@ from typing import TYPE_CHECKING, Any
 
 from arcadekit.vector import Vec
 from defensekit import frame as at
+from defensekit.aiding import helped
+from defensekit.stats import AidStats
 from defensekit.towers import Kind, Tower
 from hudkit.buttons import Button
 from hudkit.pieces import Piece, always
@@ -41,6 +43,7 @@ class Labels:
     steady: str = "Steady"
     over: str = "Game over"
     beaten: str = "beaten"
+    helps: str = "helps"  # what one that strengthens others does instead
     learnt: str = "Done"  # a path with no more tiers
     shut: str = "Shut"  # one that can't go further
 
@@ -307,14 +310,23 @@ def _card(sketch: Sketch, box: Box, game: DefenceGame[Any]) -> None:
     x, title = box.centre.x, box.y + game.frame.title
     start = box.y + size * 1.4
     if game.picked is not None:
-        said = f"{game.picked.kind.name}  ·  {game.labels.beaten} {game.picked.beaten:,}"
+        said = f"{game.picked.kind.name}  ·  {_done(game, game.picked)}"
         sketch.text(x, title, said, points=sketch.points(size * 1.15), bold=True)
     elif game.placing is not None:
         name = game.placing.name
         sketch.text(x, title, name, points=sketch.points(size * 1.3), bold=True)
-        _lines(sketch, box, start + size * 1.2, game.placing.words, size)
+        _lines(sketch, box, title + size * 1.9, game.placing.words, size)  # (clear of its name)
     else:
         _lines(sketch, box, start, game.labels.hint, size)
+
+
+def _done(game: DefenceGame[Any], tower: Tower[Any]) -> str:
+    """Return how many ``tower`` has beaten, or how many it's helping."""
+    if isinstance(tower.stats, AidStats):
+        return (
+            f"{game.labels.helps} {len(helped(tower.stats, tower.position, game.battle.towers))}"
+        )
+    return f"{game.labels.beaten} {tower.beaten:,}"
 
 
 def _lines(sketch: Sketch, box: Box, top: float, words: str, size: float) -> None:
