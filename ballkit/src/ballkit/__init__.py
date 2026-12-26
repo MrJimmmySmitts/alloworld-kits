@@ -4,7 +4,9 @@ A breakout, a pinball table, a bat and ball: whatever it bounces off, a ball wai
 flies, strikes things, and is lost.
 
 * :mod:`ballkit.bricks` - a whole game of breaking walls: a :class:`~ballkit.bricks.BrickGame` on
-  its :class:`~ballkit.bricks.Court`. The rest are its parts, for other games of a ball too:
+  its :class:`~ballkit.bricks.Court`.
+* :mod:`ballkit.pinball` - a whole game of pinball: a :class:`~ballkit.pinball.PinballGame` on a
+  table described, drawn by :mod:`ballkit.tablelook`. Its parts are further down.
 * :mod:`ballkit.look` - how that's drawn until it has its own art: a
   :class:`~ballkit.look.BrickLook`, in the colours :mod:`ballkit.worn`.
 * :mod:`ballkit.paddle` - the :class:`~ballkit.paddle.Paddle` that sends the ball back.
@@ -22,4 +24,10 @@ flies, strikes things, and is lost.
 * :mod:`ballkit.making` - walls made up by chance, to a :class:`~ballkit.making.Recipe`.
 * :mod:`ballkit.changing` - blocks that change those beside them when they're broken.
 * :mod:`ballkit.spreading` - blocks that spread into their neighbours.
+* :mod:`ballkit.tables` - a pinball :class:`~ballkit.tables.Table`: its walls and curves, bumpers,
+  slingshots, banks of targets, one-way gates and flippers.
+* :mod:`ballkit.plunger` - the :class:`~ballkit.plunger.Plunger` that launches the ball.
+* :mod:`ballkit.nudging` - nudging the table, and tilting it.
+* :mod:`ballkit.lights` - things lit one by one, until they all are.
+* :mod:`ballkit.holes` - a :class:`~ballkit.holes.Hole` that catches the ball and throws it out.
 """

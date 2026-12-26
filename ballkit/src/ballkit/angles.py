@@ -43,3 +43,14 @@ def steepened(velocity: Vec, flattest: float) -> Vec:
     down = 1.0 if velocity.y > 0 else -1.0
     across = math.copysign(math.sqrt(speed**2 - least**2), velocity.x)
     return Vec(across, down * least)
+
+
+def sent_off(velocity: Vec, normal: Vec, speed: float) -> Vec:
+    """Return ``velocity`` going along ``normal`` at ``speed`` units a second at least.
+
+    What a bumper does to a ball: one already leaving faster isn't changed, nor is how fast it
+    goes across.
+    """
+    out = velocity.dot(normal)
+    least = speed * STEP
+    return velocity + normal * (least - out) if out < least else velocity
