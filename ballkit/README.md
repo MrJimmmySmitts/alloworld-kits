@@ -120,7 +120,7 @@ tilt it, so that nothing kicks, flips or scores till that ball's lost. A game sa
 hit is worth (`bumped()`, `slung()`, `target_hit()`), with `gain()`, which multiplies by `times`.
 It may say more: what else is solid (`extras()`), which holes are open (`holes()`, `fell()`), that a
 ball lost soon is given back (`save_for()`), and hear of a launch and a ball lost. `say()` shows a
-few words for a moment.
+few words for a moment, and `go_to()` plays on at another table.
 
 - `ballkit.tables`: a `Table` is its walls (`curve()` bends them round a corner), its `Bumper`s,
   `Sling`s (`mirrored()` makes the other side's), `Bank`s of targets, one-way `Gate`s and `Pair`s

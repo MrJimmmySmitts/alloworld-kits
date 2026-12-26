@@ -2,14 +2,17 @@
 
 import unittest
 from collections.abc import Sequence
+from dataclasses import replace
 
 import pytest
 
 from arcadekit.collide import Hit, Post, Solid, Wall
 from arcadekit.core import STEP, STEPS_A_SECOND, Control, replay
 from arcadekit.vector import Vec
+from ballkit.flight import Flight
 from ballkit.holes import Hole
 from ballkit.lights import Lit
+from ballkit.nudging import Nudge
 from ballkit.pinball import PinballGame
 from ballkit.plunger import Plunger
 from ballkit.tables import Bank, Bumper, Gate, Pair, Sling, Table
@@ -336,6 +339,76 @@ class Falling(unittest.TestCase):
         assert game.caught is None
         assert game.ball.position.y > 6.5
         assert game.told == [HOLE]
+
+
+class Moving(unittest.TestCase):
+    """Playing on at another table."""
+
+    def setUp(self) -> None:
+        self.other = replace(
+            TABLE,
+            pairs=(Pair(Vec(9, 28), 4, 3),),
+            bumpers=(Bumper(Vec(9, 12), 1),),
+            banks=(Bank.column(0, (14, 16, 18), 0.5, 1.5),),
+            flight=Flight(gravity=20, fastest=60),
+            nudge=Nudge(tilts_at=9),
+        )
+        self.out = Hole(Vec(5, 6), 1, seconds=0.25)
+
+    def test_the_ball_comes_out_there_and_plays_on(self) -> None:
+        game = Noting()
+        place(game, Vec(9, 15), Vec(0, 5))
+        game.score, game.times = 700, 3
+        game.lights[0].hit(1)
+        game.go_to(self.other, self.out)
+        assert (game.table, game.flight) == (self.other, self.other.flight)
+        assert (game.nudged.nudge, game.score, game.times) == (self.other.nudge, 700, 3)
+        assert [(lights.count, lights.lit) for lights in game.lights] == [(3, set())]
+        assert [bar.pivot.y for bar in game.flippers] == [28, 28]
+        run(game, 0.2)
+        assert game.ball.position == Vec(5, 6)
+        run(game, 0.1)
+        assert game.caught is None
+        assert game.ball.position.y > 7
+        place(game, Vec(9, 13.8), Vec(0, -20))
+        run(game, 0.05)
+        assert game.told[-1] == ("bumped", 0), "the bumper that's there"
+
+    def test_a_bumper_lit_here_isnt_there(self) -> None:
+        game = Noting()
+        place(game, Vec(5, 11.8), Vec(0, -20))
+        run(game, 0.05)
+        assert game.bumper_lit(0)
+        game.go_to(self.other, self.out)
+        assert not game.bumper_lit(0)
+
+    def test_a_key_held_still_holds_its_flipper_up_unless_its_tilted(self) -> None:
+        for tilted in (False, True):
+            game = Noting()
+            place(game, Vec(9, 15), Vec(0, 5))
+            game.press(Control.LEFT)
+            game.nudged.tilted = tilted
+            game.go_to(self.other, self.out)
+            assert [bar.held for bar in game.flippers] == [not tilted, False]
+            assert game.tilted_over == tilted
+
+    def test_what_both_tables_have_is_as_it_was(self) -> None:
+        game = Noting()
+        place(game, Vec(5, 11.8), Vec(0, -20))
+        game.press(Control.LEFT)
+        run(game, 0.05)
+        swung = game.flippers[0].angle
+        assert swung < game.flippers[0].rest
+        game.go_to(replace(TABLE, banks=self.other.banks), self.out)
+        assert game.flippers[0].angle == swung
+        assert game.bumper_lit(0)
+
+    def test_a_table_or_ball_of_another_size_is_refused(self) -> None:
+        game = Noting()
+        for wrong in ({"width": 21}, {"height": 30}, {"ball": 0.4}):
+            with pytest.raises(ValueError, match="one size"):
+                game.go_to(replace(TABLE, **wrong), self.out)
+        assert game.table is TABLE
 
 
 class Replaying(unittest.TestCase):

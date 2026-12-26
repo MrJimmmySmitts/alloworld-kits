@@ -23,6 +23,7 @@ from collections.abc import Sequence
 
 from arcadekit.collide import Hit, Solid
 from arcadekit.core import STEP, Control, steps
+from arcadekit.flipper import Flipper
 from arcadekit.notices import Notice
 from arcadekit.vector import Vec
 from ballkit.angles import sent_off
@@ -44,20 +45,28 @@ class PinballGame(BallGame):
     def __init__(self, seed: int, table: Table, *, balls: int = 3) -> None:
         """Start with the first of ``balls`` on the plunger."""
         super().__init__(seed, radius=table.ball, balls=balls)
-        self.table = table
         self.width, self.height = table.width, table.height
-        self.flight = table.flight
-        self.flippers = tuple(bar for pair in table.pairs for bar in pair.flippers())
         self.nudged = Nudged(table.nudge)
-        self.lights = tuple(Lights(len(bank.targets)) for bank in table.banks)
+        self.flippers: tuple[Flipper, ...] = ()
+        self._bumped: dict[int, int] = {}  # each bumper, and the tick it was last hit
+        self._lay(table)
         self.notice = Notice()  # what it last said
         self.pull = 0.0  # how far the plunger is drawn back, 0 to 1
         self.times = 1  # what every score is multiplied by
         self.caught: Hole | None = None  # the hole the ball is in
         self._out_at = 0  # the tick it's thrown out
         self._saved_until = 0  # the tick a lost ball is given back until
-        self._bumped: dict[int, int] = {}  # each bumper, and the tick it was last hit
         self.rest()
+
+    def _lay(self, table: Table, before: Table | None = None) -> None:
+        self.table = table
+        self.flight = table.flight
+        self.nudged.nudge = table.nudge
+        self.lights = tuple(Lights(len(bank.targets)) for bank in table.banks)
+        if before is None or before.pairs != table.pairs:
+            self.flippers = tuple(bar for pair in table.pairs for bar in pair.flippers())
+        if before is None or before.bumpers != table.bumpers:
+            self._bumped.clear()
 
     # ----- what a game says -----
 
@@ -107,6 +116,22 @@ class PinballGame(BallGame):
     def also(self, words: str) -> None:
         """Show ``words`` too, after anything said at this very moment."""
         self.notice.also(words, self.ticks)
+
+    def go_to(self, table: Table, out: Hole) -> None:
+        """Play on at ``table``, as big as this one, the ball kept in its hole ``out`` first.
+
+        Its targets start unlit. Everything else carries on: flippers and bumpers both tables have
+        are as they were, a key still held holds its flipper up, and a tilted game stays tilted.
+
+        Raises:
+            ValueError: if ``table`` or its ball is another size.
+        """
+        if (table.width, table.height, table.ball) != (self.width, self.height, self.ball.radius):
+            raise ValueError("a game's tables are all one size, and so is its ball")
+        self._lay(table, self.table)
+        for control in (Control.LEFT, Control.RIGHT):
+            self._flip(control, held=self.held(control) and not self.tilted_over)
+        self._keep(out)
 
     def save_for(self, seconds: float) -> None:
         """Give the ball back if it's lost within ``seconds``, once (0: no more)."""
@@ -234,11 +259,14 @@ class PinballGame(BallGame):
         """Drop the ball into an open hole it's over."""
         for hole in self.holes():
             if hole.catches(self.ball):
-                self.ball.position, self.ball.velocity = hole.centre, Vec()
-                self.caught = hole
-                self._out_at = self.ticks + steps(hole.seconds)
+                self._keep(hole)
                 self.fell(hole)
                 return
+
+    def _keep(self, hole: Hole) -> None:
+        self.ball.position, self.ball.velocity = hole.centre, Vec()
+        self.caught = hole
+        self._out_at = self.ticks + steps(hole.seconds)
 
     def settled(self) -> bool:
         """Return whether the ball has rolled back to the plunger."""
