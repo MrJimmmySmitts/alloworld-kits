@@ -217,7 +217,8 @@ Slime Invaders is a whole game made of nothing else.
 A solitaire needs less: `card_spec("yukon", "Yukon", make)`, from `alloengine.cards`, is the spec
 of a `cardkit.game.SolitaireGame`, all but its name and how to play.
 `trick_spec` is the same for a `cardkit.trickgame.TrickGame`, a match by tricks against machines
-(`task table:500` plays one).
+(`task table:500` plays one). `alloengine.defence.defence_spec` is the same for a tower defence, a
+`defensekit.playing.DefenceGame` (`task table:defence` plays one).
 
 ### What it keeps between games
 

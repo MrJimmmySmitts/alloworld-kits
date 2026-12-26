@@ -8,9 +8,11 @@ import random
 from arcadekit.behaviours import World
 from arcadekit.collide import Ball
 from arcadekit.core import ArcadeGame, Control, Phase, per_step, replay, steps
+from arcadekit.flashes import Flashes
 from arcadekit.glides import Glide, gliding
 from arcadekit.paths import Grid
 from arcadekit.pops import Pops
+from arcadekit.powers import Power
 from arcadekit.seats import SeatedTurns, Seats
 from arcadekit.turns import Turns
 from arcadekit.vector import Vec
@@ -19,9 +21,11 @@ __all__ = [
     "ArcadeGame",
     "Ball",
     "Control",
+    "Flashes",
     "Glide",
     "Phase",
     "Pops",
+    "Power",
     "SeatedTurns",
     "Seats",
     "Turns",

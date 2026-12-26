@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "defensekit"
-version = "0.1.3"
-description = "A tower defence's rules: a road through points, foes in layers walking it, waves, aiming, upgrade paths and where a tower may stand."
+version = "0.2.0"
+description = "A tower defence's rules: a road through points, foes in layers walking it, waves, aiming, upgrade paths, where a tower may stand, and a whole game of them from a description."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
 # The other kits, by name: an app pins them all to one release of alloworld-kits.
-dependencies = ["arcadekit>=0.4.24"]
+dependencies = ["arcadekit>=0.4.31", "hudkit>=0.1.2", "sketchkit>=0.4.9"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -40,7 +40,9 @@ class Rank:
     speed: float  # units a second
     toughness: int = 1  # hits it takes before it becomes what's under it
     becomes: tuple[str, ...] = ()  # the ranks left when it's beaten (none: it's gone)
-    tags: frozenset[str] = frozenset()  # a game's own marks: hidden, fireproof, ...
+    tags: frozenset[str] = frozenset()  # a game's own marks
+    shrugs: frozenset[str] = frozenset()  # the kinds of harm that do nothing to it: fire, ...
+    hidden: bool = False  # only a keen tower aims at it
 
 
 class Ladder:
