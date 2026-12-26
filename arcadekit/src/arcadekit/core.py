@@ -59,6 +59,7 @@ class Control(Enum):
     DASH = "dash"  # a burst of movement: a dodge or a dash
     BOOST = "boost"  # a power for a while: a rage, a shield, a slow-down
     ITEMS = "items"  # to look at what's carried: a bag, a jar
+    PAUSE = "pause"  # to hold play still by the game's own rules: to set a scene up
 
 
 class Stick(Enum):

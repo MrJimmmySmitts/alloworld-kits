@@ -8,7 +8,7 @@ version = "0.2.0"
 description = "A card game's parts: cards and suits, a deck dealt the same from the same number, piles with some cards face down, runs, fanning a column to fit, and a solitaire described by the rules on its piles."
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
-dependencies = ["arcadekit>=0.4.29", "hudkit>=0.1.2", "sketchkit>=0.4.9"]
+dependencies = ["arcadekit>=0.4.30", "hudkit>=0.1.2", "sketchkit>=0.4.9"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
 # The kits it brings together, by name: a game pins them all to one release of alloworld-kits.
 dependencies = [
-    "arcadekit>=0.4.29",
+    "arcadekit>=0.4.30",
     "sketchkit>=0.4.9",
     "hudkit>=0.1.2",
     "arcadeshell>=0.9.14",
