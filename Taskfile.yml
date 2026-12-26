@@ -6,7 +6,7 @@ version: "3"
 
 vars:
   PYTHON: '{{.PYTHON | default "python"}}'
-  CODE: arcadekit sketchkit sealbox arcadeshell savekit soundkit recordkit settingskit menukit glitchkit defensekit ballkit cardkit hudkit alloengine
+  CODE: arcadekit sketchkit sealbox arcadeshell savekit soundkit recordkit settingskit menukit glitchkit defensekit ballkit trekkit cardkit hudkit alloengine
 
 env:
   PYTHONUTF8: "1"
@@ -76,6 +76,12 @@ tasks:
     env: { QT_QPA_PLATFORM: "" }
     cmds:
       - "{{.PYTHON}} tools/pinball_table.py {{.CLI_ARGS}}"
+
+  table:trek:
+    desc: A trek across squares with nothing but the engine's parts, to play with
+    env: { QT_QPA_PLATFORM: "" }
+    cmds:
+      - "{{.PYTHON}} tools/trek_table.py {{.CLI_ARGS}}"
 
   skills:
     desc: How much better each skill of machine plays 500 than the one below (about a minute)

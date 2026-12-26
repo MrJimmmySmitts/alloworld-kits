@@ -77,7 +77,7 @@ class IndependenceTests(unittest.TestCase):
     def test_the_libraries_are_here(self) -> None:
         expected = {"arcadekit", "sketchkit", "sealbox", "arcadeshell", "savekit", "soundkit"}
         expected |= {"recordkit", "settingskit", "menukit", "glitchkit", "defensekit", "cardkit"}
-        expected |= {"hudkit", "ballkit", "alloengine"}
+        expected |= {"hudkit", "ballkit", "trekkit", "alloengine"}
         self.assertTrue(expected <= set(LIBRARIES))
 
     def test_a_design_document_knows_them_all(self) -> None:

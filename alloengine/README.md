@@ -226,7 +226,8 @@ of a `cardkit.game.SolitaireGame`, all but its name and how to play.
 `defensekit.playing.DefenceGame` (`task table:defence` plays one), and `alloengine.bricks.brick_spec`
 is the same for a game of bricks, a `ballkit.bricks.BrickGame` (`task table:bricks` plays one).
 `alloengine.pinball.pinball_spec` is the same for a `ballkit.pinball.PinballGame`
-(`task table:pinball` plays one).
+(`task table:pinball` plays one), and `alloengine.trek.trek_spec` for a line on squares, a
+`trekkit.filing.FileGame` (`task table:trek` plays one).
 
 ### What it keeps between games
 

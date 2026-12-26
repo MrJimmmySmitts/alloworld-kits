@@ -12,6 +12,7 @@
 -e ./glitchkit
 -e ./defensekit
 -e ./ballkit
+-e ./trekkit
 -e ./cardkit
 -e ./hudkit
 -e ./alloengine[qt,design]
