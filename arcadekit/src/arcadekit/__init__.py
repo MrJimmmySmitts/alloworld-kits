@@ -29,6 +29,8 @@
 * :mod:`arcadekit.effects` - what's on someone for a while (buffs, poisons), counted in
   steps, some with charges to use; :mod:`arcadekit.conditions` - the usual ones: guarded,
   stunned, burning, slowed and shielded.
+* :mod:`arcadekit.powers` - an action that takes time to come back; :mod:`arcadekit.buildup` -
+  something that builds up, level by level, until it's let go.
 * :mod:`arcadekit.turns` - a game played a turn at a time, that can be taken back;
   :mod:`arcadekit.seats` - players round a table, their sides, and whose turn it is.
 * :mod:`arcadekit.actions` - what can be done, whoever does it: a player, an enemy or a tower;

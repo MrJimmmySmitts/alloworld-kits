@@ -13,6 +13,9 @@ Everything on the screen is a piece, as on a web page, and a page is a piece tha
 
 - `hudkit.buttons`: `Button(key, place, words, does, live=...)`, bright when it's what to do next
   and dimmed when it can do nothing; one whose words change is a class of its own.
+- `hudkit.showing`: pieces only looked at, which let the pointer through: `Words`, a `Bar` filled
+  by how much there is of something, and `Dots`, one for each (lives, spare balls). Each asks the
+  game what to show.
 - `hudkit.choosing`: `Chooser`, a button that turns to the next thing the player has opened, from
   arcadekit's `Unlocks` (card backs, hats), or says at what level the next opens.
 - `hudkit.carrying`: `Carried`, what's being dragged and where it's held, and `landing()`, which

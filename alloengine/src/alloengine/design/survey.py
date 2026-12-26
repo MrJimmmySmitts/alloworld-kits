@@ -24,7 +24,8 @@ from sketchkit.palette import Palette
 ROLES: tuple[type[Element], ...] = (Entity, Behaviour, Action, Effect, Rule, Piece)
 KITS = (
     "alloengine", "arcadekit", "sketchkit", "hudkit", "arcadeshell", "recordkit", "savekit",
-    "menukit", "settingskit", "soundkit", "defensekit", "cardkit", "glitchkit", "sealbox",
+    "menukit", "settingskit", "soundkit", "defensekit", "ballkit", "cardkit", "glitchkit",
+    "sealbox",
 )  # fmt: skip
 
 
