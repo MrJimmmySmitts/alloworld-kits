@@ -11,12 +11,20 @@ Everything on the screen is a piece, as on a web page, and a page is a piece tha
   the pieces that show, each in its box, and hands a press to the one it landed on: what's seen
   and what can be pressed are the same.
 
+- `hudkit.buttons`: `Button(key, place, words, does, live=...)`, bright when it's what to do next
+  and dimmed when it can do nothing; one whose words change is a class of its own.
+- `hudkit.choosing`: `Chooser`, a button that turns to the next thing the player has opened, from
+  arcadekit's `Unlocks` (card backs, hats), or says at what level the next opens.
+- `hudkit.carrying`: `Carried`, what's being dragged and where it's held, and `landing()`, which
+  place it's dropped on: the one it covers most that takes it.
+
 A game's screen has a fixed size, in units of its own, and two layers that know nothing of
 each other:
 
 - `hudkit.place`: `Screen(width, height)`, and `Place(anchor, width, height, across, down)`,
   held to a corner, an edge or the middle, so a screen of another size moves it.
   `screen.put(place)` is its `Box`; `Place.fixed(box)` is always there.
+  A `Box` splits evenly `across()` and `down()`, for a bar of buttons.
 - `hudkit.hud`: `Hud`, the page over the play: it draws its pieces on a `Screen` and says which
   one the pointer is on (`at`).
 - `hudkit.view`: `View(port, corner, scale)`, the part of the world on the screen.

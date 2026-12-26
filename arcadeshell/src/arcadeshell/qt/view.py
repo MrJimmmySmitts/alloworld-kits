@@ -84,6 +84,8 @@ class GameView(QWidget):
     """Emitted after a frame that moved the game on, or a pause or a new game."""
     finished = Signal()
     """Emitted once when the game ends."""
+    left = Signal()
+    """Emitted when a game that's over is left (the spec's ``goes_back``)."""
 
     def __init__(self, host: Coloured, parent: QWidget | None = None) -> None:
         """Make an empty view; :meth:`load` puts a game in it."""
@@ -160,6 +162,13 @@ class GameView(QWidget):
         if self.play is not None:
             chosen = self.play.player if player is None else player
             self.load(self.play.spec, variant=self.play.variant, player=chosen)
+
+    def _go_on(self) -> None:
+        """Go on from a game that's over: to another, or back."""
+        if self.play is not None and self.play.spec.goes_back:
+            self.left.emit()
+        else:
+            self.again()
 
     def stop(self) -> None:
         """Stop the clock (the page is leaving)."""
@@ -247,7 +256,7 @@ class GameView(QWidget):
         elif key == qt_key(MAP_KEY) and play.has_map:
             self.show_map(not play.mapping)
         elif key in qt_key_set(AGAIN_KEYS) and play.game.over:
-            self.again()
+            self._go_on()
         elif key in self._keys:
             self.set_paused(False)
             play.press(self._keys[key])
@@ -353,6 +362,9 @@ class GameView(QWidget):
         if self.play.paused:
             self.set_paused(False)
             return
+        if self.play.game.over and self.play.spec.goes_back:
+            self._go_on()
+            return
         x, y = event.position().x(), event.position().y()
         if self.play.camera is not None and event.button() == Qt.MouseButton.LeftButton:
             self._drag_from, self._dragging = (x, y), False
@@ -455,7 +467,7 @@ class GameView(QWidget):
         """Start a new game once one is over; while playing, it's another click."""
         if self.play is not None and self.play.game.over:
             self._drop_press()
-            self.again()
+            self._go_on()
             event.accept()
             return
         self.mousePressEvent(event)

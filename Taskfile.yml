@@ -47,6 +47,23 @@ tasks:
     cmds:
       - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests {{.CODE}} {{.CLI_ARGS}}"
 
+  table:
+    desc: "A solitaire made only of the engine's parts, to play with (-- yukon, freecell or klondike; --phone)"
+    env: { QT_QPA_PLATFORM: "" }
+    cmds:
+      - "{{.PYTHON}} tools/card_table.py {{.CLI_ARGS}}"
+
+  table:500:
+    desc: 500 against machines, of nothing but the engine's parts (task table:500 -- --phone)
+    env: { QT_QPA_PLATFORM: "" }
+    cmds:
+      - "{{.PYTHON}} tools/trick_table.py {{.CLI_ARGS}}"
+
+  skills:
+    desc: How much better each skill of machine plays 500 than the one below (about a minute)
+    cmds:
+      - "{{.PYTHON}} tools/skill_levels.py {{.CLI_ARGS}}"
+
   test:packages:
     desc: Each library built as a wheel and tested alone in a new virtual environment
     cmds:

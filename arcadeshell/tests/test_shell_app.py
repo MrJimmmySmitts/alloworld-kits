@@ -6,6 +6,7 @@ import os
 import tempfile
 import unittest
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -286,6 +287,24 @@ class FullWindowTests(unittest.TestCase):
         page.show_play()
         for widget in (page.top, page.bar, page.tools, page.controls):
             self.assertFalse(widget.isVisible())
+
+    def test_a_game_that_is_over_goes_back_if_its_spec_says_so(self) -> None:
+        window, spec = self.window, self.window.app.spec
+        presses: tuple[Callable[[Any], None], ...] = (
+            lambda view: QTest.mouseClick(view, Qt.MouseButton.LeftButton),
+            lambda view: QTest.mouseDClick(view, Qt.MouseButton.LeftButton),
+            lambda view: QTest.keyClick(view, Qt.Key.Key_Return),
+        )
+        for goes_back in (True, False):
+            window.app = replace(window.app, spec=replace(spec, goes_back=goes_back))
+            for press in presses:
+                page = self.play()
+                press(page.view)
+                self.assertIs(window.stack.currentWidget(), window.inside, "it isn't over")
+                end_game(page.view.game)
+                press(page.view)
+                left = window.stack.currentWidget() is not window.inside
+                self.assertEqual(left, goes_back)
 
     def test_what_the_host_says_shows_over_it_and_goes(self) -> None:
         toast = self.window.toast

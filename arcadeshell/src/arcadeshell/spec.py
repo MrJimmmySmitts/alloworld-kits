@@ -138,6 +138,8 @@ class GameSpec(Generic[G]):
     shown: Callable[[G], int] = score_of  # what it shows
     status_caption: str = ""  # a figure of the game's own after the time, such as "LIVES"
     status: Callable[[G], str] | None = None  # what it shows (None: no such figure)
+    # Once it's over, a press or Enter goes back (to the title menu, say), not on to another.
+    goes_back: bool = False
     over_banner: bool = True  # say "Game over" over the play (False: leave the field in sight)
     # Open the records over a game that wins or places (False: it sums itself up as it ends;
     # they're kept all the same).

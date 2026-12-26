@@ -6,14 +6,14 @@ import json
 import os
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from alloengine.alone import GameSpec, Keeper, Save, alone
+from alloengine.alone import GameSpec, Keeper, Progression, alone
 from alloengine.play import ArcadeGame
 from alloengine.screen import Palette
-from savekit.check import DamagedError
 
 COLOURS = Palette("dark", *["#000000"] * 19)
 
@@ -23,6 +23,8 @@ def make(seed: int, variant: str, player: Any) -> ArcadeGame:
 
 
 SPEC: GameSpec[ArcadeGame] = GameSpec("tiny", "A Tiny Game", make, lambda _sketch, _game: None)
+GRADED = replace(SPEC, variants=(("easy", "Easy"), ("hard", "Hard")))
+FRESH = {"version": 1, "variant": "", "records": {}}
 
 
 def finished(score: int) -> ArcadeGame:
@@ -42,40 +44,58 @@ class KeeperTests(unittest.TestCase):
         self.said: list[str] = []
 
     def keeper(self) -> Keeper:
-        return Keeper(self.path, COLOURS, self.said.append)
+        return Keeper(SPEC, Progression(), self.path, COLOURS, self.said.append)
 
     def test_records_are_kept_for_next_time(self) -> None:
         keeper = self.keeper()
-        self.assertEqual(keeper.lines(SPEC), ("A Tiny Game: none yet",))
+        self.assertEqual(keeper.lines(), ("A Tiny Game: none yet",))
         self.assertIn("best yet", keeper.finished(SPEC, finished(50), ""))
         self.assertIn("Your best is 50", keeper.finished(SPEC, finished(20), ""))
         again = self.keeper()
         self.assertEqual([entry.score for entry in again.records(SPEC, "").entries], [50, 20])
-        self.assertEqual(again.lines(SPEC), ("A Tiny Game: 50",))
+        self.assertEqual(again.lines(), ("A Tiny Game: 50",))
         self.assertEqual(self.said, [])
 
     def test_the_variant_picked_is_kept(self) -> None:
-        self.keeper().remember_variant(SPEC, "hard")
-        self.assertEqual(self.keeper().variant(SPEC), "hard")
+        def keeper() -> Keeper:
+            return Keeper(GRADED, Progression(), self.path, COLOURS, self.said.append)
+
+        self.assertEqual(keeper().variant(GRADED), "easy", "the first, before any's picked")
+        keeper().remember_variant(GRADED, "hard")
+        keeper().remember_variant(GRADED, "poker")
+        self.assertEqual(keeper().variant(GRADED), "hard")
 
     def test_a_damaged_save_is_put_aside_and_said(self) -> None:
         self.path.write_text("{not json", encoding="utf-8")
         keeper = self.keeper()
-        self.assertEqual(keeper.save, Save())
+        self.assertEqual(keeper.save.to_dict(), FRESH)
+        self.assertIn("so the records start afresh.", self.said[0])
         self.assertEqual(len(self.said), 1)
         self.assertEqual(len(list(self.path.parent.glob("*damaged*"))), 1)
 
+    def test_the_save_of_the_version_before_still_opens(self) -> None:
+        """What v0.63.0 wrote for a game with no variants, such as Slime Invaders."""
+        entry = {"score": 70, "seconds": 12.5, "won": False, "at": "2026-12-25T01:02:03+00:00"}
+        old = {"version": 1, "variant": "",
+               "records": {"": {"ranking": "highest", "entries": [entry]}}}  # fmt: skip
+        self.path.write_text(json.dumps(old), encoding="utf-8")
+        keeper = self.keeper()
+        self.assertEqual(keeper.lines(), ("A Tiny Game: 70",))
+        self.assertEqual(self.said, [])
+        self.assertEqual(keeper.save.to_dict()["variant"], "")
+
     def test_hostile_saves_are_refused(self) -> None:
-        good = Save().to_dict()
         bads: tuple[object, ...] = (
-            [], None, {}, {**good, "version": 99}, {**good, "variant": 3},
-            {**good, "variant": "x" * 1000}, {**good, "records": "drop table"},
-            {**good, "records": {"": [{"score": -(10**99)}]}},
+            [], {}, {**FRESH, "version": 99}, {**FRESH, "variant": 3},
+            {**FRESH, "variant": "x" * 1000}, {**FRESH, "records": "drop table"},
+            {**FRESH, "records": {"": [{"score": -(10**99)}]}},
         )  # fmt: skip
         for bad in bads:
-            with self.subTest(bad=str(bad)[:60]), self.assertRaises(DamagedError):
-                Save.from_dict(bad)
-        self.assertEqual(Save.from_dict(json.loads(json.dumps(good))), Save())
+            with self.subTest(bad=str(bad)[:60]):
+                self.said.clear()
+                self.path.write_text(json.dumps(bad), encoding="utf-8")
+                self.assertEqual(self.keeper().save.to_dict(), FRESH)
+                self.assertEqual(len(self.said), 1)
 
 
 class AloneTests(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""The game itself: its fixed steps, its chance, its controls, and vectors (no toolkit)."""
+"""The game itself: its fixed steps, its chance, its controls, turns, and vectors (no toolkit)."""
 
 from __future__ import annotations
 
@@ -8,18 +8,26 @@ import random
 from arcadekit.behaviours import World
 from arcadekit.collide import Ball
 from arcadekit.core import ArcadeGame, Control, Phase, per_step, replay, steps
+from arcadekit.glides import Glide, gliding
 from arcadekit.paths import Grid
 from arcadekit.pops import Pops
+from arcadekit.seats import SeatedTurns, Seats
+from arcadekit.turns import Turns
 from arcadekit.vector import Vec
 
 __all__ = [
     "ArcadeGame",
     "Ball",
     "Control",
+    "Glide",
     "Phase",
     "Pops",
+    "SeatedTurns",
+    "Seats",
+    "Turns",
     "Vec",
     "World",
+    "gliding",
     "open_world",
     "per_step",
     "replay",

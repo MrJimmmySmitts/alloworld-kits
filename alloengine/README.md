@@ -71,6 +71,34 @@ assert shot.damage == 3
 
 `does` waits out the launcher's wait itself; call `hero.tick()` once a step.
 
+In a game played a turn at a time, what's on the table is a value that's never changed, and `Turns`
+keeps every one there's been. An action is done by the turns, so each can be taken back:
+
+```python
+from alloengine.play import Turns
+from alloengine.roles import Action
+
+
+@dataclass(frozen=True, kw_only=True)
+class Take(Action):
+    count: int
+
+    def ready(self, by):
+        return by.now >= self.count
+
+    def land(self, by):
+        by.play(by.now - self.count)
+
+
+matches = Turns(21)
+assert matches.do(Take(key="take", name="Take", count=3)) and matches.now == 18
+assert matches.undo() and matches.now == 21
+```
+
+With several players, `Seats` says who sits where and on whose side, and `SeatedTurns` lets only the
+one whose turn it is play. In a card game, each player is given a `View` of the table
+(`cardkit.seeing`): what they can see, and no way to the rest.
+
 ## An effect
 
 ```python
@@ -80,6 +108,8 @@ hero.fighter.effects.put(Shield.until_hit())
 hurt(hero.fighter, 1)
 assert hero.fighter.health == 3 and not hero.fighter.effects.on(Status.SHIELDED)
 ```
+
+A thing that's moved can be seen on its way there: `Glide` (`alloengine.play`) is an effect too.
 
 One that only needs to be on or off needs no class: `effects.start("quick", steps(8))`.
 
@@ -153,6 +183,9 @@ BAG = Page([Done("done", Place(Anchor.BOTTOM, 3, 1, 0, 0.5))], shown=lambda game
 
 `BAG.press(at, box, game)` hands a press to the piece it landed on.
 
+Most buttons need no class: `Button("undo", place, "Undo", MyGame.undo, live=MyGame.moved)`, from
+`alloengine.screen`, which has `Carried` and `landing` too, for what's dragged and dropped.
+
 ## The game, and its window
 
 A game is an `ArcadeGame` (`alloengine.play`) moved on by `update`, 120 times a second. Its
@@ -180,6 +213,39 @@ Then `run(alone(SPEC, LIGHT, DARK))`, with `run` from `alloengine.qt` and the ga
 `Palette`s. `<KEY>_HOME` in the environment puts the save elsewhere, to try the game.
 
 Slime Invaders is a whole game made of nothing else.
+
+A solitaire needs less: `card_spec("yukon", "Yukon", make)`, from `alloengine.cards`, is the spec
+of a `cardkit.game.SolitaireGame`, all but its name and how to play.
+`trick_spec` is the same for a `cardkit.trickgame.TrickGame`, a match by tricks against machines
+(`task table:500` plays one).
+
+### What it keeps between games
+
+`alone` keeps the records and the last variant by itself. For more, a `Progression` says what's
+counted as each game finishes, which of those raises the player's level, and what that opens:
+
+```python
+from alloengine.progress import Most, PerVariant, Pick, Progression, Unlock, Unlocks
+from arcadekit.growth import Levels
+
+WON = PerVariant("won", lambda game: game.won)
+DEEPEST = Most("deepest", lambda game: game.score)
+HAT = Pick("hat", Unlocks("hat", (Unlock("cap", "Cap"), Unlock("crown", "Crown", level=3))))
+PROGRESSION = Progression(
+    (WON, DEEPEST),
+    xp=WON,
+    levels=Levels(step=1, top=12),
+    picks=(HAT,),
+    player=lambda keeper: keeper.progress.level,
+    who="Digger",
+    unit="wins",
+)
+```
+
+Given to `alone(..., progression=PROGRESSION)`, it's all of the save, its checking, the level by the
+title and the records. `Total` adds up and `Kinds` counts by kind. What it says after a game, and
+the lines of its records, can be the game's own (`says`, `lines`), and `also` is for fields only
+the game understands. `player` is who plays, as the game's `make` is given them.
 
 ## Its design document
 
@@ -233,5 +299,35 @@ it.
 
 What only some games need stays in its own kit, used beside the engine: dungeon floors and paths
 (`arcadekit`), sprites (`sketchkit`), title menus (`menukit`), settings (`settingskit`), sound
-(`soundkit`), cards (`cardkit`) and tower defence (`defensekit`). Numbers with limits
+(`soundkit`), cards (`cardkit`: whole solitaires, described) and tower defence (`defensekit`). Numbers with limits
 aren't a role: a second game hasn't needed them yet.
+
+## Menus round a card game
+
+`Titles` makes a game's menus from its name, how it's played and what there is to play: Continue
+for a game left partway (asking before it's replaced), how to play, the records and the settings.
+`carried` keeps every move, so a match closed partway goes on from the same card:
+
+```python
+from alloengine.alone import alone
+from alloengine.cards import carried, trick_spec
+from alloengine.progress import Progression
+from alloengine.screen import Palette
+from alloengine.titles import SETTINGS, Titles, Topic
+from cardkit.five_hundred import FIVE_HUNDRED, HELP
+from cardkit.trickgame import TrickGame
+
+DARK, LIGHT = (Palette(name, *["#112233"] * 19) for name in ("dark", "light"))
+SPEC = trick_spec(
+    "five",
+    "Five",
+    carried(lambda seed, _table, _player: TrickGame(seed, FIVE_HUNDRED)),
+    goes_back=True,
+)
+KEPT = Progression(player=lambda keeper: keeper, carries_on=True, also=SETTINGS)
+MENUS = Titles("Five", [Topic(*topic) for topic in HELP], noun="match")
+FIVE = MENUS.round(alone(SPEC, LIGHT, DARK, progression=KEPT))
+assert FIVE.full_window
+```
+
+A game given levels later says what its older saves count as: `Progression(renamed={"": "hard"})`.
