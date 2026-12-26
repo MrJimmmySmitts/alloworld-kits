@@ -113,6 +113,11 @@ class Track:
         """Return how far along the road the point nearest ``spot`` lies."""
         return self._closest(spot)[1]
 
+    def within(self, spot: Vec, reach: float, apart: float = 0.25) -> tuple[float, ...]:
+        """Return how far along each spot of road in ``reach`` of ``spot`` is, ``apart`` apart."""
+        along = (n * apart for n in range(int(self.length / apart) + 1))
+        return tuple(distance for distance in along if (self.at(distance) - spot).length <= reach)
+
     def transposed(self) -> Track:
         """Return the same road with across and down swapped (a wide map stood upright)."""
         return Track(tuple(Vec(point.y, point.x) for point in self.points))

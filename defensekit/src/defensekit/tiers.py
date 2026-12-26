@@ -9,17 +9,23 @@ paths is a tuple of how many tiers it has on each (``(2, 1)``).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
+from typing import Any
+
+Change = Callable[[Any], Any]
+"""What a tier does to a tower's numbers: given them, it returns them changed."""
 
 
 @dataclass(frozen=True)
 class Tier:
-    """One upgrade: its name, its price, and what it does, in a few words."""
+    """One upgrade: its name, its price, what it does in a few words, and what it changes."""
 
     name: str
     cost: int
     words: str = ""
+    changes: tuple[Change, ...] = ()  # to its tower's numbers (defensekit.towers writes them)
 
 
 class Shut(Enum):

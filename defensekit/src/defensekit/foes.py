@@ -18,7 +18,7 @@ far along keep a steady order. No toolkit.
 from __future__ import annotations
 
 from collections.abc import Hashable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from arcadekit.conditions import Slow, Status, Stun, effects, pace
 from arcadekit.core import per_step
@@ -40,7 +40,9 @@ class Rank:
     speed: float  # units a second
     toughness: int = 1  # hits it takes before it becomes what's under it
     becomes: tuple[str, ...] = ()  # the ranks left when it's beaten (none: it's gone)
-    tags: frozenset[str] = frozenset()  # a game's own marks: hidden, fireproof, ...
+    tags: frozenset[str] = frozenset()  # a game's own marks
+    shrugs: frozenset[str] = frozenset()  # the kinds of harm that do nothing to it: fire, ...
+    hidden: bool = False  # only a keen tower aims at it
 
 
 class Ladder:
@@ -95,6 +97,10 @@ class Ladder:
     def hits(self, key: str) -> int:
         """Return every hit it takes to beat rank ``key`` and everything it becomes."""
         return self._hits[key]
+
+    def paced(self, share: float) -> Ladder:
+        """Return the same ranks, each walking at ``share`` of its speed (2: twice as fast)."""
+        return Ladder(replace(rank, speed=rank.speed * share) for rank in self.ranks.values())
 
 
 @dataclass(eq=False)

@@ -60,6 +60,27 @@ class Shot(Entity):
         """Return the push it gives what it hits."""
         return self.way * self.push
 
+    def fly(self, solid: Callable[[Vec], bool]) -> bool:
+        """Go on a step, off a wall if it bounces; return whether it's still flying.
+
+        It isn't once it meets a wall it can't bounce off (``solid`` says where they are), or at
+        the end of its range. What it lands on is the caller's: :func:`advance` lands it on
+        fighters, and a game whose foes are something else, on those.
+        """
+        ahead = self.position + self.way * self.speed
+        if solid(ahead):
+            if self.bounces <= 0:
+                return False
+            self.way = _off_the_wall(self.position, ahead, solid)
+            self.bounces -= 1
+            self.bounced += 1
+            ahead = self.position
+        self.position = ahead
+        if self.steps_left:
+            self.steps_left -= 1
+            return self.steps_left > 0
+        return True
+
     def home(self, target: Vec, turn: float) -> None:
         """Turn towards ``target`` by at most ``turn`` degrees (a step's worth, for homing).
 
@@ -232,19 +253,8 @@ def advance(
     flying: list[Shot] = []
     landed: list[Landed] = []
     for shot in shots:
-        ahead = shot.position + shot.way * shot.speed
-        if solid(ahead):
-            if shot.bounces <= 0:
-                continue
-            shot.way = _off_the_wall(shot.position, ahead, solid)
-            shot.bounces -= 1
-            shot.bounced += 1
-            ahead = shot.position
-        shot.position = ahead
-        if shot.steps_left:
-            shot.steps_left -= 1
-            if not shot.steps_left:
-                continue
+        if not shot.fly(solid):
+            continue
         for fighter in targets:
             if shot.spent:
                 break
